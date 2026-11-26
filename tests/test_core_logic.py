@@ -143,6 +143,22 @@ class TestCoreLogicAndEndpoints(unittest.TestCase):
             self.assertGreater(os.path.getsize(mod_path), 1000, f"الوحدة فارغة: {mod}")
             self.assertIn(f"/static/js/{mod}", html, f"الوحدة غير مربوطة في index.html: {mod}")
 
+    def test_i18n_language_packs_complete(self):
+        """التحقق من وجود حزم اللغات الـ 11 واكتمال مفاتيحها الأساسية وسلامة JSON"""
+        import json
+        expected_langs = ["ar", "en", "fr", "sv", "so", "es", "de", "tr", "ms", "id", "ur"]
+        required_keys = ["app.title", "nav.sessions", "settings.language", "langModal.title", "langModal.confirm"]
+        i18n_dir = os.path.join(PROJECT_DIR, "static", "i18n")
+        self.assertTrue(os.path.exists(os.path.join(PROJECT_DIR, "static", "js", "i18n.js")))
+        for lang in expected_langs:
+            lang_path = os.path.join(i18n_dir, f"{lang}.json")
+            self.assertTrue(os.path.exists(lang_path), f"ملف اللغة غير موجود: {lang}.json")
+            with open(lang_path, "r", encoding="utf-8") as lf:
+                data = json.load(lf)
+            for rk in required_keys:
+                self.assertIn(rk, data, f"المفتاح {rk} مفقود في {lang}.json")
+                self.assertTrue(str(data[rk]).strip(), f"قيمة {rk} فارغة في {lang}.json")
+
     def test_versioned_db_migrations_applied_and_idempotent(self):
         """التحقق من عمل محرك الترحيل المرقّم، وتكراريته الآمنة، ومسار /api/system/migrations"""
         conn = db.get_connection()

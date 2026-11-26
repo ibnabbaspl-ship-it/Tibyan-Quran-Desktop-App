@@ -57,8 +57,10 @@ class TestVisualE2EAndTemplates(unittest.TestCase):
                     page.goto(f"http://127.0.0.1:{port}/", wait_until="networkidle")
                     for theme in ("light", "dark"):
                         page.evaluate(f"document.body.setAttribute('data-theme', '{theme}')")
-                        overflow = page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")
-                        self.assertFalse(overflow, f"يوجد تمرير أفقي غير مقصود عند العرض {width}px في الوضع {theme}")
+                        for direction in ("rtl", "ltr"):
+                            page.evaluate(f"document.documentElement.setAttribute('dir', '{direction}')")
+                            overflow = page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")
+                            self.assertFalse(overflow, f"يوجد تمرير أفقي غير مقصود عند العرض {width}px في الوضع {theme} والاتجاه {direction}")
                 browser.close()
         finally:
             server.should_exit = True

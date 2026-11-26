@@ -684,6 +684,7 @@
 
   <div id="toastContainer" class="toast-container"></div>
 
+  <script src="/static/js/i18n.js?v=1.0.4"></script>
   <script src="/static/js/core_and_sessions.js?v=1.0.4"></script>
   <script src="/static/js/quran_and_tajweed.js?v=1.0.4"></script>
   <script src="/static/js/ijazahs_and_sheikhs.js?v=1.0.4"></script>
@@ -761,6 +762,28 @@
       </div>
       <div class="modal-footer" style="padding: 0.85rem 1.5rem; border-top: 1px solid var(--border-default, #e2e8f0); display: flex; justify-content: flex-end;">
         <button type="button" class="btn btn-outline" onclick="closeDeviceSyncModal()">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة اختيار لغة المنظومة (عند التشغيل الأول ومن الإعدادات) -->
+  <div class="modal-overlay" id="languagePickerModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72); z-index: 99995; align-items: center; justify-content: center; backdrop-filter: blur(4px);">
+    <div class="modal-dialog lang-picker-dialog" style="max-width: 680px; width: 94%; max-height: 90vh; display: flex; flex-direction: column; border-radius: 16px; overflow: hidden;">
+      <div class="modal-header" style="background: linear-gradient(135deg, #065f46 0%, #047857 100%); color: #ffffff; padding: 1.15rem 1.5rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;">
+        <div style="display: flex; align-items: center; gap: 0.7rem;">
+          <span style="font-size: 1.55rem;">🌐</span>
+          <div>
+            <h3 style="margin: 0; font-size: 1.18rem; font-weight: 800; color: #ffffff;" data-i18n="langModal.title">اختيار لغة المنظومة</h3>
+            <p style="margin: 0.2rem 0 0; font-size: 0.82rem; color: #d1fae5;" data-i18n="langModal.subtitle">اختر لغة العرض المفضلة لديك (العربية هي الخيار الافتراضي، ويمكنك التغيير لاحقاً من الإعدادات)</p>
+          </div>
+        </div>
+      </div>
+      <div class="modal-body lang-picker-body" style="padding: 1.25rem 1.4rem; overflow-y: auto; flex: 1;">
+        <div id="languagePickerGrid" class="lang-options-grid"></div>
+      </div>
+      <div class="modal-footer lang-picker-footer" style="padding: 0.9rem 1.4rem; display: flex; justify-content: flex-end; gap: 0.65rem; flex-wrap: wrap;">
+        <button type="button" id="btnCancelLanguagePicker" class="btn btn-outline" onclick="closeLanguagePickerModal()" data-i18n="langModal.cancel">إلغاء</button>
+        <button type="button" class="btn btn-primary" onclick="confirmLanguageSelection()" style="background: #059669; border-color: #047857; font-weight: 700;" data-i18n="langModal.confirm">اعتماد اللغة والمتابعة</button>
       </div>
     </div>
   </div>

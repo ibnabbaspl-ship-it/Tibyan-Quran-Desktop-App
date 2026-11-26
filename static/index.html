@@ -66,9 +66,9 @@
 
         <div>
 
-          <h1>مَقْرَأَةُ التِّبْيَانِ لِعُلُومِ القُرْآنِ</h1>
+          <h1 data-i18n="app.title">مَقْرَأَةُ التِّبْيَانِ لِعُلُومِ القُرْآنِ</h1>
 
-          <p class="subtitle">منظومة إدارة الطلاب وضبط أحكام التجويد وتوثيق الإجازات بالسند المتصل</p>
+          <p class="subtitle" data-i18n="app.subtitle">منظومة إدارة الطلاب وضبط أحكام التجويد وتوثيق الإجازات بالسند المتصل</p>
 
         </div>
 
@@ -83,7 +83,7 @@
 
         <button type="button" class="btn btn-danger-shutdown" onclick="confirmSystemShutdown()" title="إغلاق خادم المقرأة وتحرير كافة ملفات وقواعد بيانات ويندوز بالكامل" style="display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 700; background-color: var(--btn-danger-bg); color: var(--btn-danger-text); border: 1.5px solid var(--btn-danger-border); padding: 0.5rem 1rem; border-radius: 8px; cursor: pointer; transition: all 0.2s;">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width: 17px; height: 17px;"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
-          <span>إغلاق المقرأة</span>
+          <span data-i18n="header.shutdown">إغلاق المقرأة</span>
         </button>
 
       </div>
@@ -94,15 +94,15 @@
 
     <div class="stats-bar" id="globalStatsBar">
 
-      <div class="stat-pill"><span class="stat-label">إجمالي الطلاب:</span> <strong id="statTotalStudents">--</strong></div>
+      <div class="stat-pill"><span class="stat-label" data-i18n="stats.totalStudents">إجمالي الطلاب:</span> <strong id="statTotalStudents">--</strong></div>
 
-      <div class="stat-pill"><span class="stat-label" id="statSheikhLabel">المقرئ المعتمد:</span> <strong id="statTotalSheikhs">غير مفعّل</strong></div>
+      <div class="stat-pill"><span class="stat-label" id="statSheikhLabel" data-i18n="stats.sheikh">المقرئ المعتمد:</span> <strong id="statTotalSheikhs">غير مفعّل</strong></div>
 
-      <div class="stat-pill"><span class="stat-label">الجلسات المسجلة:</span> <strong id="statTotalSessions">--</strong></div>
+      <div class="stat-pill"><span class="stat-label" data-i18n="stats.totalSessions">الجلسات المسجلة:</span> <strong id="statTotalSessions">--</strong></div>
 
-      <div class="stat-pill"><span class="stat-label">نسبة الحضور:</span> <strong id="statAttendancePct">--%</strong></div>
+      <div class="stat-pill"><span class="stat-label" data-i18n="stats.attendancePct">نسبة الحضور:</span> <strong id="statAttendancePct">--%</strong></div>
 
-      <div class="stat-pill"><span class="stat-label">الإجازات الممنوحة:</span> <strong id="statTotalIjazahs">--</strong></div>
+      <div class="stat-pill"><span class="stat-label" data-i18n="stats.totalIjazahs">الإجازات الممنوحة:</span> <strong id="statTotalIjazahs">--</strong></div>
 
     </div>
 
@@ -118,25 +118,25 @@
 
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
 
-        <span>الإقراء وتصحيح التلاوة</span>
+        <span data-i18n="nav.sessions">الإقراء وتصحيح التلاوة</span>
 
       </button>
 
       <button class="nav-tab" data-screen="screen-students" id="tabNavStudents" title="إدارة شؤون الطلاب وسجلاتهم">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
-        <span>إدارة الطلاب</span>
+        <span data-i18n="nav.students">إدارة الطلاب</span>
       </button>
 
       <button class="nav-tab" data-screen="screen-sheikhs" id="tabNavSheikhs" title="إدارة السادة المشايخ والمقرئين ومسارات الإقراء">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a5 5 0 0 1 5 5v1a5 5 0 0 1-10 0V7a5 5 0 0 1 5-5z"/><path d="M3 20c0-3.3 3.6-6 9-6s9 2.7 9 6"/></svg>
-        <span>إدارة المقرئين</span>
+        <span data-i18n="nav.sheikhs">إدارة المقرئين</span>
       </button>
 
       <button class="nav-tab" data-screen="screen-profile">
 
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="12" y1="6" x2="12" y2="12"/><line x1="9" y1="9" x2="15" y2="9"/></svg>
 
-        <span>الشؤون التعليمية وسجلات المتابعة</span>
+        <span data-i18n="nav.profile">الشؤون التعليمية وسجلات المتابعة</span>
 
       </button>
 
@@ -145,7 +145,7 @@
 
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M12 6v6"/><path d="M9 9h6"/></svg>
 
-        <span>الكتب والمراجع وأحكام التجويد</span>
+        <span data-i18n="nav.encyclopedia">الكتب والمراجع وأحكام التجويد</span>
 
       </button>
 
@@ -153,7 +153,7 @@
       <div class="nav-settings-dropdown-wrap" id="navSettingsDropdownWrap">
         <button type="button" class="nav-tab nav-settings-btn" id="btnNavSettings" onclick="toggleNavSettingsMenu(event)" title="الإعدادات والتحديثات والنسخ الاحتياطي">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          <span>الإعدادات</span>
+          <span data-i18n="nav.settings">الإعدادات</span>
           <span class="nav-settings-arrow">▾</span>
           <span id="navUpdateBadgeDot" class="nav-update-badge-dot hidden" title="يتوفر إصدار جديد!"></span>
         </button>
@@ -161,18 +161,31 @@
         <!-- القائمة المنسدلة -->
         <div id="navSettingsMenu" class="nav-settings-menu hidden" style="display: none;">
           <div class="settings-menu-header">
-            <span>⚙️ إعدادات المنظومة وبيانات النظام</span>
+            <span data-i18n="settings.header">⚙️ إعدادات المنظومة وبيانات النظام</span>
             <span class="settings-version-tag">الإصدار 1.0.4</span>
           </div>
+
+          <button type="button" class="settings-menu-item" id="btnSettingsLanguage" onclick="openLanguagePickerModal(false)">
+            <span class="settings-item-icon">🌐</span>
+            <div class="settings-item-info">
+              <div class="settings-item-title-row">
+                <span class="settings-item-title" data-i18n="settings.language">لغة الواجهة (Language)</span>
+                <span id="settingsCurrentLangBadge" class="settings-lang-pill">🇸🇦 العربية</span>
+              </div>
+              <span class="settings-item-desc" data-i18n="settings.languageDesc">تغيير لغة البرنامج والاتجاه (العربية الافتراضية)</span>
+            </div>
+          </button>
+
+          <div class="settings-menu-divider"></div>
 
           <button type="button" class="settings-menu-item" onclick="onCheckUpdatesMenuItemClick()">
             <span class="settings-item-icon">🔄</span>
             <div class="settings-item-info">
               <div class="settings-item-title-row">
-                <span class="settings-item-title">التحقق من التحديثات</span>
+                <span class="settings-item-title" data-i18n="settings.checkUpdates">التحقق من التحديثات</span>
                 <span id="settingsItemUpdateBadge" class="settings-badge-new hidden">جديد!</span>
               </div>
-              <span class="settings-item-desc" id="settingsItemUpdateDesc">فحص توفر إصدار أحدث للمقرأة</span>
+              <span class="settings-item-desc" id="settingsItemUpdateDesc" data-i18n="settings.checkUpdatesDesc">فحص توفر إصدار أحدث للمقرأة</span>
             </div>
           </button>
 
@@ -181,8 +194,8 @@
           <button type="button" class="settings-menu-item" onclick="openRestoreDatabaseModal()">
             <span class="settings-item-icon">⏪</span>
             <div class="settings-item-info">
-              <span class="settings-item-title">استعادة قاعدة البيانات</span>
-              <span class="settings-item-desc">الرجوع لنقطة سابقة من النسخ الاحتياطية</span>
+              <span class="settings-item-title" data-i18n="settings.restoreDb">استعادة قاعدة البيانات</span>
+              <span class="settings-item-desc" data-i18n="settings.restoreDbDesc">الرجوع لنقطة سابقة من النسخ الاحتياطية</span>
             </div>
           </button>
 
@@ -191,8 +204,8 @@
           <button type="button" class="settings-menu-item" onclick="openDeviceSyncModal()">
             <span class="settings-item-icon">🔁</span>
             <div class="settings-item-info">
-              <span class="settings-item-title">المزامنة الذكية بين الأجهزة</span>
-              <span class="settings-item-desc">دمج الجلسات بين الديسكتوب والتابلت دون فقدان</span>
+              <span class="settings-item-title" data-i18n="settings.deviceSync">المزامنة الذكية بين الأجهزة</span>
+              <span class="settings-item-desc" data-i18n="settings.deviceSyncDesc">دمج الجلسات بين الديسكتوب والتابلت دون فقدان</span>
             </div>
           </button>
 
@@ -201,16 +214,16 @@
           <a href="/api/export/excel" class="settings-menu-item" onclick="closeNavSettingsMenu()">
             <span class="settings-item-icon">📊</span>
             <div class="settings-item-info">
-              <span class="settings-item-title">تصدير جميع البيانات إلى Excel</span>
-              <span class="settings-item-desc">تحميل ملف إكسل منسق وشامل</span>
+              <span class="settings-item-title" data-i18n="settings.exportExcel">تصدير جميع البيانات إلى Excel</span>
+              <span class="settings-item-desc" data-i18n="settings.exportExcelDesc">تحميل ملف إكسل منسق وشامل</span>
             </div>
           </a>
 
           <a href="/api/export/backup" class="settings-menu-item" onclick="closeNavSettingsMenu()">
             <span class="settings-item-icon">💾</span>
             <div class="settings-item-info">
-              <span class="settings-item-title">نسخة احتياطية (SQLite)</span>
-              <span class="settings-item-desc">تنزيل نسخة يدوية فورية من القاعدة</span>
+              <span class="settings-item-title" data-i18n="settings.backupSqlite">نسخة احتياطية (SQLite)</span>
+              <span class="settings-item-desc" data-i18n="settings.backupSqliteDesc">تنزيل نسخة يدوية فورية من القاعدة</span>
             </div>
           </a>
 
@@ -219,8 +232,8 @@
           <button type="button" class="settings-menu-item" onclick="onNavAboutMenuItemClick()">
             <span class="settings-item-icon">ℹ️</span>
             <div class="settings-item-info">
-              <span class="settings-item-title">حول البرنامج والوقف</span>
-              <span class="settings-item-desc">التعريف بالمنظومة وإهداء الوقف والتراخيص</span>
+              <span class="settings-item-title" data-i18n="settings.about">حول البرنامج والوقف</span>
+              <span class="settings-item-desc" data-i18n="settings.aboutDesc">التعريف بالمنظومة وإهداء الوقف والتراخيص</span>
             </div>
           </button>
         </div>
@@ -8469,6 +8482,7 @@
 
   <div id="toastContainer" class="toast-container"></div>
 
+  <script src="/static/js/i18n.js?v=1.0.4"></script>
   <script src="/static/js/core_and_sessions.js?v=1.0.4"></script>
   <script src="/static/js/quran_and_tajweed.js?v=1.0.4"></script>
   <script src="/static/js/ijazahs_and_sheikhs.js?v=1.0.4"></script>
@@ -8546,6 +8560,28 @@
       </div>
       <div class="modal-footer" style="padding: 0.85rem 1.5rem; border-top: 1px solid var(--border-default, #e2e8f0); display: flex; justify-content: flex-end;">
         <button type="button" class="btn btn-outline" onclick="closeDeviceSyncModal()">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة اختيار لغة المنظومة (عند التشغيل الأول ومن الإعدادات) -->
+  <div class="modal-overlay" id="languagePickerModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72); z-index: 99995; align-items: center; justify-content: center; backdrop-filter: blur(4px);">
+    <div class="modal-dialog lang-picker-dialog" style="max-width: 680px; width: 94%; max-height: 90vh; display: flex; flex-direction: column; border-radius: 16px; overflow: hidden;">
+      <div class="modal-header" style="background: linear-gradient(135deg, #065f46 0%, #047857 100%); color: #ffffff; padding: 1.15rem 1.5rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;">
+        <div style="display: flex; align-items: center; gap: 0.7rem;">
+          <span style="font-size: 1.55rem;">🌐</span>
+          <div>
+            <h3 style="margin: 0; font-size: 1.18rem; font-weight: 800; color: #ffffff;" data-i18n="langModal.title">اختيار لغة المنظومة</h3>
+            <p style="margin: 0.2rem 0 0; font-size: 0.82rem; color: #d1fae5;" data-i18n="langModal.subtitle">اختر لغة العرض المفضلة لديك (العربية هي الخيار الافتراضي، ويمكنك التغيير لاحقاً من الإعدادات)</p>
+          </div>
+        </div>
+      </div>
+      <div class="modal-body lang-picker-body" style="padding: 1.25rem 1.4rem; overflow-y: auto; flex: 1;">
+        <div id="languagePickerGrid" class="lang-options-grid"></div>
+      </div>
+      <div class="modal-footer lang-picker-footer" style="padding: 0.9rem 1.4rem; display: flex; justify-content: flex-end; gap: 0.65rem; flex-wrap: wrap;">
+        <button type="button" id="btnCancelLanguagePicker" class="btn btn-outline" onclick="closeLanguagePickerModal()" data-i18n="langModal.cancel">إلغاء</button>
+        <button type="button" class="btn btn-primary" onclick="confirmLanguageSelection()" style="background: #059669; border-color: #047857; font-weight: 700;" data-i18n="langModal.confirm">اعتماد اللغة والمتابعة</button>
       </div>
     </div>
   </div>
