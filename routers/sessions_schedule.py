@@ -699,3 +699,141 @@ def attendance_report(
         offset=offset,
         sheikh_id=sheikh_id,
     )
+
+
+@router.get("/api/system/smart-alerts")
+def get_smart_alerts(sheikh_id: Optional[int] = None):
+    """جلب التنبيهات الذكية للمواعيد القادمة وحالات الغياب التي تحتاج متابعة"""
+    import datetime as _dt
+    eff_sheikh = sheikh_id or db.get_current_sheikh_id()
+    today_str = _dt.date.today().isoformat()
+    tomorrow_str = (_dt.date.today() + _dt.timedelta(days=1)).isoformat()
+    conn = db.get_connection()
+    try:
+        cur = conn.cursor()
+        params = [today_str, tomorrow_str]
+        sheikh_filter = ""
+        if eff_sheikh:
+            sheikh_filter = " AND (ra.sheikh_id = ? OR ra.sheikh_id IS NULL)"
+            params.append(eff_sheikh)
+        cur.execute(
+            f"""
+            SELECT ra.id, ra.appointment_date, ra.start_time, st.name AS student_name
+            FROM reading_appointments ra
+            JOIN students st ON ra.student_id = st.id
+            WHERE ra.appointment_date BETWEEN ? AND ?
+              AND COALESCE(ra.status, 'scheduled') IN ('scheduled', 'pending', 'confirmed')
+              {sheikh_filter}
+            ORDER BY ra.appointment_date ASC, ra.start_time ASC
+            LIMIT 10
+            """,
+            params,
+        )
+        upcoming = [dict(r) for r in cur.fetchall()]
+
+        abs_params = []
+        abs_filter = ""
+        if eff_sheikh:
+            abs_filter = " AND s.sheikh_id = ?"
+            abs_params.append(eff_sheikh)
+        cur.execute(
+            f"""
+            SELECT s.student_id, st.name AS student_name, s.session_date, s.absence_reason
+            FROM sessions s
+            JOIN students st ON s.student_id = st.id
+            WHERE s.attendance_status != 'present'
+              AND (st.is_deleted = 0 OR st.is_deleted IS NULL)
+              {abs_filter}
+            ORDER BY s.session_date DESC, s.id DESC
+            LIMIT 8
+            """,
+            abs_params,
+        )
+        absent_alerts = [dict(r) for r in cur.fetchall()]
+        return {
+            "upcoming_appointments": upcoming,
+            "absent_alerts": absent_alerts,
+            "total_alerts": len(upcoming) + len(absent_alerts),
+        }
+    except Exception:
+        return {"upcoming_appointments": [], "absent_alerts": [], "total_alerts": 0}
+    finally:
+        conn.close()
+
+
+def _ensure_audio_note_column(conn) -> None:
+    cur = conn.cursor()
+    cur.execute("PRAGMA table_info(sessions);")
+    cols = {r["name"] for r in cur.fetchall()}
+    if "audio_note_path" not in cols:
+        cur.execute("ALTER TABLE sessions ADD COLUMN audio_note_path TEXT;")
+        conn.commit()
+
+
+@router.post("/api/sessions/{session_id}/audio-note")
+async def upload_session_audio_note(session_id: int, request: Request):
+    """حفظ مقطع صوتي قصير كملاحظة أو تلاوة نموذجية مرتبطة بالجلسة"""
+    import os
+    from fastapi import Request as _Req
+    from repositories.core import DB_DIR
+    body = await request.body()
+    if not body or len(body) > 15 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="حجم المقطع الصوتي غير صالح (الحد الأقصى 15 MB)")
+    ctype = (request.headers.get("content-type") or "audio/webm").lower()
+    ext = ".ogg" if "ogg" in ctype else ".mp3" if "mpeg" in ctype or "mp3" in ctype else ".wav" if "wav" in ctype else ".webm"
+    audio_dir = os.path.join(DB_DIR, "audio_notes")
+    os.makedirs(audio_dir, exist_ok=True)
+    filename = f"session_{session_id}{ext}"
+    full_path = os.path.join(audio_dir, filename)
+    with open(full_path, "wb") as af:
+        af.write(body)
+
+    conn = db.get_connection()
+    try:
+        _ensure_audio_note_column(conn)
+        conn.execute("UPDATE sessions SET audio_note_path = ? WHERE id = ?", (filename, session_id))
+        conn.commit()
+        return {"status": "saved", "session_id": session_id, "audio_note_path": filename}
+    finally:
+        conn.close()
+
+
+@router.get("/api/sessions/{session_id}/audio-note")
+def get_session_audio_note(session_id: int):
+    """استرجاع وتشغيل الملاحظة الصوتية المرتبطة بالجلسة"""
+    import os
+    from fastapi.responses import FileResponse
+    from repositories.core import DB_DIR
+    conn = db.get_connection()
+    try:
+        _ensure_audio_note_column(conn)
+        row = conn.execute("SELECT audio_note_path FROM sessions WHERE id = ?", (session_id,)).fetchone()
+        if not row or not row["audio_note_path"]:
+            raise HTTPException(status_code=404, detail="لا توجد ملاحظة صوتية لهذه الجلسة")
+        safe_name = os.path.basename(row["audio_note_path"])
+        full_path = os.path.join(DB_DIR, "audio_notes", safe_name)
+        if not os.path.exists(full_path):
+            raise HTTPException(status_code=404, detail="الملف الصوتي غير موجود")
+        return FileResponse(full_path)
+    finally:
+        conn.close()
+
+
+@router.delete("/api/sessions/{session_id}/audio-note")
+def delete_session_audio_note(session_id: int):
+    """حذف الملاحظة الصوتية المرتبطة بالجلسة"""
+    import os
+    from repositories.core import DB_DIR
+    conn = db.get_connection()
+    try:
+        _ensure_audio_note_column(conn)
+        row = conn.execute("SELECT audio_note_path FROM sessions WHERE id = ?", (session_id,)).fetchone()
+        if row and row["audio_note_path"]:
+            full_path = os.path.join(DB_DIR, "audio_notes", os.path.basename(row["audio_note_path"]))
+            if os.path.exists(full_path):
+                os.remove(full_path)
+        conn.execute("UPDATE sessions SET audio_note_path = NULL WHERE id = ?", (session_id,))
+        conn.commit()
+        return {"status": "deleted", "session_id": session_id}
+    finally:
+        conn.close()

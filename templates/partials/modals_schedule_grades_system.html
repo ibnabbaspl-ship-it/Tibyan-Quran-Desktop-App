@@ -758,6 +758,19 @@
             </label>
           </div>
         </div>
+        <div style="border: 1px solid var(--border-default, #e2e8f0); border-radius: 10px; padding: 1rem;">
+          <h4 style="margin: 0 0 0.5rem; font-size: 1rem;">3. المزامنة السحابية الاختيارية (OneDrive / Google Drive / مجلد سحابي)</h4>
+          <p style="margin: 0 0 0.65rem; font-size: 0.85rem; color: var(--text-secondary, #64748b);">اختر مجلد السحابة على جهازك مع كلمة مرور تشفير اختيارية (AES-256-GCM) لحماية بيانات الطلاب:</p>
+          <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+            <input type="text" id="cloudSyncFolderInput" class="form-input" dir="ltr" placeholder="C:\Users\...\OneDrive" list="detectedCloudFoldersList">
+            <datalist id="detectedCloudFoldersList"></datalist>
+            <input type="password" id="cloudSyncPassphraseInput" class="form-input" placeholder="كلمة مرور تشفير السحابة (اختياري — AES-256-GCM)">
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+              <button type="button" class="btn btn-primary" onclick="cloudSyncPush()">☁️ رفع إلى السحابة</button>
+              <button type="button" class="btn btn-outline" onclick="cloudSyncPull()">⬇️ سحب ودمج من السحابة</button>
+            </div>
+          </div>
+        </div>
         <div id="deviceSyncStatusBox" style="font-size: 0.88rem; padding: 0.75rem; border-radius: 8px; display: none;"></div>
       </div>
       <div class="modal-footer" style="padding: 0.85rem 1.5rem; border-top: 1px solid var(--border-default, #e2e8f0); display: flex; justify-content: flex-end;">

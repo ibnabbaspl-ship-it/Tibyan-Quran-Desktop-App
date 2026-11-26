@@ -288,6 +288,41 @@ class TestCoreLogicAndEndpoints(unittest.TestCase):
         self.assertEqual(res_status.status_code, 200)
         self.assertEqual(res_status.json().get("algorithm"), "AES-256-GCM")
 
+    def test_group3_forecast_alerts_audio_and_cloud_sync(self):
+        """التحقق من مسارات التنبؤ بالختمة والتنبيهات الذكية والمزامنة السحابية المشفرة"""
+        import tempfile, shutil
+        res_fc = self.client.get("/api/students/1/khatmah-forecast")
+        self.assertEqual(res_fc.status_code, 200)
+        self.assertEqual(res_fc.json().get("total_pages"), 604)
+
+        res_al = self.client.get("/api/system/smart-alerts")
+        self.assertEqual(res_al.status_code, 200)
+        self.assertIn("upcoming_appointments", res_al.json())
+        self.assertIn("absent_alerts", res_al.json())
+
+        tmp_cloud = tempfile.mkdtemp(prefix="tibyan_cloud_test_")
+        try:
+            res_push = self.client.post(
+                "/api/sync/cloud/push",
+                json={"folder_path": tmp_cloud, "passphrase": "CloudSecretPassword!"},
+            )
+            self.assertEqual(res_push.status_code, 200)
+            self.assertTrue(res_push.json().get("encrypted"))
+
+            res_pull_no_pass = self.client.post(
+                "/api/sync/cloud/pull",
+                json={"folder_path": tmp_cloud},
+            )
+            self.assertEqual(res_pull_no_pass.status_code, 422)
+
+            res_pull_ok = self.client.post(
+                "/api/sync/cloud/pull",
+                json={"folder_path": tmp_cloud, "passphrase": "CloudSecretPassword!"},
+            )
+            self.assertEqual(res_pull_ok.status_code, 200)
+        finally:
+            shutil.rmtree(tmp_cloud, ignore_errors=True)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -4607,4 +4607,122 @@ document.addEventListener('DOMContentLoaded', () => {
   if (typeof window.refreshVaultEncryptionStatus === 'function') {
     window.refreshVaultEncryptionStatus();
   }
+  if (typeof window.loadSmartAlertsBadge === 'function') {
+    window.loadSmartAlertsBadge();
+  }
+  if (typeof window.loadDetectedCloudFolders === 'function') {
+    window.loadDetectedCloudFolders();
+  }
 });
+
+// ---------------------------------------------------------
+// المزامنة السحابية الاختيارية + التنبيهات الذكية + التنبؤ بالختمة + الصوت
+// ---------------------------------------------------------
+window.loadDetectedCloudFolders = async function () {
+  try {
+    const res = await fetch('/api/sync/cloud/detect-folders');
+    if (!res.ok) return;
+    const data = await res.json();
+    const dl = document.getElementById('detectedCloudFoldersList');
+    const inp = document.getElementById('cloudSyncFolderInput');
+    if (dl && Array.isArray(data.folders)) {
+      dl.innerHTML = data.folders.map(f => `<option value="${f.path}">${f.provider}</option>`).join('');
+      if (inp && !inp.value && data.folders.length > 0) {
+        inp.value = data.folders[0].path;
+      }
+    }
+  } catch (e) {}
+};
+
+window.cloudSyncPush = async function () {
+  const folder = (document.getElementById('cloudSyncFolderInput')?.value || '').trim();
+  const passphrase = (document.getElementById('cloudSyncPassphraseInput')?.value || '').trim() || null;
+  if (!folder) {
+    if (typeof showToast === 'function') showToast('يرجى تحديد مسار مجلد السحابة أولاً', 'warning');
+    return;
+  }
+  const res = await fetch('/api/sync/cloud/push', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ folder_path: folder, passphrase }),
+  });
+  const data = await res.json();
+  if (typeof showToast === 'function') {
+    showToast(res.ok ? (data.message || 'تم الرفع إلى السحابة بنجاح') : (data.detail || 'تعذر الرفع إلى السحابة'), res.ok ? 'success' : 'error');
+  }
+};
+
+window.cloudSyncPull = async function () {
+  const folder = (document.getElementById('cloudSyncFolderInput')?.value || '').trim();
+  const passphrase = (document.getElementById('cloudSyncPassphraseInput')?.value || '').trim() || null;
+  if (!folder) {
+    if (typeof showToast === 'function') showToast('يرجى تحديد مسار مجلد السحابة أولاً', 'warning');
+    return;
+  }
+  const res = await fetch('/api/sync/cloud/pull', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ folder_path: folder, passphrase }),
+  });
+  const data = await res.json();
+  if (typeof showToast === 'function') {
+    showToast(res.ok ? 'تم سحب ودمج الحزمة السحابية بنجاح ☁️' : (data.detail || 'تعذر السحب من السحابة'), res.ok ? 'success' : 'error');
+  }
+};
+
+window.loadSmartAlertsBadge = async function () {
+  try {
+    const res = await fetch('/api/system/smart-alerts');
+    if (!res.ok) return null;
+    const data = await res.json();
+    window._latestSmartAlerts = data;
+    const badge = document.getElementById('smartAlertsCountBadge');
+    if (badge) {
+      if (data.total_alerts > 0) {
+        badge.textContent = String(data.total_alerts);
+        badge.style.display = 'inline-block';
+      } else {
+        badge.style.display = 'none';
+      }
+    }
+    return data;
+  } catch (e) {
+    return null;
+  }
+};
+
+window.showSmartAlertsPopup = async function () {
+  const data = (await window.loadSmartAlertsBadge()) || { upcoming_appointments: [], absent_alerts: [] };
+  const appts = (data.upcoming_appointments || []).length;
+  const abs = (data.absent_alerts || []).length;
+  if (typeof showToast === 'function') {
+    showToast(`🔔 التنبيهات الذكية: ${appts} موعد إقراء قادم | ${abs} حالة غياب تحتاج متابعة`, 'info');
+  }
+};
+
+window.fetchKhatmahForecast = async function (studentId) {
+  if (!studentId) return null;
+  const res = await fetch(`/api/students/${studentId}/khatmah-forecast`);
+  if (!res.ok) return null;
+  return await res.json();
+};
+
+window.startAiNotesSpeechAssist = function (targetInputId) {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    if (typeof showToast === 'function') showToast('المتصفح الحالي لا يدعم الإملاء الصوتي المباشر', 'warning');
+    return;
+  }
+  const rec = new SpeechRec();
+  rec.lang = 'ar-SA';
+  rec.interimResults = false;
+  rec.onresult = (ev) => {
+    const text = ev.results?.[0]?.[0]?.transcript || '';
+    const el = document.getElementById(targetInputId);
+    if (el && text) {
+      el.value = el.value ? `${el.value} | ${text}` : text;
+      if (typeof showToast === 'function') showToast('تم إدراج الملاحظة الصوتية بنجاح 🎙️', 'success');
+    }
+  };
+  rec.start();
+};

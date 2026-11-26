@@ -102,3 +102,88 @@ def api_lan_bidirectional_sync(payload: LanSyncRequest, request: Request):
             "status": "offline",
             "message": "الجهاز الآخر غير متاح حالياً أو الشبكة غير متصلة — بياناتك محفوظة محلياً بأمان ويمكنك المزامنة لاحقاً.",
         }
+
+
+class CloudSyncRequest(BaseModel):
+    folder_path: str
+    passphrase: Optional[str] = None
+    sheikh_id: Optional[int] = None
+
+
+try:
+    CloudSyncRequest.model_rebuild()
+except Exception:
+    pass
+
+
+@router.get("/api/sync/cloud/detect-folders")
+def api_detect_cloud_folders():
+    """اكتشاف مجلدات المزامنة السحابية المثبتة على الجهاز (OneDrive / Google Drive / Dropbox)"""
+    import os
+    home = os.path.expanduser("~")
+    candidates = [
+        ("OneDrive", os.environ.get("OneDrive") or os.path.join(home, "OneDrive")),
+        ("Google Drive", os.path.join(home, "Google Drive")),
+        ("Google Drive (My Drive)", os.path.join(home, "My Drive")),
+        ("Dropbox", os.path.join(home, "Dropbox")),
+        ("iCloud Drive", os.path.join(home, "iCloudDrive")),
+    ]
+    found = []
+    seen = set()
+    for label, p in candidates:
+        if p and os.path.isdir(p) and p not in seen:
+            seen.add(p)
+            found.append({"provider": label, "path": p})
+    return {"folders": found}
+
+
+@router.post("/api/sync/cloud/push")
+def api_cloud_sync_push(payload: CloudSyncRequest, request: Request):
+    """رفع حزمة الدمج الذكي إلى مجلد السحابة المختار (مع تشفير اختياري AES-256-GCM)"""
+    import os
+    verify_local_request(request)
+    folder = os.path.abspath(str(payload.folder_path or "").strip())
+    if not folder or not os.path.isdir(folder):
+        raise HTTPException(status_code=400, detail="مسار المجلد السحابي غير موجود")
+    sync_dir = os.path.join(folder, "TibyanQuran_Sync")
+    os.makedirs(sync_dir, exist_ok=True)
+    target_file = os.path.join(sync_dir, "tibyan_cloud_sync.json")
+
+    bundle = db.export_sync_bundle(sheikh_id=payload.sheikh_id)
+    is_encrypted = bool(payload.passphrase and payload.passphrase.strip())
+    if is_encrypted:
+        bundle = enc.encrypt_bundle(bundle, payload.passphrase.strip())
+
+    with open(target_file, "w", encoding="utf-8") as cf:
+        json.dump(bundle, cf, ensure_ascii=False)
+    return {
+        "status": "pushed",
+        "encrypted": is_encrypted,
+        "file_path": target_file,
+        "message": "تم حفظ حزمة المزامنة في مجلد السحابة بنجاح.",
+    }
+
+
+@router.post("/api/sync/cloud/pull")
+def api_cloud_sync_pull(payload: CloudSyncRequest, request: Request):
+    """سحب ودمج حزمة المزامنة من مجلد السحابة المختار مع فك التشفير عند اللزوم"""
+    import os
+    verify_local_request(request)
+    folder = os.path.abspath(str(payload.folder_path or "").strip())
+    target_file = os.path.join(folder, "TibyanQuran_Sync", "tibyan_cloud_sync.json")
+    if not os.path.exists(target_file):
+        raise HTTPException(status_code=404, detail="لا توجد حزمة مزامنة سحابية في هذا المجلد بعد")
+
+    with open(target_file, "r", encoding="utf-8") as cf:
+        bundle = json.load(cf)
+
+    if isinstance(bundle, dict) and bundle.get("tibyan_encrypted"):
+        if not payload.passphrase or not payload.passphrase.strip():
+            raise HTTPException(status_code=422, detail="الحزمة السحابية مشفرة بـ AES-256-GCM؛ يرجى إدخال كلمة المرور.")
+        try:
+            bundle = enc.decrypt_bundle(bundle, payload.passphrase.strip())
+        except Exception:
+            raise HTTPException(status_code=403, detail="كلمة مرور فك التشفير غير صحيحة.")
+
+    stats = db.merge_sync_bundle(bundle)
+    return {"status": "pulled", "merge": stats}

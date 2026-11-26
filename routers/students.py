@@ -348,3 +348,61 @@ def set_active_khatmah_path(student_id: int, data: Dict[str, Any]):
         "path_display": path_display,
         "reset_to_fatihah": reset_to_fatihah,
     }
+
+
+@router.get("/api/students/{student_id}/khatmah-forecast")
+def get_student_khatmah_forecast(student_id: int):
+    """حساب مؤشر التقدم والتنبؤ بالختمة استناداً إلى سجل جلسات التلاوة الفعلي"""
+    import datetime as _dt
+    conn = db.get_connection()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            """
+            SELECT session_date, page_number
+            FROM sessions
+            WHERE student_id = ? AND attendance_status = 'present'
+            ORDER BY session_date ASC, id ASC
+            """,
+            (student_id,),
+        )
+        rows = cur.fetchall()
+        total_pages = 604
+        present_count = len(rows)
+        pages = [int(r["page_number"]) for r in rows if r["page_number"] and int(r["page_number"]) > 0]
+        current_page = max(pages) if pages else 0
+        remaining_pages = max(0, total_pages - current_page)
+        progress_pct = round((current_page / total_pages) * 100, 1) if current_page > 0 else 0.0
+
+        pages_per_week = 0.0
+        estimated_weeks = None
+        forecast_date = None
+        if len(rows) >= 2 and current_page > 0:
+            try:
+                d_first = _dt.date.fromisoformat(str(rows[0]["session_date"])[:10])
+                d_last = _dt.date.fromisoformat(str(rows[-1]["session_date"])[:10])
+                weeks_elapsed = max(1.0, (d_last - d_first).days / 7.0)
+                pages_per_week = round(current_page / weeks_elapsed, 1)
+                if pages_per_week > 0 and remaining_pages > 0:
+                    estimated_weeks = round(remaining_pages / pages_per_week, 1)
+                    forecast_date = (_dt.date.today() + _dt.timedelta(weeks=estimated_weeks)).isoformat()
+            except Exception:
+                pass
+        elif current_page > 0:
+            pages_per_week = float(current_page)
+            estimated_weeks = round(remaining_pages / max(1.0, pages_per_week), 1) if remaining_pages > 0 else 0.0
+            forecast_date = (_dt.date.today() + _dt.timedelta(weeks=estimated_weeks)).isoformat()
+
+        return {
+            "student_id": student_id,
+            "present_sessions": present_count,
+            "current_page": current_page,
+            "total_pages": total_pages,
+            "remaining_pages": remaining_pages,
+            "progress_pct": progress_pct,
+            "pages_per_week": pages_per_week,
+            "estimated_weeks_remaining": estimated_weeks,
+            "forecast_completion_date": forecast_date,
+        }
+    finally:
+        conn.close()
