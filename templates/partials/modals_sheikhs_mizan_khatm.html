@@ -1,0 +1,1691 @@
+  <!-- نافذة استعراض وطباعة السند القرآني الشريف الملكي -->
+  <div class="modal-overlay" id="modalViewSheikhSanad" style="display: none;">
+    <div class="modal-dialog sanad-royal-modal-dialog">
+      <div class="modal-header" style="background: linear-gradient(135deg, #022c22 0%, #064e3b 65%, #065f46 100%); color: #fff; border-bottom: 2px solid var(--gold-accent);">
+        <div style="display: flex; align-items: center; gap: 0.6rem;">
+          <span style="font-size: 1.4rem;">📜</span>
+          <div>
+            <h3 id="sanadViewerModalTitle" style="margin: 0; color: #fff; font-family: var(--font-arabic);">سلسلة السند القرآني المتصل الشريف</h3>
+            <p id="sanadViewerModalSub" style="margin: 0.2rem 0 0; font-size: 0.84rem; color: #d1fae5;">وثيقة الإسناد المتصل بالسند إلى رسول الله ﷺ</p>
+          </div>
+        </div>
+        <button type="button" class="btn-close" style="color: #fff; background: transparent; border: none; font-size: 1.5rem; cursor: pointer;" onclick="closeSheikhSanadViewer()">&times;</button>
+      </div>
+      <div class="modal-body" style="max-height: 80vh; overflow-y: auto; padding: 1.5rem;">
+        <div id="sanadPrintArea">
+          <div class="sanad-certificate-container">
+            <div class="sanad-certificate-inner-border">
+              <div class="sanad-header-crest">
+                <div style="font-size: 2.2rem; color: var(--gold-accent); margin-bottom: 0.25rem;">﷽</div>
+                <h2 class="sanad-header-title" id="sanadCertTitle">سلسلة السند المتصل</h2>
+                <p class="sanad-header-subtitle">إجازة وإسناد فضيلة الشيخ المقرئ: <strong id="sanadCertSheikhName" style="color: var(--primary-base);">--</strong></p>
+                <div class="sanad-qiraat-badge-wrap" id="sanadCertBadges">
+                  <!-- توكنات القراءة والرواية والطريق -->
+                </div>
+              </div>
+
+              <!-- الشيوخ المباشرون -->
+              <div id="sanadDirectShuyookhWrap" style="display: none;" class="sanad-direct-shuyookh-box">
+                <div style="font-weight: 700; color: var(--primary-base); margin-bottom: 0.4rem; display: flex; align-items: center; gap: 0.4rem;">
+                  <span>🎙️</span>
+                  <span>الشيوخ والمجيزون المباشرون:</span>
+                </div>
+                <div id="sanadCertDirectShuyookh" style="font-size: 0.95rem; line-height: 1.8;"></div>
+              </div>
+
+              <!-- متن سلسلة السند -->
+              <div style="margin: 1.5rem 0 0.5rem 0;">
+                <div style="font-weight: 700; color: var(--gold-accent); margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.4rem; font-size: 1.05rem;">
+                  <span>🔗</span>
+                  <span>سلسلة الإسناد المتصل إلى حضرة النبي ﷺ:</span>
+                </div>
+                <div class="sanad-chain-body" id="sanadCertChainText">
+                  <!-- نص السند القرآني الكامل -->
+                </div>
+              </div>
+
+              <!-- وصية الشيخ -->
+              <div id="sanadWasiyyahWrap" style="display: none;" class="sanad-wasiyyah-box">
+                <div style="font-weight: 700; margin-bottom: 0.4rem; display: flex; align-items: center; gap: 0.4rem;">
+                  <span>📜</span>
+                  <span>وصية فضيلة الشيخ المقرئ للمُجاز:</span>
+                </div>
+                <div id="sanadCertWasiyyahText"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sanad-modal-actions">
+          <div style="display: flex; gap: 0.5rem; align-items: center;">
+            <button type="button" class="btn btn-emerald" onclick="printSheikhSanadDocument()" style="display: inline-flex; align-items: center; gap: 0.45rem;">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 17px; height: 17px;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              <span>طباعة شهادة السند الشريف</span>
+            </button>
+          </div>
+          <button type="button" class="btn btn-secondary" onclick="closeSheikhSanadViewer()">إغلاق النافذة</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="sheikhModal">
+
+    <div class="modal-dialog modal-dialog-lg" style="max-width: 680px;">
+
+      <div class="modal-header" style="background: linear-gradient(135deg, #065f46 0%, #047857 100%); color: #fff;">
+
+        <div>
+
+          <h3 id="sheikhModalTitle" style="margin: 0; color: #fff; display: flex; align-items: center; gap: 0.5rem;">
+
+            <span>🎙️</span> إضافة شيخ مقرئ جديد
+
+          </h3>
+
+          <p  style="margin: 0.25rem 0 0; font-size: 0.85rem; color: #d1fae5;">تسجيل بيانات الشيخ المقرئ والقراءات والأسانيد المعتمدة بالمقرأة</p>
+
+        </div>
+
+        <button class="btn-close" style="color: #fff; background: transparent; border: none; font-size: 1.5rem; cursor: pointer;" onclick="closeSheikhModal()">&times;</button>
+
+      </div>
+
+      <form id="sheikhModalForm" onsubmit="saveSheikh(event)">
+
+        <input type="hidden" id="sheikhId">
+
+        <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+
+          <div class="form-row">
+            <div class="form-group flex-2">
+              <label for="sheikhName" id="sheikhNameLabel" class="required">الاسم الكامل للمقرئ / المقرئة:</label>
+              <input type="text" id="sheikhName" required class="form-input" placeholder="مثال: د. محمد بن بكر آل عبد الهادي">
+            </div>
+            <div class="form-group flex-1">
+              <label for="sheikhGender" class="required">الصفة:</label>
+              <select id="sheikhGender" class="form-select" onchange="onSheikhModalGenderChange()">
+                <option value="شيخ" selected>الشيخ المقرئ (شيخ)</option>
+                <option value="شيخة">الشيخة المقرئة (شيخة)</option>
+              </select>
+            </div>
+            <div class="form-group flex-1">
+              <label for="sheikhTitle">اللقب / الكنية:</label>
+              <input type="text" id="sheikhTitle" class="form-input" placeholder="مثال: فضيلة الشيخ / الشيخة">
+            </div>
+          </div>
+
+          <div class="form-group">
+
+            <label for="sheikhSanad">الروايات والقراءات والسند المتصل:</label>
+
+            <textarea id="sheikhSanad" rows="3" class="form-textarea" placeholder="مثال: المجاز بالقراءات العشر الصغرى والكبرى بسند متصل إلى رسول الله ﷺ، مؤلف كتاب فتح الرحمن..."></textarea>
+
+            <small class="field-tip">💡 هذا السند سيظهر تلقائياً عند اختيار الشيخ في توثيق الإجازات القرآنية والجلسات.</small>
+
+          </div>
+
+          
+
+          <div class="form-row">
+
+            <div class="form-group flex-1">
+
+              <label for="sheikhPhone">رقم الهاتف / الواتساب:</label>
+
+              <input type="text" id="sheikhPhone" class="form-input" placeholder="+966500000000" dir="ltr" style="text-align: right;">
+
+            </div>
+
+            <div class="form-group flex-1">
+
+              <label for="sheikhEmail">البريد الإلكتروني:</label>
+
+              <input type="email" id="sheikhEmail" class="form-input" placeholder="sheikh@example.com" dir="ltr" style="text-align: right;">
+
+            </div>
+
+            <div class="form-group flex-1">
+
+              <label for="sheikhCountry">البلد / المدينة:</label>
+
+              <input type="text" id="sheikhCountry" class="form-input" placeholder="المملكة العربية السعودية">
+
+            </div>
+
+          </div>
+
+          <div class="form-row">
+
+            <div class="form-group flex-2">
+
+              <label for="sheikhNotes">ملاحظات / ترجمة موجزة:</label>
+
+              <input type="text" id="sheikhNotes" class="form-input" placeholder="ملاحظات إضافية عن الشيخ أو جهوده في الإقراء وضبط المتون...">
+
+            </div>
+
+            <div class="form-group flex-1">
+
+              <label for="sheikhIsActive">حالة المقرئ بالمقرأة:</label>
+
+              <select id="sheikhIsActive" class="form-input">
+
+                <option value="1">نشط ومتاح للإقراء</option>
+
+                <option value="0">متوقف مؤقتاً</option>
+
+              </select>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <div class="modal-footer">
+
+          <button type="button" class="btn btn-outline" onclick="closeSheikhModal()">إلغاء</button>
+
+          <button type="submit" class="btn btn-primary" id="btnSaveSheikh">💾 حفظ بيانات الشيخ المقرئ</button>
+
+        </div>
+
+      </form>
+
+    </div>
+
+  </div>
+
+  <!-- 5. نافذة إضافة وتعديل موعد قراءة وإقراء -->
+
+  <div class="modal-overlay" id="appointmentModal">
+
+    <div class="modal-dialog modal-dialog-lg" style="max-width: 720px;">
+
+      <div class="modal-header" style="background: linear-gradient(135deg, #065f46 0%, #047857 100%); color: #fff;">
+
+        <div>
+
+          <h3 id="appointmentModalTitle" style="margin: 0; color: #fff; display: flex; align-items: center; gap: 0.5rem;">
+
+            <span>🗓️</span> إضافة موعد قراءة جديد
+
+          </h3>
+
+          <p style="margin: 0.25rem 0 0; font-size: 0.85rem; color: #d1fae5;">جدولة جلسة تلاوة وإقراء في المقرأة القرآنية وتحديد الرواية والمقرئ</p>
+
+        </div>
+
+        <button class="btn-close" style="color: #fff; background: transparent; border: none; font-size: 1.5rem; cursor: pointer;" onclick="closeAppointmentModal()">&times;</button>
+
+      </div>
+
+      <form id="appointmentModalForm" onsubmit="saveAppointment(event)">
+
+        <input type="hidden" id="appointmentModalId">
+
+        <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+
+          <div class="form-row">
+
+            <div class="form-group flex-2">
+
+              <label for="appointmentModalStudentId" class="required">الطالب / الطالبة:</label>
+
+              <select id="appointmentModalStudentId" required class="form-input" onchange="onAppointmentModalStudentChanged()">
+
+                <option value="">-- اختر الطالب --</option>
+
+              </select>
+
+            </div>
+
+            <div class="form-group flex-2">
+
+              <label for="appointmentModalSheikhId">الشيخ المقرئ:</label>
+
+              <select id="appointmentModalSheikhId" class="form-input">
+
+                <option value="">-- اختر الشيخ المقرئ --</option>
+
+              </select>
+
+            </div>
+
+          </div>
+
+          <div class="form-row">
+
+            <div class="form-group flex-1">
+
+              <label for="appointmentModalDate" class="required">تاريخ الموعد:</label>
+
+              <input type="date" id="appointmentModalDate" required class="form-input">
+
+            </div>
+
+            <div class="form-group flex-1">
+
+              <label for="appointmentModalStartTime" class="required">وقت البداية:</label>
+
+              <input type="time" id="appointmentModalStartTime" required class="form-input">
+
+            </div>
+
+            <div class="form-group flex-1">
+
+              <label for="appointmentModalEndTime">وقت النهاية (تقديري):</label>
+
+              <input type="time" id="appointmentModalEndTime" class="form-input">
+
+            </div>
+
+            <div class="form-group flex-1">
+
+              <label for="appointmentModalStatus" class="required">حالة الموعد:</label>
+
+              <select id="appointmentModalStatus" class="form-input">
+
+                <option value="scheduled">قادمة (مجدولة)</option>
+
+                <option value="in_progress">جارية الآن</option>
+
+                <option value="completed">مكتملة</option>
+
+                <option value="cancelled">ملغاة</option>
+
+              </select>
+
+            </div>
+
+          </div>
+
+          <div class="form-row">
+
+            <div class="form-group flex-1">
+
+              <label for="appointmentModalQari">القارئ الإمام:</label>
+
+              <select id="appointmentModalQari" class="form-input" onchange="onAppointmentModalQariChanged()">
+
+                <option value="">-- اختياري (تلقائي مع الراوي) --</option>
+
+                <option value="عاصم الكوفي">عاصم الكوفي</option>
+
+                <option value="نافع المدني">نافع المدني</option>
+
+                <option value="ابن كثير المكي">ابن كثير المكي</option>
+
+                <option value="أبو عمرو البصري">أبو عمرو البصري</option>
+
+                <option value="ابن عامر الشامي">ابن عامر الشامي</option>
+
+                <option value="حمزة الكوفي">حمزة الكوفي</option>
+
+                <option value="الكسائي الكوفي">الكسائي الكوفي</option>
+
+                <option value="أبو جعفر المدني">أبو جعفر المدني</option>
+
+                <option value="يعقوب الحضرمي">يعقوب الحضرمي</option>
+
+                <option value="خلف العاشر">خلف العاشر</option>
+
+              </select>
+
+            </div>
+
+            <div class="form-group flex-1">
+
+              <label for="appointmentModalRawi" class="required">الراوي (حقل مميز):</label>
+
+              <select id="appointmentModalRawi" required class="form-input" onchange="onAppointmentModalRawiChanged()">
+
+                <option value="">-- اختر الراوي --</option>
+
+                <option value="حفص">رواية حفص</option>
+
+                <option value="شعبة">رواية شعبة</option>
+
+                <option value="ورش">رواية ورش</option>
+
+                <option value="قالون">رواية قالون</option>
+
+                <option value="الدوري عن أبي عمرو">الدوري عن أبي عمرو</option>
+
+                <option value="السوسي">رواية السوسي</option>
+
+                <option value="البزي">رواية البزي</option>
+
+                <option value="قنبل">رواية قنبل</option>
+
+                <option value="هشام">رواية هشام</option>
+
+                <option value="ابن ذكوان">رواية ابن ذكوان</option>
+
+                <option value="خلف عن حمزة">خلف عن حمزة</option>
+
+                <option value="خلاد">رواية خلاد</option>
+
+                <option value="أبو الحارث">أبو الحارث عن الكسائي</option>
+
+                <option value="الدوري عن الكسائي">الدوري عن الكسائي</option>
+
+                <option value="ابن وردان">رواية ابن وردان</option>
+
+                <option value="ابن جماز">رواية ابن جماز</option>
+
+                <option value="رويس">رواية رويس</option>
+
+                <option value="روح">رواية روح</option>
+
+                <option value="إسحاق">إسحاق الوراق</option>
+
+                <option value="إدريس">إدريس الحداد</option>
+
+              </select>
+
+            </div>
+
+            <div class="form-group flex-1">
+
+              <label for="appointmentModalTareeq">طريق القراءة:</label>
+
+              <input type="text" id="appointmentModalTareeq" class="form-input" placeholder="مثال: الشاطبية / الأزرق" oninput="updateAppointmentPathDisplay()">
+
+            </div>
+
+          </div>
+
+          <div class="form-group">
+
+            <label for="appointmentModalPathDisplay">المسار القرائي الكامل المقترح:</label>
+
+            <input type="text" id="appointmentModalPathDisplay" class="form-input" placeholder="مثال: رواية حفص عن عاصم من طريق الشاطبية">
+
+            <small class="field-tip">💡 يتم توليد المسار تلقائياً بناءً على الراوي والقارئ والطريق، أو يمكنك تعديله يدوياً.</small>
+
+          </div>
+
+          <div class="form-group">
+
+            <label for="appointmentModalNotes">ملاحظات الموعد أو المقرر المراد عرضه:</label>
+
+            <textarea id="appointmentModalNotes" rows="2" class="form-textarea" placeholder="مثال: تسميع الربع الأول من سورة البقرة، أو اختبار مرحلي..."></textarea>
+
+          </div>
+
+        </div>
+
+        <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center;">
+
+          <button type="button" class="btn btn-outline" style="color: #ef4444; border-color: #fca5a5; display: none;" id="btnDeleteAppointment" onclick="deleteAppointmentFromModal()">🗑️ حذف الموعد</button>
+
+          <div style="display: flex; gap: 0.5rem; margin-right: auto;">
+
+            <button type="button" class="btn btn-outline" onclick="closeAppointmentModal()">إلغاء</button>
+
+            <button type="submit" class="btn btn-primary" id="btnSaveAppointment">💾 حفظ الموعد</button>
+
+          </div>
+
+        </div>
+
+      </form>
+
+    </div>
+
+  </div>
+
+  <!-- 6. نافذة مجلس ختم القرآن الكريم وإجازة الطالب بالسند المتصل (واجهة منبثقة منقولة ومثبتة) -->
+
+  <!-- نافذة ميزان الإتقان والاستحقاق (قرارات ختام الختمة القرآنيّة) -->
+  <div class="modal-overlay" id="mizanKhatmahModal" style="display: none; align-items: center; justify-content: center; z-index: 10450;">
+    <div class="modal-dialog modal-dialog-mizan" id="mizanKhatmahDialog">
+      <!-- رأس النافذة الملكي الكحلي الداكن -->
+      <div class="mizan-modal-header" id="mizanModalDragHandle">
+        <div class="mizan-modal-title-group">
+          <span class="mizan-modal-icon"><img class="app-icon app-icon-lg app-icon-pure" src="/static/assets/icons/scale.png" alt="الميزان"></span>
+          <div>
+            <h3 class="mizan-modal-title">ميزان الإتقان والاستحقاق</h3>
+            <span class="mizan-modal-subtitle">قرارات ختام الختمة القرآنيّة والتوثيق المعتمد بالسند المتصل</span>
+          </div>
+        </div>
+        <button type="button" class="mizan-modal-close-btn" onclick="closeMizanKhatmahModal()" title="إغلاق">&times;</button>
+      </div>
+
+      <!-- جسم النافذة -->
+      <div class="mizan-modal-body">
+        <!-- بطاقة الطالب المحدد حالياً -->
+        <div class="mizan-student-badge-card" id="mizanStudentBadgeCard">
+          <div class="mizan-student-info">
+            <span class="mizan-student-icon">👤</span>
+            <span class="mizan-student-label">الطالب المراد تقييم ختمته:</span>
+            <span class="mizan-student-name" id="mizanCurrentStudentName">-- لم يتم اختيار طالب --</span>
+          </div>
+          <span class="mizan-student-status-badge" id="mizanStudentStatusBadge">بانتظار القرار</span>
+        </div>
+
+        <p class="mizan-prompt-text">
+          اختر القرار التربوي والإقرائي المناسب لمسار الطالب عند بلوغه ختام الختمة المباركة:
+        </p>
+
+        <!-- قسم موضع ابتداء الختمة القادمة للطالب -->
+        <div class="mizan-start-surah-section" id="mizanStartSurahSection">
+          <div class="mizan-start-surah-header">
+            <div class="mizan-start-surah-title-group">
+              <span class="mizan-start-surah-icon">📖</span>
+              <span class="mizan-start-surah-title">موضع ابتداء الختمة القادمة للطالب:</span>
+            </div>
+            <span class="mizan-start-surah-badge">توجيه تلقائي</span>
+          </div>
+
+          <!-- خيارات الابتداء -->
+          <div class="mizan-start-choices-row">
+            <label class="mizan-start-choice-label mizan-start-choice-fatihah active" id="lblMizanStartChoiceFatihah">
+              <input type="radio" name="mizanStartChoice" id="mizanStartChoiceFatihah" value="fatihah" checked onchange="toggleMizanStartSurahCustom(false)">
+              <span class="mizan-choice-text">🌿 سورة الفاتحة (الخيار التلقائي)</span>
+            </label>
+
+            <label class="mizan-start-choice-label mizan-start-choice-custom" id="lblMizanStartChoiceCustom">
+              <input type="radio" name="mizanStartChoice" id="mizanStartChoiceCustom" value="custom" onchange="toggleMizanStartSurahCustom(true)">
+              <span class="mizan-choice-text">⚙️ موضع مخصص يحدده المقرئ</span>
+            </label>
+          </div>
+
+          <!-- حقول التخصيص إن اختار المقرئ تحديد موضع آخر -->
+          <div class="mizan-custom-fields-box" id="mizanCustomFieldsBox" style="display: none;">
+            <div class="mizan-custom-field-group mizan-field-surah">
+              <label for="mizanCustomSurahSelect" class="mizan-custom-field-label">السورة:</label>
+              <select id="mizanCustomSurahSelect" class="mizan-custom-select" onchange="onMizanCustomSurahChanged(this.value)">
+                <!-- تُملأ قائمة سور القرآن الـ 114 برمجياً -->
+              </select>
+            </div>
+            <div class="mizan-custom-field-group mizan-field-from">
+              <label for="mizanCustomFromVerse" class="mizan-custom-field-label">من آية:</label>
+              <input type="number" id="mizanCustomFromVerse" class="mizan-custom-input" value="1" min="1" onchange="validateMizanCustomVerses()">
+            </div>
+            <div class="mizan-custom-field-group mizan-field-to">
+              <label for="mizanCustomToVerse" class="mizan-custom-field-label">إلى آية:</label>
+              <input type="number" id="mizanCustomToVerse" class="mizan-custom-input" value="7" min="1" onchange="validateMizanCustomVerses()">
+            </div>
+          </div>
+        </div>
+
+        <!-- شبكة المستطيلين القرارين -->
+        <div class="mizan-modal-actions-grid" id="mizanModalActionsGrid">
+          <!-- المستطيل الأول: تمّت الختمة بفضل الله (منح الإجازة) -->
+          <button type="button" class="btn btn-khatm-ijazah-main mizan-decision-card" id="btnMainKhatmIjazah" onclick="handleMizanDecisionClick('ijazah')" title="توثيق إتمام الختمة كاملة بفضل الله مع مجلس دعاء الختم ومنح الإجازة بالسند المتصل">
+            <span class="mizan-card-icon">👑</span>
+            <span class="mizan-card-main-title">تمّت الختمة بفضل الله</span>
+            <span class="mizan-card-pill">(منح الإجازة بالسند المتصل)</span>
+          </button>
+
+          <!-- المستطيل الثاني: ختم أو إعادة الختمة (دون إجازة) -->
+          <button type="button" class="btn btn-khatm-no-ijazah-main mizan-decision-card" id="btnMainKhatmNoIjazah" onclick="handleMizanDecisionClick('no-ijazah')" title="توثيق إتمام أو إعادة الختمة دون منح إجازة لترسيخ الإتقان والضبط مع تدوين الملاحظات">
+            <span class="mizan-card-icon">🔄</span>
+            <span class="mizan-card-main-title">ختم أو إعادة الختمة</span>
+            <span class="mizan-card-pill">(دون إجازة لترسيخ الضبط والإتقان)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- تذييل النافذة -->
+      <div class="mizan-modal-footer">
+        <button type="button" class="btn btn-secondary mizan-btn-dismiss" onclick="closeMizanKhatmahModal()">إلغاء وإغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="khatmIjazahModal">
+
+    <div class="modal-dialog modal-dialog-khatm" id="khatmIjazahDialog">
+
+      <!-- شريط العنوان القابل للسحب والتحريك في أي موضع بالشاشة -->
+
+      <div class="khatm-modal-header" id="khatmModalDragHandle">
+
+        <div class="khatm-drag-handle">
+
+          <span class="khatm-drag-grip" title="اسحب من هنا لتحريك النافذة">✥</span>
+
+          <div>
+
+            <h3 class="khatm-modal-title">
+
+              <span>👑</span> مجلس ختم القرآن الكريم وتوثيق الإجازة في السجل
+
+            </h3>
+
+            <p class="khatm-modal-subtitle">دعاء ختم القرآن المبارك وتوثيق منح الإجازة في سجل الطالب وملفه الدائم</p>
+
+          </div>
+
+        </div>
+
+        <button type="button" class="btn-close" style="color: #fff; background: transparent; border: none; font-size: 1.6rem; cursor: pointer; line-height: 1;" onclick="closeKhatmIjazahModal()" title="إغلاق النافذة">&times;</button>
+
+      </div>
+
+      <!-- محتوى نافذة الختم والإجازة -->
+
+      <div class="khatm-modal-body">
+
+        <!-- بطاقة اختيار وهوية الطالب المجاز -->
+
+        <div class="khatm-student-banner">
+
+          <div class="khatm-student-meta-item" style="flex: 2; min-width: 260px;">
+
+            <span>🎓</span>
+
+            <label for="khatmModalStudentSelect" style="font-weight: 700; margin: 0; white-space: nowrap;">الطالب المجاز:</label>
+
+            <select id="khatmModalStudentSelect" class="form-input" style="padding: 0.35rem 0.6rem; font-size: 0.92rem; font-weight: 700; color: #065f46; background: #fff;" onchange="onKhatmStudentSelectChanged(this.value)">
+
+              <option value="">-- اختر الطالب المجاز المراد إجازته --</option>
+
+            </select>
+
+          </div>
+
+          <div class="khatm-student-meta-item">
+
+            <span>🏷️</span>
+
+            <span>الرقم الأكاديمي:</span>
+
+            <strong id="khatmStudentNumDisplay">--</strong>
+
+          </div>
+
+          <div class="khatm-student-meta-item">
+
+            <span>🎙️</span>
+
+            <span>المقرئ المجيز:</span>
+
+            <strong id="khatmSheikhNameDisplay">--</strong>
+
+          </div>
+
+          <div class="khatm-student-meta-item">
+
+            <span>📅</span>
+
+            <span>تاريخ الختم:</span>
+
+            <strong id="khatmDateDisplay">--</strong>
+
+          </div>
+
+        </div>
+
+        <!-- صندوق دعاء ختم القرآن الكريم المبارك للطالب -->
+
+        <div class="khatm-duaa-box">
+
+          <div class="khatm-duaa-header">
+
+            <h4 class="khatm-duaa-title">
+
+              <span>✨</span> دُعَاءُ خَتْمِ القُرْآنِ الكَرِيمِ المُبَارَكِ لِلطَّالِبِ المُجَازِ
+
+            </h4>
+
+            <div class="khatm-duaa-actions">
+
+              <button type="button" class="btn-duaa-action" onclick="toggleKhatmDuaaFontSize()" title="تكبير / تصغير حجم خط الدعاء للقراءة">
+
+                🔠 تكبير الخط
+
+              </button>
+
+              <button type="button" class="btn-duaa-action" onclick="copyKhatmDuaa()" title="نسخ نص دعاء الختم كاملاً للحافظة">
+
+                📋 نسخ الدعاء
+
+              </button>
+
+            </div>
+
+          </div>
+
+          <div class="khatm-duaa-text" id="khatmDuaaText">
+
+            بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ<br>
+
+            الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ، حَمْداً كَثِيراً طَيِّباً مُبَارَكاً فِيهِ كَمَا يُحِبُّ رَبُّنَا وَيَرْضَى.<br>
+
+            اللَّهُمَّ لَكَ الْحَمْدُ كُلُّهُ، وَلَكَ الشُّكْرُ كُلُّهُ، وَإِلَيْكَ يُرْجَعُ الأَمْرُ كُلُّهُ عَلَانِيَتُهُ وَسِرُّهُ.<br>
+
+            اللَّهُمَّ ارْحَمْنَا بِالقُرْآنِ العَظِيمِ، وَاجْعَلْهُ لَنَا إِمَاماً وَنُوراً وَهُدًى وَرَحْمَةً.<br>
+
+            اللَّهُمَّ ذَكِّرْنَا مِنْهُ مَا نَسِينَا، وَعَلِّمْنَا مِنْهُ مَا جَهِلْنَا، وَارْزُقْنَا تِلَاوَتَهُ آنَاءَ اللَّيْلِ وَأَطْرَافَ النَّهَارِ عَلَى الوَجْهِ الَّذِي يُرْضِيكَ عَنَّا، وَاجْعَلْهُ لَنَا حُجَّةً يَا رَبَّ العَالَمِينَ.<br>
+
+            اللَّهُمَّ بَارِكْ فِي حَامِلِ كِتَابِكَ الطَّالِبِ المُجَازِ <strong class="student-highlight-name" id="khatmDuaaStudentName">[اسم الطالب]</strong>، وَاجْعَلْهُ مِنْ أَهْلِ القُرْآنِ الَّذِينَ هُمْ أَهْلُكَ وَخَاصَّتُكَ.<br>
+
+            اللَّهُمَّ انْفَعْ بِهِ الإِسْلَامَ وَالمُسْلِمِينَ، وَاجْعَلْهُ مِمَّنْ يُحِلُّ حَلَالَهُ، وَيُحَرِّمُ حَرَامَهُ، وَيَعْمَلُ بِمُحْكَمِهِ، وَيُؤْمِنُ بِمُتَشَابِهِهِ، وَيَتْلُوهُ حَقَّ تِلَاوَتِهِ.<br>
+
+            اللَّهُمَّ أَلْبِسْ بِهِ وَالِدَيْهِ حُلَّةَ الكَرَامَةِ، وَتَوِّجْهُمَا بِتَاجِ الوَقَارِ يَوْمَ القِيَامَةِ، وَاجْزِ مَشَايِخَهُ وَمُعَلِّمِيهِ وَمَنْ أَقْرَأَهُ خَيْرَ الجَزَاءِ وَأَوْفَرَهُ.<br>
+
+            اللَّهُمَّ زَيِّنْ أَخْلَاقَهُ بِالقُرْآنِ، وَاشْرَحْ صَدْرَهُ بِالقُرْآنِ، وَنَوِّرْ بَصِيرَتَهُ بِالقُرْآنِ، وَثَبِّتْ حِفْظَهُ فِي صَدْرِهِ إِلَى يَوْمِ يَلْقَاكَ.<br>
+
+            اللَّهُمَّ اجْعَلْهُ رَبِيعَ قُلُوبِنَا، وَنُورَ أَبْصَارِنَا، وَجَلَاءَ أَحْزَانِنَا، وَذَهَابَ هُمُومِنَا وَغُمُومِنَا، وَصَلِّ اللَّهُمَّ وَسَلِّمْ وَبَارِكْ عَلَى نَبِيِّنَا وَسَيِّدِنَا مُحَمَّدٍ وَعَلَى آلِهِ وَصَحْبِهِ وَالتَّابِعِينَ لَهُمْ بِإِحْسَانٍ إِلَى يَوْمِ الدِّينِ.
+
+          </div>
+
+        </div>
+
+        <!-- قسم توثيق الإجازة بالسند المتصل المرتبط بقاعدة البيانات -->
+
+        <div class="khatm-grant-section">
+
+          <div class="khatm-section-legend">
+
+            <span>📜</span>
+
+            <span>بيانات توثيق الإجازة القرآنية في سجل الطالب</span>
+
+          </div>
+
+          <form id="khatmIjazahForm" onsubmit="submitKhatmIjazah(event)">
+
+            <input type="hidden" id="khatmStudentId">
+
+            <div class="form-row">
+
+              <div class="form-group flex-2">
+
+                <label for="khatmSheikhSelect" class="required">الشيخ المقرئ المجيز:</label>
+
+                <select id="khatmSheikhSelect" class="form-input" required onchange="onKhatmSheikhChanged()">
+
+                  <option value="">-- اختر الشيخ المقرئ المجيز --</option>
+
+                </select>
+
+              </div>
+
+              <div class="form-group flex-1">
+
+                <label for="khatmDate" class="required">تاريخ منح الإجازة:</label>
+
+                <input type="date" id="khatmDate" required class="form-input" onchange="onKhatmDateChanged()">
+
+              </div>
+
+              <div class="form-group flex-1">
+
+                <label for="khatmCertNumber">رقم الإجازة / السجل:</label>
+
+                <input type="text" id="khatmCertNumber" class="form-input" placeholder="تلقائي">
+
+              </div>
+
+            </div>
+
+            <div class="form-group">
+
+              <label for="khatmIjazahType" class="required">نوع الإجازة والرواية المقروء بها:</label>
+
+              <div style="display: flex; gap: 0.5rem; margin-bottom: 0.35rem;">
+
+                <select id="khatmTypeQuickSelect" class="form-input" style="flex: 1;" onchange="onKhatmTypeSelectChanged(this.value)">
+                  <option value="">-- نماذج سريعة للإجازات والروايات --</option>
+                  <option value="إجازة بالقراءات العشر الصغرى من طريقي الشاطبية والدرة - ختماً كاملاً عن ظهر قلب">إجازة بالقراءات العشر الصغرى (ختماً كاملاً عن ظهر قلب)</option>
+                  <option value="إجازة بالقراءات العشر الصغرى من طريقي الشاطبية والدرة - ختماً كاملاً نظراً من المصحف الشريف">إجازة بالقراءات العشر الصغرى (ختماً كاملاً نظراً من المصحف)</option>
+                  <option value="إجازة بالقراءات العشر الكبرى من طريق طيبة النشر - ختماً كاملاً عن ظهر قلب">إجازة بالقراءات العشر الكبرى (طيبة النشر - عن ظهر قلب)</option>
+                  <option value="إجازة بالقراءات العشر الكبرى من طريق طيبة النشر - ختماً كاملاً نظراً من المصحف الشريف">إجازة بالقراءات العشر الكبرى (طيبة النشر - نظراً من المصحف)</option>
+                  <option value="إجازة برواية حفص عن عاصم من طريق الشاطبية - ختماً كاملاً عن ظهر قلب">إجازة برواية حفص عن عاصم (ختماً كاملاً عن ظهر قلب)</option>
+                  <option value="إجازة برواية حفص عن عاصم من طريق الشاطبية - ختماً كاملاً نظراً من المصحف الشريف">إجازة برواية حفص عن عاصم (ختماً كاملاً نظراً من المصحف)</option>
+                  <option value="إجازة برواية ورش عن نافع من طريق الأزرق - ختماً كاملاً عن ظهر قلب">إجازة برواية ورش عن نافع (ختماً كاملاً عن ظهر قلب)</option>
+                  <option value="إجازة برواية ورش عن نافع من طريق الأزرق - ختماً كاملاً نظراً من المصحف الشريف">إجازة برواية ورش عن نافع (ختماً كاملاً نظراً من المصحف)</option>
+                  <option value="إجازة برواية قالون عن نافع من طريق أبي نشيط - ختماً كاملاً عن ظهر قلب">إجازة برواية قالون عن نافع (عن ظهر قلب)</option>
+                  <option value="إجازة برواية قالون عن نافع من طريق أبي نشيط - ختماً كاملاً نظراً من المصحف الشريف">إجازة برواية قالون عن نافع (نظراً من المصحف)</option>
+                  <option value="إجازة بقراءة الإمام عاصم الكوفي بروايتيه (شعبة وحفص)">إجازة بقراءة الإمام عاصم الكوفي بروايتيه</option>
+                  <option value="إجازة بقراءة الإمام نافع المدني بروايتيه (قالون وورش)">إجازة بقراءة الإمام نافع المدني بروايتيه</option>
+                  <option value="إجازة بقراءة الإمام ابن كثير المكي بروايتيه (البزي وقنبل)">إجازة بقراءة الإمام ابن كثير المكي بروايتيه</option>
+                  <option value="إجازة بالقراءات السبع المتواترة من طريق الشاطبية (حرز الأماني)">إجازة بالقراءات السبع المتواترة من طريق الشاطبية</option>
+                  <option value="إجازة بالقراءات الثلاث المتممة للعشر من طريق الدرة المضية">إجازة بالقراءات الثلاث المتممة للعشر (الدرة)</option>
+                </select>
+
+              </div>
+
+              <input type="text" id="khatmIjazahType" required class="form-input" placeholder="مثال: إجازة برواية حفص عن عاصم من طريق الشاطبية - ختماً كاملاً عن ظهر قلب">
+
+            </div>
+
+            <div class="form-group" id="khatmSanadPickerBox" style="display: none !important; background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 8px; padding: 0.65rem 0.9rem; margin-bottom: 0.85rem;">
+
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem; flex-wrap: wrap; gap: 0.4rem;">
+
+                <label for="khatmSanadSelect" style="font-weight: 700; color: #065f46; margin: 0; display: flex; align-items: center; gap: 0.4rem;">
+
+                  <span>📜</span> اختيار السند المعتمد للإجازة (إن كان للشيخ أكثر من سند لنفس الراوي/القارئ):
+
+                </label>
+
+                <button type="button" class="btn btn-outline btn-sm" onclick="openSheikhAsanidFromKhatm()" title="فتح إدارة أسانيد الشيخ لإضافة سند جديد أو التعديل">
+
+                  <span>➕</span> إدارة أسانيد الشيخ
+
+                </button>
+
+              </div>
+
+              <select id="khatmSanadSelect" class="form-input" style="font-weight: 700; color: #1e293b; background: #fff;" onchange="onKhatmSanadSelectChanged(this.value)">
+
+                <option value="">-- اختر السند من أسانيد الشيخ المتوفرة --</option>
+
+              </select>
+
+              <div id="khatmSanadSelectedDesc" style="font-size: 0.82rem; color: #065f46; margin-top: 0.35rem; font-weight: 600; display: none;"></div>
+
+              <div id="khatmSanadEmptyAlert" style="display: none; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 6px; padding: 0.6rem 0.8rem; margin-top: 0.4rem;">
+
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.4rem;">
+
+                  <span style="font-size: 0.83rem; color: #92400e;">
+
+                    ⚠️ لم تُسجّل أسانيد مخصصة لفضيلة هذا الشيخ بعد. يمكنك توثيق سنده الخاص الآن:
+
+                  </span>
+
+                  <button type="button" class="btn btn-emerald btn-xs" onclick="openSheikhAsanidFromKhatm()">
+
+                    <span>➕</span> توثيق سند خاص بهذا الشيخ
+
+                  </button>
+
+                </div>
+
+              </div>
+
+            </div>
+
+            <div class="form-group">
+
+              <label for="khatmRawiSanad" style="display: none !important;">السند المتصل الشريف إلى رسول الله ﷺ:</label>
+
+              <textarea id="khatmRawiSanad" rows="2" class="form-textarea" style="display: none !important;"></textarea>
+
+            </div>
+
+            <div class="form-group">
+
+              <label for="khatmConditions">الوصية وشروط الإجازة المقررة:</label>
+
+              <textarea id="khatmConditions" rows="2" class="form-textarea" placeholder="الوصية بتقوى الله والعمل بالقرآن وألا يقرئ إلا بما صح وتلقاه..."></textarea>
+
+            </div>
+
+          </form>
+
+        </div>
+
+      </div>
+
+      <!-- أسفل النافذة: زر الإغلاق وزر «أَجَزْتُهُ» الكبير والمميز -->
+
+      <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center; background: #f8fafc; padding: 0.9rem 1.3rem; border-top: 1px solid #e2e8f0; flex-wrap: wrap; gap: 0.5rem;">
+
+        <button type="button" class="btn btn-outline" onclick="closeKhatmIjazahModal()">
+
+          ✕ إغلاق النافذة
+
+        </button>
+
+        <div style="display: flex; gap: 0.5rem; align-items: center;">
+
+          <button type="button" class="btn btn-emerald" id="btnPreviewRoyalSheet" onclick="previewCurrentKhatmRoyalSheet()" title="معاينة اللوحة الملكية للإجازة بأفخر حُلة" style="display: none !important;">
+
+            <span>👑</span> معاينة اللوحة الملكية
+
+          </button>
+
+          <button type="button" class="btn btn-grant-ijazah-submit" id="btnSubmitKhatmIjazah" onclick="submitKhatmIjazah(event)">
+
+            <span class="grant-btn-icon">📜✨</span>
+
+            <span class="grant-btn-text">« أَجَزْتُهُ » - توثيق منح الإجازة في سجل الطالب</span>
+
+          </button>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  
+
+  <!-- ========================================================= -->
+
+  <!-- نافذة مجلس إتمام ختمة التلاوة وبدء ختمة جديدة (دون إجازة) -->
+
+  <!-- ========================================================= -->
+
+  <div class="modal-overlay" id="khatmNoIjazahModal" style="display: none; align-items: center; justify-content: center; z-index: 10480;">
+
+    <div class="modal-dialog modal-dialog-khatm" id="khatmNoIjazahDialog" style="max-width: 820px; width: 95%; max-height: 90vh; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.35); border: 2px solid #1e3a8a; display: flex; flex-direction: column;">
+
+      
+
+      <!-- رأس النافذة التفاعلي الملكي الكحلي الأنيق -->
+
+      <div class="modal-header khatm-no-ijazah-modal-header" style="background: linear-gradient(135deg, #1e3a8a 0%, #1e293b 60%, #0f172a 100%); color: #ffffff; padding: 1.1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; cursor: move; border-bottom: 2px solid #d97706;">
+
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+
+          <span style="font-size: 1.8rem; line-height: 1; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));">🔄📖</span>
+
+          <div>
+
+            <h3 style="margin: 0; font-size: 1.25rem; font-weight: 800; color: #fef3c7; letter-spacing: 0.3px;">
+
+              توثيق إتمام ختمة التلاوة والعرض وبدء ختمة جديدة
+
+            </h3>
+
+            <span style="font-size: 0.82rem; color: #bfdbfe; font-weight: 500;">
+
+              توثيق دائم ومحفوظ في سجل الطالب وملفه الشامل • توجيهات الشيخ المقرئ • تهيئة الطالب للختمة القادمة
+
+            </span>
+
+          </div>
+
+        </div>
+
+        <button type="button" class="btn-close" style="color: #ffffff; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); border-radius: 8px; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; cursor: pointer; transition: all 0.2s;" onclick="closeKhatmNoIjazahModal()">&times;</button>
+
+      </div>
+
+      <!-- محتوى النافذة القابل للتمرير -->
+
+      <div class="modal-body" style="padding: 1.3rem 1.5rem; overflow-y: auto; max-height: calc(90vh - 140px); background: #f8fafc;">
+
+        
+
+        <!-- بطاقة بيانات الطالب المعروض عليه الختمة -->
+
+        <div class="khatm-student-header-box" style="background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border: 1.5px solid #93c5fd; border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 1.25rem;">
+
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+
+            <div style="display: flex; align-items: center; gap: 0.85rem;">
+
+              <div style="width: 48px; height: 48px; border-radius: 50%; background: #1e3a8a; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; font-weight: 800; box-shadow: 0 4px 10px rgba(30,58,138,0.3);" id="khatmNoIjAvatar">
+
+                👤
+
+              </div>
+
+              <div>
+
+                <div style="font-size: 1.15rem; font-weight: 800; color: #0f172a;" id="khatmNoIjStudentNameDisplay">
+
+                  -- اختر الطالب --
+
+                </div>
+
+                <div style="font-size: 0.84rem; color: #475569; display: flex; gap: 0.6rem; align-items: center; margin-top: 0.2rem;">
+
+                  <span id="khatmNoIjStudentNumDisplay">الرقم: --</span>
+
+                  <span>•</span>
+
+                  <span id="khatmNoIjStudentLevelDisplay">المستوى: --</span>
+
+                  <span>•</span>
+
+                  <span id="khatmNoIjKhatmahSeqBadge" style="background: #1e3a8a; color: #fff; padding: 0.15rem 0.55rem; border-radius: 4px; font-weight: 700; font-size: 0.78rem;">الختمة الحالية: 1</span>
+
+                </div>
+
+              </div>
+
+            </div>
+
+            <!-- اختيار الطالب المباشر إذا رغب الشيخ في تغييره -->
+
+            <div style="min-width: 250px;">
+
+              <label for="khatmNoIjStudentSelect" style="font-size: 0.82rem; font-weight: 700; color: #1e3a8a; margin-bottom: 0.25rem; display: block;">
+
+                🔄 تبديل / اختيار الطالب:
+
+              </label>
+
+              <select id="khatmNoIjStudentSelect" class="form-input" style="font-weight: 700; background: #ffffff;" onchange="onKhatmNoIjStudentSelectChanged(this.value)">
+
+                <option value="">-- اختر الطالب --</option>
+
+              </select>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- تفاصيل إتمام الختمة والتوجيه العلمي -->
+
+        <div style="background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 1.25rem; margin-bottom: 1.25rem; box-shadow: 0 2px 8px rgba(0,0,0,0.03);">
+
+          <div style="font-weight: 800; font-size: 0.98rem; color: #1e3a8a; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.6rem;">
+
+            <span>📋</span> بيانات إتمام الختمة والتوثيق الرسمي بالسجل
+
+          </div>
+
+          <form id="khatmNoIjazahForm" onsubmit="submitKhatmNoIjazah(event)">
+
+            <input type="hidden" id="khatmNoIjStudentId">
+
+            <div class="form-row">
+
+              <div class="form-group flex-2">
+
+                <label for="khatmNoIjSheikhSelect" class="required">الشيخ المقرئ المستمع للختمة:</label>
+
+                <select id="khatmNoIjSheikhSelect" class="form-input" required>
+
+                  <option value="">-- اختر الشيخ المقرئ --</option>
+
+                </select>
+
+              </div>
+
+              <div class="form-group flex-1">
+
+                <label for="khatmNoIjDate" class="required">تاريخ إتمام الختمة:</label>
+
+                <input type="date" id="khatmNoIjDate" required class="form-input">
+
+              </div>
+
+              <div class="form-group flex-1" style="display: none;">
+                <input type="hidden" id="khatmNoIjReadingMode" value="القراءة نظراً من المصحف">
+              </div>
+
+            </div>
+
+            <div class="form-group">
+
+              <label for="khatmNoIjReadingPath">نظام التلاوة والرواية التي قُرئ بها في هذه الختمة:</label>
+
+              <input type="text" id="khatmNoIjReadingPath" class="form-input" placeholder="مثال: قراءة الإمام عاصم الكوفي (رواية حفص عن عاصم من طريق الشاطبية)">
+
+            </div>
+
+            <div class="form-group">
+
+              <label for="khatmNoIjStatusSelect" class="required">
+
+                <span>⭐</span> صيغة التوثيق الرسمية في سجل الطالب (اختر الصيغة المناسبة أو حررها أدناه):
+
+              </label>
+
+              <select id="khatmNoIjStatusSelect" class="form-input" style="margin-bottom: 0.45rem; font-weight: 600;" onchange="onKhatmNoIjStatusSelectChanged(this.value)">
+
+                <option value="إتمام ختمة تلاوة وعرض كاملة (دون منح إجازة) - توجيه لبدء ختمة جديدة لمزيد من التمكين والإتقان">إتمام ختمة تلاوة وعرض كاملة (دون منح إجازة) - توجيه لبدء ختمة جديدة لمزيد من التمكين والإتقان</option>
+
+                <option value="استكمال عرض الختمة كاملة - تقرر استئناف ختمة جديدة لترسيخ الضبط وإتقان الأصول والرواية">استكمال عرض الختمة كاملة - تقرر استئناف ختمة جديدة لترسيخ الضبط وإتقان الأصول والرواية</option>
+
+                <option value="أتمّ الطالب الختمة تلاوةً وتدبراً دون إجازة - بدء مرحلة جديدة لضبط المخارج والصفات وتحقيق مرتبة الإتقان">أتمّ الطالب الختمة تلاوةً وتدبراً دون إجازة - بدء مرحلة جديدة لضبط المخارج والصفات وتحقيق مرتبة الإتقان</option>
+
+                <option value="إتمام ختمة مدارسة وتثبيت - توجيه بإعادة الختمة من البداية لترسيخ الحفظ والأداء">إتمام ختمة مدارسة وتثبيت - توجيه بإعادة الختمة من البداية لترسيخ الحفظ والأداء</option>
+
+              </select>
+
+              <textarea id="khatmNoIjStatusText" rows="2" class="form-textarea" required placeholder="صيغة التوثيق الرسمية التي ستظهر في السجل الدائم للطالب..."></textarea>
+
+            </div>
+
+            <div class="form-group">
+
+              <!-- وسوم الأسباب الشائعة التفاعلية لإعادة الختمة دون إجازة (خالية تماماً من ذكر غيباً) -->
+              <div class="khatm-reasons-chips-box" id="commonReasonsChipsContainer">
+                <div class="khatm-reasons-chips-header">
+                  <span>⚡</span>
+                  <span>أسباب وتوجيهات شائعة (انقر للإضافة الفورية لملاحظات الختمة):</span>
+                </div>
+                <button type="button" class="khatm-reason-chip" onclick="toggleKhatmReasonChip(this, 'حاجة الطالب لمزيد من تمكين وضبط أحكام التجويد ومخارج الحروف')">+ حاجة الطالب لمزيد من تمكين وضبط أحكام التجويد ومخارج الحروف</button>
+                <button type="button" class="khatm-reason-chip" onclick="toggleKhatmReasonChip(this, 'كثرة التردد والتعثر في التلاوة والحاجة لترسيخ التثبيت والطلاقة')">+ كثرة التردد والتعثر في التلاوة والحاجة لترسيخ التثبيت والطلاقة</button>
+                <button type="button" class="khatm-reason-chip" onclick="toggleKhatmReasonChip(this, 'عدم استيفاء الشروط العلمية المقررة للإجازة (كحفظ وضبط المتون التجويدية)')">+ عدم استيفاء الشروط العلمية المقررة للإجازة (كحفظ وضبط المتون التجويدية)</button>
+                <button type="button" class="khatm-reason-chip" onclick="toggleKhatmReasonChip(this, 'انقطاعات متكررة أخلّت بشرط الملازمة والاستمرار المطلوب للإجازة بالسند')">+ انقطاعات متكررة أخلّت بشرط الملازمة والاستمرار المطلوب للإجازة بالسند</button>
+                <button type="button" class="khatm-reason-chip" onclick="toggleKhatmReasonChip(this, 'رغبة الطالب وفضيلة الشيخ في مدارسة ثانية لترسيخ الإتقان والضبط')">+ رغبة الطالب وفضيلة الشيخ في مدارسة ثانية لترسيخ الإتقان والضبط</button>
+                <button type="button" class="khatm-reason-chip" onclick="toggleKhatmReasonChip(this, 'الحاجة لمزيد من العناية بأحكام الوقف والابتداء ورسم المصحف')">+ الحاجة لمزيد من العناية بأحكام الوقف والابتداء ورسم المصحف</button>
+              </div>
+
+              <label for="khatmNoIjRecommendations">
+
+                <span>✍️</span> توجيهات وتوصيات فضيلة الشيخ المقرئ للطالب للختمة القادمة:
+
+              </label>
+
+              <textarea id="khatmNoIjRecommendations" rows="3" class="form-textarea" placeholder="مثال: إتقان ترقيق المرقق وتفخيم المفخم، العناية بضبط أزمنة الغنن والمدود، مراعاة الوقف والابتداء، الاستعداد للبدء من سورة الفاتحة..."></textarea>
+
+            </div>
+
+          </form>
+
+        </div>
+
+        <!-- تقرير فترات القراءة الموثقة للختمة -->
+        <div class="khatm-reading-breakdown-card" style="background: #f0fdf4; border: 1.5px solid #bbf7d0; border-radius: 10px; padding: 0.85rem 1.1rem; margin-bottom: 0.85rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.45rem;">
+            <strong style="color: #166534; font-size: 0.92rem;">📊 تقرير فترات التلاوة الموثقة للختمة (غيباً ونظراً):</strong>
+            <span id="khatmBreakdownBadge" class="badge" style="background: #dcfce7; color: #15803d; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 6px;">توثيق تتابعي</span>
+          </div>
+          <div id="khatmNoIjBreakdownContent" style="font-size: 0.88rem; color: #334155; line-height: 1.6;">
+            جارٍ استخراج فترات ونسب القراءة للختمة...
+          </div>
+        </div>
+
+        <!-- إرشاد وتنبيه البدء التلقائي في الختمة الجديدة -->
+
+        <div style="background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 10px; padding: 0.85rem 1.1rem; display: flex; align-items: center; gap: 0.75rem;">
+
+          <span style="font-size: 1.6rem;">💡</span>
+
+          <div style="font-size: 0.86rem; color: #1e3a8a; line-height: 1.5;">
+
+            <strong>تأكيد البدء في الختمة الجديدة:</strong> عند الضغط على زر التوثيق أدناه، ستبقى تفاصيل هذه الختمة مدونة ومحفوظة في سجل الطالب وملفه الشامل بشكل دائم، وسيتم تجهيز الطالب لبدء ختمته الجديدة من سورة الفاتحة آية (1) بعون الله وتوفيقه.
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- أسفل النافذة: أزرار الإجراء -->
+
+      <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center; background: #f8fafc; padding: 0.95rem 1.5rem; border-top: 1px solid #e2e8f0; flex-wrap: wrap; gap: 0.75rem;">
+
+        <button type="button" class="btn btn-outline" onclick="closeKhatmNoIjazahModal()">
+
+          ✕ إلغاء وإغلاق
+
+        </button>
+
+        <button type="button" class="btn btn-khatm-no-ijazah" id="btnSubmitKhatmNoIj" onclick="submitKhatmNoIjazah(event)" style="width: auto; padding: 0.7rem 1.4rem;">
+
+          <span style="font-size: 1.15rem;">🔄📖</span>
+
+          <span style="font-weight: 800;">توثيق إتمام الختمة في السجل وبدء ختمة جديدة</span>
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- نافذة منبثقة لتأكيد تغيير طريقة القراءة (غيباً / نظراً) -->
+
+  <div id="readingModeConfirmModal" class="modal-overlay" style="display: none; align-items: center; justify-content: center; z-index: 10500;">
+
+    <div class="modal-card" style="max-width: 480px; width: 92%; border-radius: 14px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.25); border: 1.5px solid #cbd5e1; animation: modalFadeIn 0.2s ease-out;">
+
+      <div class="modal-header" style="background: linear-gradient(135deg, #065f46 0%, #047857 100%); color: #fff; padding: 1.1rem 1.4rem; display: flex; justify-content: space-between; align-items: center;">
+
+        <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 0.5rem;">
+
+          <span>🔄</span> تأكيد تغيير طريقة القراءة أثناء الجلسة
+
+        </h3>
+
+        <button type="button" class="btn-close" style="color: #fff; background: transparent; border: none; font-size: 1.5rem; cursor: pointer;" onclick="cancelReadingModeChange()">&times;</button>
+
+      </div>
+
+      <div class="modal-body" style="padding: 1.4rem; background: #ffffff; text-align: center;">
+
+        <div style="font-size: 2.8rem; margin-bottom: 0.5rem; line-height: 1;">🤔📖</div>
+
+        <h4 style="font-size: 1.12rem; color: #0f172a; margin-bottom: 0.75rem; font-weight: 700;">
+
+          هل أنت متأكد من رغبتك في تغيير طريقة قراءة الطالب لهذه الجلسة؟
+
+        </h4>
+
+        <div style="display: flex; align-items: center; justify-content: center; gap: 0.75rem; margin: 1.1rem 0; flex-wrap: wrap;">
+
+          <div style="background: #f1f5f9; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 0.6rem 0.95rem; font-weight: 700; color: #475569; font-size: 0.9rem;" id="confirmOldModeBadge">
+
+            🧠 القراءة غيباً من الحفظ
+
+          </div>
+
+          <div style="font-size: 1.3rem; color: #047857;">⬅️</div>
+
+          <div style="background: #ecfdf5; border: 1.5px solid #10b981; border-radius: 8px; padding: 0.6rem 0.95rem; font-weight: 700; color: #065f46; font-size: 0.9rem;" id="confirmNewModeBadge">
+
+            📖 القراءة نظراً من المصحف
+
+          </div>
+
+        </div>
+
+        <p style="font-size: 0.86rem; color: #64748b; line-height: 1.6; margin-top: 0.85rem; background: #f8fafc; padding: 0.65rem 0.85rem; border-radius: 8px; border-right: 3px solid #059669; text-align: right;">
+
+          💡 <strong>إرشاد:</strong> هذا التغيير يسري على جلسة القراءة الحالية لضبط المسار القرائي وتصحيح التلاوة، دون التأثير على خطة الطالب المسجلة في ملفه الأساسي.
+
+        </p>
+
+      </div>
+
+      <div class="modal-footer" style="background: #f8fafc; padding: 0.9rem 1.4rem; display: flex; justify-content: space-between; gap: 0.75rem; border-top: 1px solid #e2e8f0;">
+
+        <button type="button" class="btn btn-outline" style="min-width: 110px; font-weight: 600;" onclick="cancelReadingModeChange()">
+
+          ✕ تراجع وإلغاء
+
+        </button>
+
+        <button type="button" class="btn btn-primary" style="min-width: 140px; font-weight: 700; background: #059669; border-color: #047857;" onclick="confirmReadingModeChange()">
+
+          ✓ نعم، تأكيد التغيير
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  
+
+  <!-- ========================================================= -->
+
+  <!-- نافذة تأكيد تغيير نظام التلاوة للختمة المستمرة للطالب -->
+
+  <!-- ========================================================= -->
+
+  <div id="recitationSystemConfirmModal" class="modal-overlay" style="display: none !important; align-items: center; justify-content: center; z-index: 10550;">
+
+    <div class="modal-card" style="max-width: 560px; width: 94%; border-radius: 16px; overflow: hidden; box-shadow: 0 15px 40px rgba(0,0,0,0.3); border: 2px solid #2563eb; animation: modalFadeIn 0.2s ease-out; background: #ffffff;">
+
+      
+
+      <!-- رأس النافذة -->
+
+      <div class="modal-header" style="background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%); color: #ffffff; padding: 1.1rem 1.4rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f59e0b;">
+
+        <h3 style="margin: 0; font-size: 1.18rem; font-weight: 800; color: #fef3c7; display: flex; align-items: center; gap: 0.6rem;">
+
+          <span>🔄📖</span> تأكيد تغيير نظام التلاوة لمسار ختمة الطالب
+
+        </h3>
+
+        <button type="button" class="btn-close" style="color: #ffffff; background: rgba(255,255,255,0.15); border: none; border-radius: 6px; font-size: 1.4rem; cursor: pointer; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;" onclick="cancelRecitationSystemChange()">&times;</button>
+
+      </div>
+
+      <!-- جسم النافذة -->
+
+      <div class="modal-body" style="padding: 1.3rem 1.5rem; background: #ffffff; text-align: right;">
+
+        
+
+        <div style="background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 10px; padding: 0.85rem 1rem; margin-bottom: 1.1rem; display: flex; align-items: center; gap: 0.75rem;">
+
+          <span style="font-size: 1.8rem;">💡</span>
+
+          <div>
+
+            <div style="font-weight: 800; color: #1e3a8a; font-size: 0.95rem;" id="recSysStudentName">
+
+              الطالب: --
+
+            </div>
+
+            <div style="font-size: 0.82rem; color: #475569; margin-top: 0.15rem;">
+
+              هذا الطالب لديه ختمة مستمرة، ويرافقه نظام تلاوته المعتمد حتى إتمام الختمة أو الإجازة.
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- المقارنة بين النظام الحالي والنظام الجديد المختار -->
+
+        <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.25rem;">
+
+          
+
+          <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 0.75rem 1rem;">
+
+            <div style="font-size: 0.78rem; font-weight: 700; color: #64748b; margin-bottom: 0.25rem;">
+
+              🔒 نظام التلاوة الحالي المعتمد لهذه الختمة:
+
+            </div>
+
+            <div style="font-size: 1.02rem; font-weight: 800; color: #065f46;" id="recSysCurrentPath">
+
+              --
+
+            </div>
+
+          </div>
+
+          <div style="text-align: center; color: #2563eb; font-size: 1.2rem; line-height: 1;">⬇️ ترغب في الانتقال إلى:</div>
+
+          <div style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 8px; padding: 0.75rem 1rem;">
+
+            <div style="font-size: 0.78rem; font-weight: 700; color: #065f46; margin-bottom: 0.25rem;">
+
+              ✨ نظام التلاوة الجديد المقترح:
+
+            </div>
+
+            <div style="font-size: 1.02rem; font-weight: 800; color: #1e3a8a;" id="recSysProposedPath">
+
+              --
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <p style="font-size: 0.88rem; color: #334155; line-height: 1.6; margin-bottom: 1.2rem; font-weight: 600;">
+
+          تفضل بتحديد قرارك كشيخ مقرئ: هل ترغب في بدء ختمة جديدة بهذا النظام من البداية، أم تغيير النظام والاستمرار في نفس الموضع؟
+
+        </p>
+
+        <!-- خيارات الإجراء -->
+
+        <div style="display: flex; flex-direction: column; gap: 0.65rem;">
+
+          
+
+          <button type="button" class="btn btn-primary" style="background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%); border-color: #1d4ed8; padding: 0.85rem 1.1rem; text-align: right; display: flex; align-items: center; justify-content: space-between; border-radius: 10px; cursor: pointer;" onclick="confirmRecitationSystemChange(true)">
+
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+
+              <span style="font-size: 1.4rem;">🔄</span>
+
+              <div>
+
+                <div style="font-weight: 800; font-size: 0.95rem; color: #fef3c7;">اعتماد النظام الجديد وبدء ختمة جديدة من البداية</div>
+
+                <div style="font-size: 0.78rem; color: #bfdbfe;">البدء من سورة الفاتحة آية (1) وتوثيق النظام الجديد في مسار الطالب</div>
+
+              </div>
+
+            </div>
+
+            <span style="font-size: 0.85rem; font-weight: 700; color: #93c5fd;">(الموصى به) ✓</span>
+
+          </button>
+
+          <button type="button" class="btn btn-outline" style="border-color: #059669; color: #065f46; padding: 0.75rem 1.1rem; text-align: right; display: flex; align-items: center; gap: 0.75rem; border-radius: 10px; background: #f0fdf4; cursor: pointer;" onclick="confirmRecitationSystemChange(false)">
+
+            <span style="font-size: 1.3rem;">📖</span>
+
+            <div>
+
+              <div style="font-weight: 700; font-size: 0.92rem; color: #065f46;">تغيير النظام والاستمرار في نفس موضع القراءة الحالي</div>
+
+              <div style="font-size: 0.76rem; color: #047857;">متابعة القراءة دون الرجوع للبداية، مع تحديث الرواية لهذه الجلسة</div>
+
+            </div>
+
+          </button>
+
+          <button type="button" class="btn btn-outline" style="border-color: #cbd5e1; color: #64748b; padding: 0.65rem 1.1rem; border-radius: 10px; font-weight: 600; cursor: pointer;" onclick="cancelRecitationSystemChange()">
+
+            ✕ تراجع وإلغاء (الإبقاء على نظام التلاوة الحالي للختمة)
+
+          </button>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- ========================================================= -->
+
+  <!-- نافذة تأكيد واعتماد اختيار الطالب لشيخه ومساره القرائي طيلة الختمة -->
+
+  <!-- ========================================================= -->
+
+  <div id="confirmStudentPathModal" class="modal-overlay" style="display: none; align-items: center; justify-content: center; z-index: 10560;">
+
+    <div class="modal-card" style="max-width: 580px; width: 94%; border-radius: 16px; overflow: hidden; box-shadow: 0 15px 40px rgba(0,0,0,0.3); border: 2px solid #059669; animation: modalFadeIn 0.2s ease-out; background: #ffffff;">
+
+      
+
+      <!-- رأس النافذة -->
+
+      <div class="modal-header" style="background: linear-gradient(135deg, #064e3b 0%, #065f46 100%); color: #ffffff; padding: 1.15rem 1.4rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #d97706;">
+
+        <h3 style="margin: 0; font-size: 1.18rem; font-weight: 800; color: #fef3c7; display: flex; align-items: center; gap: 0.6rem;">
+
+          <span>🔒📜</span> تأكيد اعتماد مسار الختمة والشيخ للطالب
+
+        </h3>
+
+        <button type="button" class="btn-close" style="color: #ffffff; background: rgba(255,255,255,0.15); border: none; border-radius: 6px; font-size: 1.4rem; cursor: pointer; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;" onclick="closeConfirmStudentPathModal()">&times;</button>
+
+      </div>
+
+      <!-- جسم النافذة -->
+
+      <div class="modal-body" style="padding: 1.3rem 1.5rem; background: #ffffff; text-align: right;">
+
+        
+
+        <!-- بطاقة الطالب المختار -->
+
+        <div style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 10px; padding: 0.9rem 1.1rem; margin-bottom: 1.1rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;">
+
+          <div style="display: flex; align-items: center; gap: 0.65rem;">
+
+            <span style="font-size: 1.9rem;">👤</span>
+
+            <div>
+
+              <div style="font-size: 0.78rem; font-weight: 700; color: #047857;">الطالب المراد تثبيت ختمته:</div>
+
+              <div style="font-weight: 800; color: #064e3b; font-size: 1.05rem;" id="cspStudentName">--</div>
+
+            </div>
+
+          </div>
+
+          <span class="badge badge-emerald" id="cspStudentNumber" style="font-weight: 700; font-size: 0.85rem;">--</span>
+
+        </div>
+
+        <!-- تفاصيل المسار والشيخ المعتمد -->
+
+        <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 1.1rem; margin-bottom: 1.1rem; display: flex; flex-direction: column; gap: 0.8rem;">
+
+          
+
+          <!-- الشيخ المقرئ -->
+
+          <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 0.65rem; border-bottom: 1px dashed #cbd5e1;">
+
+            <span style="font-size: 0.88rem; font-weight: 700; color: #475569; display: flex; align-items: center; gap: 0.4rem;">
+
+              <span><img class="app-icon app-icon-sm" src="/static/assets/icons/sheikh.png" alt="مقرئ"></span> الشيخ المقرئ المعتمد:
+
+            </span>
+
+            <strong style="color: #0f172a; font-size: 0.96rem;" id="cspSheikhName">--</strong>
+
+          </div>
+
+          <!-- نظام التلاوة والإقراء -->
+
+          <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 0.65rem; border-bottom: 1px dashed #cbd5e1;">
+
+            <span style="font-size: 0.88rem; font-weight: 700; color: #475569; display: flex; align-items: center; gap: 0.4rem;">
+
+              <span>📖</span> نظام التلاوة والإقراء:
+
+            </span>
+
+            <span class="badge" id="cspModeBadge" style="background: #e0e7ff; color: #3730a3; font-weight: 800; font-size: 0.86rem; padding: 0.25rem 0.65rem;">--</span>
+
+          </div>
+
+          <!-- المسار القرائي المعتمد -->
+
+          <div style="display: flex; flex-direction: column; gap: 0.35rem; padding-bottom: 0.65rem; border-bottom: 1px dashed #cbd5e1;">
+
+            <span style="font-size: 0.88rem; font-weight: 700; color: #475569; display: flex; align-items: center; gap: 0.4rem;">
+
+              <span><img class="app-icon app-icon-sm" src="/static/assets/icons/scroll.png" alt="مسار"></span> المسار القرائي والطريق:
+
+            </span>
+
+            <div id="cspPathDisplay" style="background: #ffffff; border: 1.5px solid #10b981; border-radius: 8px; padding: 0.65rem 0.85rem; font-weight: 800; color: #065f46; font-size: 0.95rem; text-align: center;">
+
+              --
+
+            </div>
+
+          </div>
+
+          <!-- طريقة التلقي -->
+
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+
+            <span style="font-size: 0.88rem; font-weight: 700; color: #475569; display: flex; align-items: center; gap: 0.4rem;">
+
+              <span>🎯</span> طريقة التلقي المعتمدة:
+
+            </span>
+
+            <span id="cspReadingMode" style="font-weight: 700; color: #1e293b; font-size: 0.9rem;">--</span>
+
+          </div>
+
+        </div>
+
+        <!-- صندوق التنبيه والإرشاد -->
+
+        <div style="background: #fffbeb; border: 1.5px solid #fde68a; border-radius: 8px; padding: 0.75rem 1rem; color: #92400e; font-size: 0.84rem; line-height: 1.6; display: flex; align-items: flex-start; gap: 0.5rem;">
+
+          <span style="font-size: 1.2rem; line-height: 1;">⚠️</span>
+
+          <div>
+
+            <strong>تنبيه واعتماد رسمي:</strong> الضغط على زر التأكيد أدناه سيعتمد ويثبت هذا الشيخ والمسار القرائي وطريقة التلقي في ملف الطالب وسيرافق الطالب تلقائياً في كل جلسة قادمة طيلة هذه الختمة.
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- أزرار الإجراءات -->
+
+      <div class="modal-footer" style="background: #f8fafc; padding: 1rem 1.4rem; display: flex; justify-content: space-between; gap: 0.75rem; border-top: 1px solid #e2e8f0;">
+
+        <button type="button" class="btn btn-outline" style="min-width: 120px; font-weight: 700;" onclick="closeConfirmStudentPathModal()">
+
+          ✕ إلغاء وتراجع
+
+        </button>
+
+        <button type="button" id="btnExecuteConfirmStudentPath" class="btn btn-primary" style="min-width: 190px; font-weight: 800; background: linear-gradient(135deg, #059669 0%, #047857 100%); border-color: #047857; box-shadow: 0 2px 6px rgba(5,150,105,0.3);" onclick="executeConfirmStudentPath()">
+
+          ✓ تأكيد واعتماد المسار وحفظ الجلسة
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- ========================================================= -->
+
+  <!-- نافذة منبثقة في وسط الشاشة: تنبيه لمنع تكرار حفظ الجلسة في نفس اليوم والتاريخ -->
+
+  <!-- ========================================================= -->
+
+  <div id="duplicateSessionWarningModal" class="modal-overlay" style="display: none; align-items: center; justify-content: center; z-index: 10600;">
+
+    <div class="modal-card" style="max-width: 530px; width: 92%; border-radius: 16px; overflow: hidden; box-shadow: 0 12px 36px rgba(0,0,0,0.3); border: 2px solid #f59e0b; animation: modalFadeIn 0.2s ease-out;">
+
+      <div class="modal-header" style="background: linear-gradient(135deg, #b45309 0%, #d97706 100%); color: #fff; padding: 1.1rem 1.4rem; display: flex; justify-content: space-between; align-items: center;">
+
+        <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 0.5rem; color: #fff;">
+
+          <span>⚠️</span> تنبيه: تم حفظ الجلسة مسبقاً في هذا التاريخ
+
+        </h3>
+
+        <button type="button" class="btn-close" style="color: #fff; background: transparent; border: none; font-size: 1.6rem; cursor: pointer;" onclick="closeDuplicateSessionWarningModal()">&times;</button>
+
+      </div>
+
+      <div class="modal-body" style="padding: 1.5rem; background: #ffffff; text-align: center;">
+
+        <div style="font-size: 3rem; margin-bottom: 0.65rem; line-height: 1;">🛑📋</div>
+
+        <h4 style="font-size: 1.12rem; color: #9a3412; margin-bottom: 0.75rem; font-weight: 800;" id="dupWarningTitle">
+
+          لا يمكن تكرار حفظ أكثر من جلسة لنفس الطالب في اليوم ذاته
+
+        </h4>
+
+        <div style="background: #fffbeb; border: 1.5px solid #fde68a; border-radius: 10px; padding: 0.85rem 1rem; margin: 1rem 0; text-align: right;">
+
+          <div style="display: flex; justify-content: space-between; margin-bottom: 0.45rem; font-size: 0.92rem;">
+
+            <span style="color: #78350f; font-weight: 700;">👤 اسم الطالب:</span>
+
+            <strong style="color: #1e293b;" id="dupWarningStudentName">--</strong>
+
+          </div>
+
+          <div style="display: flex; justify-content: space-between; margin-bottom: 0.45rem; font-size: 0.92rem;">
+
+            <span style="color: #78350f; font-weight: 700;">📅 تاريخ الجلسة:</span>
+
+            <strong style="color: #1e293b; direction: ltr;" id="dupWarningDate">--</strong>
+
+          </div>
+
+          <div id="dupWarningSurahRow" style="display: none; justify-content: space-between; font-size: 0.92rem;">
+
+            <span style="color: #78350f; font-weight: 700;">📖 المقطع المسجل:</span>
+
+            <strong style="color: #047857;" id="dupWarningSurah">--</strong>
+
+          </div>
+
+        </div>
+
+        <p style="font-size: 0.88rem; color: #4b5563; line-height: 1.6; margin-bottom: 0; background: #f8fafc; padding: 0.75rem 0.9rem; border-radius: 8px; border-right: 3px solid #d97706; text-align: right;">
+
+          💡 <strong>نظام المقرأة:</strong> لقد تم بالفعل حفظ وتوثيق جلسة إقراء وأحكام تجويد لهذا الطالب في هذا اليوم والتاريخ. إذا رغبت في تعديل أو استكمال أي بيانات أو أخطاء، يمكنك تعديل تلك الجلسة مباشرة بدلاً من تكرار حفظها.
+
+        </p>
+
+      </div>
+
+      <div class="modal-footer" style="background: #f8fafc; padding: 0.9rem 1.4rem; display: flex; justify-content: space-between; gap: 0.75rem; border-top: 1px solid #e2e8f0;">
+
+        <button type="button" class="btn btn-outline" style="min-width: 110px; font-weight: 600;" onclick="closeDuplicateSessionWarningModal()">
+
+          ✕ إغلاق
+
+        </button>
+
+        <button type="button" class="btn btn-emerald" id="btnEditDuplicateSession" style="min-width: 160px; font-weight: 700;" onclick="onEditDuplicateSessionClicked()">
+
+          ✏️ فتح وتعديل الجلسة المحفوظة
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- ========================================================= -->
+
+  <!-- نافذة منبثقة في وسط الشاشة: تأكيد حذف جلسة من سجل ملف الطالب -->
+
+  <!-- ========================================================= -->
+
+  <div id="sessionDeleteConfirmModal" class="modal-overlay" style="display: none; align-items: center; justify-content: center; z-index: 10600;">
+
+    <div class="modal-card" style="max-width: 480px; width: 92%; border-radius: 14px; overflow: hidden; box-shadow: 0 12px 36px rgba(0,0,0,0.3); border: 1.5px solid #ef4444; animation: modalFadeIn 0.2s ease-out;">
+
+      <div class="modal-header" style="background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%); color: #fff; padding: 1.1rem 1.4rem; display: flex; justify-content: space-between; align-items: center;">
+
+        <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 0.5rem; color: #fff;">
+
+          <span>🗑️</span> تأكيد حذف الجلسة من السجل
+
+        </h3>
+
+        <button type="button" class="btn-close" style="color: #fff; background: transparent; border: none; font-size: 1.6rem; cursor: pointer;" onclick="closeSessionDeleteModal()">&times;</button>
+
+      </div>
+
+      <div class="modal-body" style="padding: 1.4rem; background: #ffffff; text-align: center;">
+
+        <div style="font-size: 3rem; margin-bottom: 0.5rem; line-height: 1;">⚠️🗑️</div>
+
+        <h4 style="font-size: 1.12rem; color: #991b1b; margin-bottom: 0.75rem; font-weight: 700;">
+
+          هل أنت متأكد من حذف هذه الجلسة نهائياً من سجل الطالب؟
+
+        </h4>
+
+        <div style="background: #fef2f2; border: 1.5px solid #fecaca; border-radius: 8px; padding: 0.8rem 1rem; margin: 1rem 0; text-align: right; font-size: 0.92rem;">
+
+          <div style="display: flex; justify-content: space-between; margin-bottom: 0.35rem;">
+
+            <span style="color: #7f1d1d; font-weight: 600;">📅 تاريخ الجلسة:</span>
+
+            <strong style="color: #1e293b;" id="deleteSessionDateDisplay">--</strong>
+
+          </div>
+
+          <div id="deleteSessionSurahRow" style="display: flex; justify-content: space-between;">
+
+            <span style="color: #7f1d1d; font-weight: 600;">📖 المقطع المتلو:</span>
+
+            <strong style="color: #1e293b;" id="deleteSessionSurahDisplay">--</strong>
+
+          </div>
+
+        </div>
+
+        <p style="font-size: 0.85rem; color: #6b7280; line-height: 1.5; margin-bottom: 0; text-align: right;">
+
+          ⚠️ <strong>تنبيه:</strong> سيتم حذف بيانات الجلسة وملاحظات التجويد المرتبطة بها نهائياً من قاعدة البيانات، وسيتم تحديث إحصائيات الطالب فوراً.
+
+        </p>
+
+      </div>
+
+      <div class="modal-footer" style="background: #f8fafc; padding: 0.9rem 1.4rem; display: flex; justify-content: space-between; gap: 0.75rem; border-top: 1px solid #e2e8f0;">
+
+        <button type="button" class="btn btn-outline" style="min-width: 110px; font-weight: 600;" onclick="closeSessionDeleteModal()">
+
+          ✕ إلغاء وتراجع
+
+        </button>
+
+        <button type="button" class="btn btn-danger" style="min-width: 130px; font-weight: 700; background: #dc2626; border-color: #b91c1c;" onclick="executeDeleteSession()">
+
+          🗑️ تأكيد الحذف
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- ========================================================= -->
+

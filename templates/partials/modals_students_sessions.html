@@ -1,0 +1,1465 @@
+  <!-- نافذة التنبيه المركزية: بيانات جلسة غير محفوظة وقائمة الانتظار -->
+
+  <div class="modal-overlay" id="unsavedWarningModal">
+
+    <div class="modal-dialog" style="max-width: 540px; border-top: 5px solid #f59e0b;">
+
+      <div class="modal-header" style="justify-content: center; border-bottom: none; padding-bottom: 0;">
+
+        <div style="font-size: 2.8rem; line-height: 1;">⚠️</div>
+
+      </div>
+
+      <div style="text-align: center; padding: 0.5rem 1.5rem 1.5rem 1.5rem;">
+
+        <h3 style="font-size: 1.25rem; font-weight: 800; color: #92400e; margin-bottom: 0.6rem;">
+
+          تنبيه: توجد بيانات جلسة تسميع غير محفوظة!
+
+        </h3>
+
+        <p style="font-size: 0.95rem; color: #334155; line-height: 1.6; margin-bottom: 0.75rem;">
+
+          الطالب <strong id="unsavedStudentName" style="color: #065f46; font-size: 1.05rem;">--</strong> لديه معلومات تسميع مسجلة حالياً لم يتم حفظها بعد في السجل.
+
+        </p>
+
+        <div id="unsavedDetailsSummary" style="font-size: 0.88rem; color: #854d0e; background: #fefce8; padding: 0.65rem 1rem; border-radius: 8px; border: 1px dashed #facc15; margin-bottom: 1rem; text-align: right; line-height: 1.6;">
+
+          --
+
+        </div>
+
+        <p style="font-size: 0.9rem; color: #475569; margin-bottom: 1.25rem; font-weight: 600;">
+
+          إذا كان الطالب قد غادر لسبب ما وسيعود، يمكنك وضعه في <strong>قائمة الانتظار</strong> لاستئناف قراءته فور عودته.
+
+        </p>
+
+        <div style="display: flex; flex-direction: column; gap: 0.6rem;">
+
+          <button type="button" class="btn btn-warning" onclick="confirmPutOnHold()" style="background: #f59e0b; color: #ffffff; font-weight: 700; padding: 0.75rem; font-size: 0.98rem; justify-content: center;">
+
+            <img class="app-icon app-icon-btn" src="/static/assets/icons/pause.png" alt="انتظار"> وضع الطالب في قائمة الانتظار (لحين عودته)
+
+          </button>
+
+          <button type="button" class="btn btn-primary" onclick="confirmSaveCurrentSession()" style="justify-content: center; padding: 0.75rem; font-weight: 700;">
+
+            💾 حفظ بيانات الجلسة وتوثيقها الآن
+
+          </button>
+
+          <div style="display: flex; gap: 0.5rem; margin-top: 0.25rem;">
+
+            <button type="button" class="btn btn-danger" onclick="confirmDiscardSession()" style="flex: 1; justify-content: center; background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5;">
+
+              ❌ تجاهل التغييرات
+
+            </button>
+
+            <button type="button" class="btn btn-outline" onclick="closeUnsavedWarningModal()" style="flex: 1; justify-content: center;">
+
+              ↩️ البقاء ومتابعة الجلسة
+
+            </button>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- نافذة رصد غياب بعذر لطلاب الأسبوع بأمر واحد (عند اعتذار أو عذر الشيخ) -->
+
+  <div class="modal-overlay" id="sheikhBatchApologyModal">
+
+    <div class="modal-dialog modal-dialog-lg" style="max-width: 650px; border-top: 5px solid #0d9488;">
+
+      <div class="modal-header">
+
+        <div style="display: flex; align-items: center; gap: 0.6rem;">
+
+          <span style="font-size: 1.5rem;">⚡</span>
+
+          <div>
+
+            <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #0f172a;">
+
+              رصد غياب بعذر لطلاب الأسبوع بأمر واحد
+
+            </h3>
+
+            <p style="margin: 0; font-size: 0.82rem; color: #64748b;">
+
+              إجراء سريع خاص بحالات اعتذار المقرئ أو طروء ظرف قاهر مانع من إقامة وتسميع الحلقة
+
+            </p>
+
+          </div>
+
+        </div>
+
+        <button class="btn-close" onclick="closeSheikhBatchApologyModal()">&times;</button>
+
+      </div>
+
+      <div class="modal-body" style="padding: 1.25rem 1.5rem; display: flex; flex-direction: column; gap: 1.1rem;">
+
+        
+
+        <!-- اختيار فضيلة الشيخ المقرئ المعني بالاعتذار -->
+
+        <div class="form-group sheikh-select-box" style="background: #f8fafc; border: 1.5px solid #ccfbf1; border-right: 4px solid #0d9488; border-radius: 8px; padding: 0.75rem 1rem;">
+
+          <label for="sheikhApologySheikhSelect" style="font-weight: 700; color: #0f766e; font-size: 0.92rem; display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.4rem; flex-wrap: wrap; gap: 0.4rem;">
+
+            <span>👤 فضيلة الشيخ المقرئ المعني بالاعتذار والعذر:</span>
+
+            <span style="font-size: 0.76rem; color: #64748b; font-weight: normal;">(تقتصر الأعذار على طلاب هذا الشيخ فقط ولا تمس طلاب غيره)</span>
+
+          </label>
+
+          <select id="sheikhApologySheikhSelect" class="form-input" onchange="onSheikhApologySheikhChanged()" style="font-weight: 700; font-size: 0.95rem; border-color: #0d9488; background: #ffffff; color: #0f172a;">
+
+            <!-- يتم تعبئتها ديناميكياً بأسماء المشايخ النشطين -->
+
+          </select>
+
+        </div>
+
+        <!-- 1. صندوق الإحصائيات والمعاينة الحية -->
+
+        <div class="sheikh-preview-box" id="sheikhPreviewBox">
+
+          <div class="sheikh-preview-header">
+
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+
+              <span class="sheikh-preview-indicator"></span>
+
+              <strong style="color: #0f766e; font-size: 0.95rem;">المعاينة الحية للطلاب المستهدفين (اليوم):</strong>
+
+            </div>
+
+            <button type="button" class="btn-preview-refresh" onclick="loadSheikhBatchPreview()" title="تحديث المعاينة الحية">
+
+              🔄 تحديث
+
+            </button>
+
+          </div>
+
+          <div class="sheikh-preview-stats-grid">
+
+            <div class="sheikh-stat-card stat-card-excuse">
+
+              <span class="stat-number" id="sheikhStatToExcuseCount">0</span>
+
+              <span class="stat-title">طلاب سيُمنحون العذر</span>
+
+              <span class="stat-sub">سجلوا حضوراً بالأسبوع الأخير</span>
+
+            </div>
+
+            <div class="sheikh-stat-card stat-card-protected">
+
+              <span class="stat-number" id="sheikhStatProtectedCount">0</span>
+
+              <span class="stat-title">طلاب محميون (قرؤوا اليوم)</span>
+
+              <span class="stat-sub">استثناء تام ولن يمسهم العذر</span>
+
+            </div>
+
+          </div>
+
+          <!-- تفاصيل أسماء الطلاب (قابلة للطي) -->
+
+          <details class="sheikh-preview-details" id="sheikhPreviewDetails" style="margin-top: 0.35rem;">
+
+            <summary style="font-size: 0.84rem; font-weight: 700; color: #0f766e; cursor: pointer; padding: 0.3rem 0;">
+
+              👁️ عرض قائمة أسماء الطلاب المشمولين والمحميين
+
+            </summary>
+
+            <div style="margin-top: 0.5rem; max-height: 150px; overflow-y: auto; font-size: 0.82rem; border-top: 1px dashed #cbd5e1; padding-top: 0.5rem;">
+
+              <div id="sheikhPreviewListContainer" style="display: flex; flex-direction: column; gap: 0.35rem;">
+
+                <!-- يتم تعبئتها ديناميكياً -->
+
+              </div>
+
+            </div>
+
+          </details>
+
+        </div>
+
+        <!-- 2. قسم اختيار العذر من القائمة المنسدلة -->
+
+        <div class="form-group">
+
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem; flex-wrap: wrap; gap: 0.3rem;">
+
+            <label for="sheikhAbsenceReasonSelect" style="font-weight: 700; color: #1e293b; font-size: 0.92rem;">
+
+              📋 اختر عذر الغياب المعتمد من القائمة:
+
+            </label>
+
+            <button type="button" class="btn-link-action" onclick="toggleSheikhExcuseManagement()" id="btnToggleExcuseMgmt">
+
+              ⚙️ إدارة وتعديل الأعذار (إضافة / حذف)
+
+            </button>
+
+          </div>
+
+          <select id="sheikhAbsenceReasonSelect" class="form-input" style="font-weight: 600; font-size: 0.95rem; border-color: #0d9488; background: #f0fdfa;">
+
+            <option value="">جاري تحميل الأعذار المعتمدة...</option>
+
+          </select>
+
+        </div>
+
+        <!-- 3. لوحة إدارة الأعذار (إضافة وحذف) - مخفية وتظهر عند الرغبة -->
+
+        <div class="sheikh-excuses-mgmt-card" id="sheikhExcusesMgmtCard" style="display: none;">
+
+          <div style="background: #f8fafc; border: 1.5px dashed #0d9488; border-radius: 8px; padding: 0.9rem;">
+
+            <strong style="color: #0f766e; font-size: 0.88rem; display: block; margin-bottom: 0.5rem;">
+
+              ➕ إضافة عذر جديد للقائمة المنسدلة:
+
+            </strong>
+
+            <div style="display: flex; gap: 0.5rem; margin-bottom: 0.75rem;">
+
+              <input type="text" id="inputNewSheikhExcuse" class="form-input" placeholder="اكتب نص العذر الجديد هنا (مثال: وعكة صحية طارئة للمقرئ)..." style="flex: 1; font-size: 0.88rem;">
+
+              <button type="button" class="btn btn-emerald" onclick="addCustomSheikhExcuse()" style="white-space: nowrap; padding: 0.5rem 0.9rem; font-size: 0.85rem;">
+
+                + حفظ وإضافة
+
+              </button>
+
+            </div>
+
+            <strong style="color: #475569; font-size: 0.84rem; display: block; margin-bottom: 0.35rem;">
+
+              🗑️ الأعذار الحالية في القائمة (اضغط على سلة المهملات لحذف العذر):
+
+            </strong>
+
+            <div id="sheikhExcusesItemsList" class="sheikh-excuses-items-list" style="max-height: 130px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.35rem;">
+
+              <!-- تُعبأ ديناميكياً -->
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- 4. ملاحظة الأمان والنزاهة الأكاديمية -->
+
+        <div class="sheikh-safe-note" style="display: flex; gap: 0.6rem; align-items: flex-start; background: #ecfdf5; border: 1px solid #a7f3d0; border-right: 4px solid #10b981; border-radius: 8px; padding: 0.75rem 0.9rem;">
+
+          <span style="font-size: 1.2rem; line-height: 1;">🛡️</span>
+
+          <div style="font-size: 0.82rem; color: #065f46; line-height: 1.5;">
+
+            <strong>ضمان سلامة ونزاهة السجلات:</strong> يتم هذا الإجراء داخل معاملة ذرية آمنة 100%؛ سيقوم بتحديث الأعذار للطلاب غير الحاضرين دون إنشاء سجلات مكررة، مع حماية تامة لكل طالب قرأ وسجل حضوراً اليوم.
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <div class="modal-footer" style="padding: 0.9rem 1.5rem; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
+
+        <button type="button" class="btn btn-outline" onclick="closeSheikhBatchApologyModal()">إلغاء</button>
+
+        <button type="button" class="btn btn-emerald" id="btnExecuteSheikhApology" onclick="executeSheikhBatchApology()" style="padding: 0.65rem 1.4rem; font-weight: 800; font-size: 0.95rem; box-shadow: 0 4px 12px rgba(13, 148, 136, 0.25);">
+
+          ⚡ تطبيق الغياب بعذر على جميع المستحقين بأمر واحد
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- 1. نافذة إضافة/تعديل طالب -->
+
+  <div class="modal-overlay" id="studentModal">
+
+    <div class="modal-dialog">
+
+      <div class="modal-header">
+
+        <h3 id="studentModalTitle">إضافة طالب جديد</h3>
+
+        <button class="btn-close" onclick="closeStudentModal()">&times;</button>
+
+      </div>
+
+      <form id="studentModalForm">
+
+        <input type="hidden" id="modalStudentId">
+
+        <div class="modal-body">
+
+          <div class="form-row">
+
+            <div class="form-group flex-2">
+
+              <label for="modalStudentName" class="required">الاسم الكامل:</label>
+
+              <input type="text" id="modalStudentName" required class="form-input" placeholder="مثال: عبد الله بن أحمد الشنقيطي">
+
+            </div>
+
+            <div class="form-group flex-1">
+
+              <label for="modalStudentNickname">اللقب / الكنية:</label>
+
+              <input type="text" id="modalStudentNickname" class="form-input" placeholder="مثال: أبو بكر">
+
+            </div>
+
+            <div class="form-group flex-1">
+
+              <label for="modalStudentGender" class="required">الصفة:</label>
+
+              <select id="modalStudentGender" class="form-input" required>
+
+                <option value="طالب" selected>طالب</option>
+
+                <option value="طالبة">طالبة</option>
+
+              </select>
+
+            </div>
+
+          </div>
+
+          <div class="form-row">
+
+            <div class="form-group flex-1">
+              <label for="modalStudentDob">تاريخ الميلاد:</label>
+              <div class="modal-date-picker-box" id="modalStudentDobBox" onclick="const el = document.getElementById('modalStudentDob'); if (el && typeof el.showPicker === 'function') { try { el.showPicker(); } catch(e){} }">
+                <span class="modal-date-val" id="modalStudentDobDisplay" dir="ltr">----/--/--</span>
+                <span class="modal-date-calendar-icon" title="انقر لاختيار التاريخ">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                  </svg>
+                </span>
+                <input type="date" id="modalStudentDob" class="modal-hidden-date-input" oninput="syncModalDateDisplays()" onchange="syncModalDateDisplays()">
+              </div>
+            </div>
+
+            <div class="form-group flex-1">
+              <label for="modalStudentEnrollmentDate">تاريخ الانتساب:</label>
+              <div class="modal-date-picker-box" id="modalStudentEnrollmentDateBox" onclick="const el = document.getElementById('modalStudentEnrollmentDate'); if (el && typeof el.showPicker === 'function') { try { el.showPicker(); } catch(e){} }">
+                <span class="modal-date-val" id="modalStudentEnrollmentDateDisplay" dir="ltr">----/--/--</span>
+                <span class="modal-date-calendar-icon" title="انقر لاختيار التاريخ">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                  </svg>
+                </span>
+                <input type="date" id="modalStudentEnrollmentDate" class="modal-hidden-date-input" oninput="syncModalDateDisplays()" onchange="syncModalDateDisplays()">
+              </div>
+            </div>
+
+            <div class="form-group flex-1">
+              <label for="modalStudentNumber">الرقم الشخصي:</label>
+              <input type="text" id="modalStudentNumber" class="form-input" placeholder="مثال: 2605-ZH-001-K0-J0" dir="ltr" style="width: 100%; background-color: #f8fafc; font-weight: 700; color: #047857; letter-spacing: 0.75px; direction: ltr; text-align: center; font-family: monospace, var(--font-mono); font-variant-numeric: tabular-nums;" title="الرقم الشخصي الأكاديمي التلقائي للطالب" readonly>
+            </div>
+
+          </div>
+
+          <div class="form-row">
+
+            <div class="form-group flex-1">
+
+              <label for="modalStudentNationality">الجنسية:</label>
+
+              <select id="modalStudentNationality" class="form-input">
+
+                <option value="">-- اختر الجنسية من القائمة --</option>
+
+                <optgroup label="الدول العربية">
+
+                  <option value="سعودي">سعودي</option>
+
+                  <option value="مصري">مصري</option>
+
+                  <option value="إماراتي">إماراتي</option>
+
+                  <option value="كويتي">كويتي</option>
+
+                  <option value="قطري">قطري</option>
+
+                  <option value="عماني">عماني</option>
+
+                  <option value="بحريني">بحريني</option>
+
+                  <option value="أردني">أردني</option>
+
+                  <option value="فلسطيني">فلسطيني</option>
+
+                  <option value="سوري">سوري</option>
+
+                  <option value="عراقي">عراقي</option>
+
+                  <option value="يمني">يمني</option>
+
+                  <option value="سوداني">سوداني</option>
+
+                  <option value="مغربي">مغربي</option>
+
+                  <option value="جزائري">جزائري</option>
+
+                  <option value="تونسي">تونسي</option>
+
+                  <option value="ليبي">ليبي</option>
+
+                  <option value="موريتاني">موريتاني</option>
+
+                  <option value="صومالي">صومالي</option>
+
+                  <option value="جيبوتي">جيبوتي</option>
+
+                  <option value="قمري">قمري (جزر القمر)</option>
+
+                </optgroup>
+
+                <optgroup label="دول إسلامية وآسيوية وأفريقية">
+
+                  <option value="تركي">تركي</option>
+
+                  <option value="باكستاني">باكستاني</option>
+
+                  <option value="إندونيسي">إندونيسي</option>
+
+                  <option value="ماليزي">ماليزي</option>
+
+                  <option value="بنغلاديشي">بنغلاديشي</option>
+
+                  <option value="هندي">هندي</option>
+
+                  <option value="أفغاني">أفغاني</option>
+
+                  <option value="إيراني">إيراني</option>
+
+                  <option value="تشادي">تشادي</option>
+
+                  <option value="نيجيري">نيجيري</option>
+
+                  <option value="سنغالي">سنغالي</option>
+
+                  <option value="مالي">مالي</option>
+
+                  <option value="غاني">غاني</option>
+
+                  <option value="كيني">كيني</option>
+
+                  <option value="تنزاني">تنزاني</option>
+
+                  <option value="جنوب إفريقي">جنوب إفريقي</option>
+
+                  <option value="أوزبكي">أوزبكي</option>
+
+                  <option value="كازاخستاني">كازاخستاني</option>
+
+                  <option value="قرغيزي">قرغيزي</option>
+
+                  <option value="طاجيكي">طاجيكي</option>
+
+                  <option value="تركمانستاني">تركمانستاني</option>
+
+                  <option value="أذربيجاني">أذربيجاني</option>
+
+                </optgroup>
+
+                <optgroup label="دول أخرى">
+
+                  <option value="بريطاني">بريطاني</option>
+
+                  <option value="أمريكي">أمريكي</option>
+
+                  <option value="كندي">كندي</option>
+
+                  <option value="أسترالي">أسترالي</option>
+
+                  <option value="ألماني">ألماني</option>
+
+                  <option value="فرنسي">فرنسي</option>
+
+                  <option value="إيطالي">إيطالي</option>
+
+                  <option value="إسباني">إسباني</option>
+
+                  <option value="هولندي">هولندي</option>
+
+                  <option value="سويدي">سويدي</option>
+
+                  <option value="نرويجي">نرويجي</option>
+
+                  <option value="سويسري">سويسري</option>
+
+                  <option value="بلجيكي">بلجيكي</option>
+
+                  <option value="روسي">روسي</option>
+
+                  <option value="بوسني">بوسني</option>
+
+                  <option value="ألباني">ألباني</option>
+
+                  <option value="برازيلي">برازيلي</option>
+
+                  <option value="أرجنتيني">أرجنتيني</option>
+
+                  <option value="صيني">صيني</option>
+
+                  <option value="ياباني">ياباني</option>
+
+                  <option value="أخرى">أخرى</option>
+
+                </optgroup>
+
+              </select>
+
+            </div>
+
+            <div class="form-group flex-1">
+
+              <label for="modalStudentCountry">بلد الإقامة:</label>
+
+              <select id="modalStudentCountry" class="form-input">
+
+                <option value="">-- اختر بلد الإقامة من القائمة --</option>
+
+                <optgroup label="الدول العربية">
+
+                  <option value="المملكة العربية السعودية">المملكة العربية السعودية</option>
+
+                  <option value="السعودية">السعودية</option>
+
+                  <option value="جمهورية مصر العربية">جمهورية مصر العربية</option>
+
+                  <option value="مصر">مصر</option>
+
+                  <option value="الإمارات العربية المتحدة">الإمارات العربية المتحدة</option>
+
+                  <option value="الإمارات">الإمارات</option>
+
+                  <option value="دولة الكويت">دولة الكويت</option>
+
+                  <option value="الكويت">الكويت</option>
+
+                  <option value="دولة قطر">دولة قطر</option>
+
+                  <option value="قطر">قطر</option>
+
+                  <option value="سلطنة عمان">سلطنة عمان</option>
+
+                  <option value="عمان">عمان</option>
+
+                  <option value="مملكة البحرين">مملكة البحرين</option>
+
+                  <option value="البحرين">البحرين</option>
+
+                  <option value="المملكة الأردنية الهاشمية">المملكة الأردنية الهاشمية</option>
+
+                  <option value="الأردن">الأردن</option>
+
+                  <option value="دولة فلسطين">دولة فلسطين</option>
+
+                  <option value="فلسطين">فلسطين</option>
+
+                  <option value="الجمهورية العربية السورية">الجمهورية العربية السورية</option>
+
+                  <option value="سوريا">سوريا</option>
+
+                  <option value="الجمهورية العراقية">الجمهورية العراقية</option>
+
+                  <option value="العراق">العراق</option>
+
+                  <option value="الجمهورية اليمنية">الجمهورية اليمنية</option>
+
+                  <option value="اليمن">اليمن</option>
+
+                  <option value="جمهورية السودان">جمهورية السودان</option>
+
+                  <option value="السودان">السودان</option>
+
+                  <option value="المملكة المغربية">المملكة المغربية</option>
+
+                  <option value="المغرب">المغرب</option>
+
+                  <option value="الجمهورية الجزائرية الديمقراطية الشعبية">الجمهورية الجزائرية الديمقراطية الشعبية</option>
+
+                  <option value="الجزائر">الجزائر</option>
+
+                  <option value="الجمهورية التونسية">الجمهورية التونسية</option>
+
+                  <option value="تونس">تونس</option>
+
+                  <option value="دولة ليبيا">دولة ليبيا</option>
+
+                  <option value="ليبيا">ليبيا</option>
+
+                  <option value="الجمهورية الإسلامية الموريتانية">الجمهورية الإسلامية الموريتانية</option>
+
+                  <option value="موريتانيا">موريتانيا</option>
+
+                  <option value="الجمهورية اللبنانية">الجمهورية اللبنانية</option>
+
+                  <option value="لبنان">لبنان</option>
+
+                  <option value="جمهورية الصومال الفيدرالية">جمهورية الصومال الفيدرالية</option>
+
+                  <option value="الصومال">الصومال</option>
+
+                  <option value="جمهورية جيبوتي">جمهورية جيبوتي</option>
+
+                  <option value="جيبوتي">جيبوتي</option>
+
+                  <option value="جمهورية جزر القمر الاتحادية">جمهورية جزر القمر الاتحادية</option>
+
+                  <option value="جزر القمر">جزر القمر</option>
+
+                </optgroup>
+
+                <optgroup label="دول إسلامية وآسيوية وأفريقية">
+
+                  <option value="تركيا">تركيا</option>
+
+                  <option value="ماليزيا">ماليزيا</option>
+
+                  <option value="إندونيسيا">إندونيسيا</option>
+
+                  <option value="باكستان">باكستان</option>
+
+                  <option value="بنغلاديش">بنغلاديش</option>
+
+                  <option value="الهند">الهند</option>
+
+                  <option value="أفغانستان">أفغانستان</option>
+
+                  <option value="إيران">إيران</option>
+
+                  <option value="نيجيريا">نيجيريا</option>
+
+                  <option value="تشاد">تشاد</option>
+
+                  <option value="السنغال">السنغال</option>
+
+                  <option value="مالي">مالي</option>
+
+                  <option value="غانا">غانا</option>
+
+                  <option value="كينيا">كينيا</option>
+
+                  <option value="تنزانيا">تنزانيا</option>
+
+                  <option value="جنوب إفريقيا">جنوب إفريقيا</option>
+
+                  <option value="أوزبكستان">أوزبكستان</option>
+
+                  <option value="كازاخستان">كازاخستان</option>
+
+                  <option value="قرغيزستان">قرغيزستان</option>
+
+                  <option value="طاجيكستان">طاجيكستان</option>
+
+                  <option value="أذربيجان">أذربيجان</option>
+
+                </optgroup>
+
+                <optgroup label="دول أوروبا والأمريكتين والعالم">
+
+                  <option value="المملكة المتحدة (بريطانيا)">المملكة المتحدة (بريطانيا)</option>
+
+                  <option value="الولايات المتحدة الأمريكية">الولايات المتحدة الأمريكية</option>
+
+                  <option value="كندا">كندا</option>
+
+                  <option value="أستراليا">أستراليا</option>
+
+                  <option value="ألمانيا">ألمانيا</option>
+
+                  <option value="فرنسي">فرنسا</option>
+
+                  <option value="إيطاليا">إيطاليا</option>
+
+                  <option value="إسبانيا">إسبانيا</option>
+
+                  <option value="هولندا">هولندا</option>
+
+                  <option value="السويد">السويد</option>
+
+                  <option value="النرويج">النرويج</option>
+
+                  <option value="سويسرا">سويسرا</option>
+
+                  <option value="بلجيكا">بلجيكا</option>
+
+                  <option value="النمسا">النمسا</option>
+
+                  <option value="روسيا">روسيا</option>
+
+                  <option value="البوسنة والهرسك">البوسنة والهرسك</option>
+
+                  <option value="ألبانيا">ألبانيا</option>
+
+                  <option value="البرازيل">البرازيل</option>
+
+                  <option value="الأرجنتين">الأرجنتين</option>
+
+                  <option value="الصين">الصين</option>
+
+                  <option value="اليابان">اليابان</option>
+
+                  <option value="دولة أخرى">دولة أخرى</option>
+
+                </optgroup>
+
+              </select>
+
+            </div>
+
+          </div>
+
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label for="modalStudentAddress">العنوان:</label>
+              <input type="text" id="modalStudentAddress" class="form-input" placeholder="مثال: الحي، الشارع، رقم المبنى أو المدينة...">
+            </div>
+          </div>
+
+          <!-- قسم بيانات الاتصال والتواصل الاجتماعي -->
+          <div class="contact-methods-box">
+            <div class="contact-box-header">
+              <span class="contact-box-title">📞 بيانات الاتصال والتواصل الاجتماعي</span>
+            </div>
+
+            <!-- صف العمودين: عمود الهواتف وعمود البريد -->
+            <div class="form-row" style="margin-bottom: 0.85rem; align-items: flex-start;">
+              <!-- عمود الهواتف (كل الهواتف تتكدس تحته بنفس العرض والمقاس) -->
+              <div class="form-group flex-1" style="display: flex; flex-direction: column; gap: 0.45rem;">
+                <div class="contact-label-row">
+                  <label for="modalStudentPhone">رقم الهاتف:</label>
+                  <button type="button" class="btn-contact-action" onclick="addExtraPhoneRow()" title="إضافة رقم هاتف إضافي">
+                    ➕ هاتف إضافي
+                  </button>
+                </div>
+                <input type="text" id="modalStudentPhone" class="form-input ltr-input" placeholder="+966501234567" style="height: 42px; direction: ltr !important; text-align: left !important;">
+                
+                <!-- حاوية الهواتف الإضافية (مباشرة تحت الهاتف الأساسي بنفس العرض) -->
+                <div id="extraPhonesContainer" class="dynamic-contacts-stack"></div>
+              </div>
+
+              <!-- عمود البريد الإلكتروني (كل الإيميلات تتكدس تحته بنفس العرض والمقاس) -->
+              <div class="form-group flex-1" style="display: flex; flex-direction: column; gap: 0.45rem;">
+                <div class="contact-label-row">
+                  <label for="modalStudentEmail">البريد الإلكتروني:</label>
+                  <button type="button" class="btn-contact-action" onclick="addExtraEmailRow()" title="إضافة بريد إلكتروني إضافي">
+                    ➕ بريد إضافي
+                  </button>
+                </div>
+                <input type="email" id="modalStudentEmail" class="form-input ltr-input" placeholder="student@example.com" style="height: 42px; direction: ltr !important; text-align: left !important;">
+                
+                <!-- حاوية الإيميلات الإضافية (مباشرة تحت البريد الأساسي بنفس العرض) -->
+                <div id="extraEmailsContainer" class="dynamic-contacts-stack"></div>
+              </div>
+            </div>
+
+            <!-- قائمة اختيار تطبيقات التواصل الاجتماعي -->
+            <div class="form-group" style="margin-top: 0.75rem; margin-bottom: 0.5rem;">
+              <label for="socialAppSelector" style="font-size: 0.86rem; font-weight: 600; color: #475569; margin-bottom: 0.35rem;">
+                🌐 إضافة تطبيق تواصل اجتماعي (اختر لإظهار المستطيل فوراً):
+              </label>
+              <select id="socialAppSelector" class="form-input social-selector-input" onchange="onSocialAppSelectChanged(this)">
+                <option value="">➕ اضغط هنا لاختيار تطبيق تواصل (واتساب، تليجرام، سكايب، زووم...)</option>
+                <option value="whatsapp">🟢 واتساب (WhatsApp)</option>
+                <option value="telegram">✈️ تليجرام (Telegram)</option>
+                <option value="skype">🔷 سكايب (Skype)</option>
+                <option value="zoom">📹 زووم (Zoom)</option>
+                <option value="meet">🎥 جوجل ميت (Google Meet)</option>
+                <option value="facebook">📘 فيسبوك / ماسنجر (Facebook)</option>
+                <option value="other">📝 منصة أخرى / ملاحظة لشيء غير مذكور</option>
+              </select>
+            </div>
+
+            <!-- حاوية البطاقات والمستطيلات المضافة ديناميكياً لتطبيقات التواصل -->
+            <div id="socialChannelsContainer" class="dynamic-social-stack"></div>
+          </div>
+
+                    <!-- بطاقة نظام الأعذار الاستثنائية المعتمدة للطالب (الدائمة والمؤقتة) -->
+          <div class="contact-methods-box standing-excuse-box">
+            <div class="contact-box-header">
+              <span class="contact-box-title" style="color: #1e3a8a; display: flex; align-items: center; gap: 0.45rem;">
+                🛡️ نظام الأعذار الاستثنائية المعتمدة للطالب
+              </span>
+              <span class="badge" id="standingExcuseBadgePreview" style="background: #e2e8f0; color: #475569; font-size: 0.78rem; font-weight: 600;">
+                طالب منتظم
+              </span>
+            </div>
+
+            <div class="standing-excuse-stack">
+              <div class="form-group standing-field-group">
+                <label for="modalStudentExcuseType" style="font-size: 0.88rem; font-weight: 600; color: #334155; margin-bottom: 0.35rem;">
+                  حالة العذر الاستثنائي:
+                </label>
+                <select id="modalStudentExcuseType" class="form-input standing-excuse-select" onchange="onStudentExcuseTypeChanged(this)">
+                  <option value="">طالب منتظم (بدون عذر استثنائي)</option>
+                  <option value="permanent">🛡️ عذر دائم مستمر (مرض، رعاية أطفال/أمومة، ظروف خاصة...)</option>
+                  <option value="until_next_session">⏳ عذر مؤقت حتى الحضور القادم (انقطاع إنترنت، عطل جهاز، سفر طارئ...)</option>
+                </select>
+              </div>
+
+              <div class="form-group standing-field-group" id="standingExcuseReasonGroup" style="display: none;">
+                <label for="modalStudentExcuseReason" style="font-size: 0.88rem; font-weight: 600; color: #334155; margin-bottom: 0.35rem;">
+                  سبب وتفاصيل العذر:
+                </label>
+                <input type="text" id="modalStudentExcuseReason" class="form-input standing-excuse-input" placeholder="مثال: ظروف صحية خاصة، يدخل متى تيسر" style="height: 42px;">
+              </div>
+            </div>
+
+            <div id="standingExcuseHelpText" class="standing-excuse-help">
+              • الطالب المنتظم يخضع لضوابط الغياب الأسبوعي الاعتيادي ونظام الأرشفة التلقائي.
+            </div>
+          </div>
+
+          <!-- حقول داخلية للحفاظ على بيانات المسار القرآني في قاعدة البيانات دون عرضها بالنافذة الشخصية -->
+          <input type="hidden" id="modalStudentLevel">
+          <input type="hidden" id="modalStudentSheikhId">
+          <input type="hidden" id="modalStudentTrackId">
+          <input type="hidden" id="modalStudentReadingMode">
+          <input type="hidden" id="modalStudentTargetQiraat">
+          <input type="hidden" id="modalStudentNotes">
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeStudentModal()">إلغاء</button>
+          <button type="submit" class="btn btn-primary">حفظ بيانات الطالب</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة ميثاق المعيار المعتمد في منظومة الإقراء وتصحيح التلاوة -->
+
+  <div class="modal-overlay" id="masteryPedagogyModal" style="display: none;" onclick="if(event.target===this) closeMasteryPedagogyModal()">
+
+    <div class="modal-dialog" style="max-width: 620px; border: 2px solid #059669; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 45px rgba(6, 78, 59, 0.35);">
+
+      <div class="modal-header" style="background: linear-gradient(135deg, #064e3b 0%, #047857 100%); color: #ffffff; padding: 1.15rem 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+
+          <span style="font-size: 1.8rem;">🎯</span>
+
+          <div>
+
+            <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #a7f3d0;">المعيار المعتمد في منظومة الإقراء</h3>
+
+            <p style="margin: 0; font-size: 0.8rem; color: #d1fae5;">ميثاق وضوابط تصحيح التلاوة وضبط الأداء القرائي</p>
+
+          </div>
+
+        </div>
+
+        <button type="button" class="btn-close" style="color: #fff; background: transparent; border: none; font-size: 1.6rem; cursor: pointer; line-height: 1;" onclick="closeMasteryPedagogyModal()" title="إغلاق">&times;</button>
+
+      </div>
+
+      <div class="modal-body" style="padding: 1.75rem 1.5rem; background: #ffffff; color: #1e293b; line-height: 1.8;">
+
+        <div style="background: #f0fdf4; border-right: 4px solid #059669; border-radius: 8px; padding: 1.25rem; font-size: 1.05rem; font-weight: 600; color: #064e3b; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
+
+          « لا يُقاس نجاح الطالب بمقدار ما حفظه، بل بمدى <span style="color: #047857; text-decoration: underline; font-weight: 800;">صحة أدائه</span>، و<span style="color: #047857; text-decoration: underline; font-weight: 800;">إتقانه للرواية أو الطريق</span> الذي يقرأ به، و<span style="color: #047857; text-decoration: underline; font-weight: 800;">اجتيازه للمواضع والأوجه</span> التي يعرضها على الشيخ. »
+
+        </div>
+
+        <div style="margin-top: 1.25rem; font-size: 0.88rem; color: #64748b; line-height: 1.6;">
+
+          📌 هذا المعيار هو الركيزة الأساسية في توثيق جلسات المقرأة ومنح الإجازات بالسند المتصل؛ فالعبرة بإتقان الحروف ومعرفة الوقوف وضبط الأصول والروايات.
+
+        </div>
+
+      </div>
+
+      <div class="modal-footer" style="padding: 0.85rem 1.5rem; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end;">
+
+        <button type="button" class="btn btn-primary" onclick="closeMasteryPedagogyModal()" style="padding: 0.55rem 1.5rem; font-weight: 700;">
+
+          حسناً، فهمت المعيار
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- 2. نافذة تسجيل وتعديل إجازة قرآنية -->
+
+  <div class="modal-overlay" id="ijazahModal">
+
+    <div class="modal-dialog modal-dialog-lg" style="max-width: 680px;">
+
+      <div class="modal-header">
+
+        <h3 id="ijazahModalTitle">توثيق إجازة قرآنية جديدة</h3>
+
+        <button class="btn-close" onclick="closeIjazahModal()">&times;</button>
+
+      </div>
+
+      <form id="ijazahModalForm">
+
+        <input type="hidden" id="modalIjazahId">
+
+        <div class="modal-body">
+
+          <div class="form-row">
+
+            <div class="form-group flex-2">
+
+              <label for="modalIjazahStudentId" class="required">الطالب المجاز:</label>
+
+              <select id="modalIjazahStudentId" required class="form-input">
+
+                <option value="">-- اختر الطالب --</option>
+
+              </select>
+
+            </div>
+
+            <div class="form-group flex-1">
+
+              <label for="modalIjazahDate" class="required">تاريخ منح الإجازة:</label>
+
+              <input type="date" id="modalIjazahDate" required class="form-input">
+
+            </div>
+
+          </div>
+
+          <!-- نوع الإجازة والرواية مع قائمة النماذج وزر الحفظ والتعديل -->
+
+          <div class="form-group">
+
+            <div class="label-with-actions">
+
+              <label for="modalIjazahType" class="required">نوع الإجازة والرواية:</label>
+
+              <div class="field-actions-toolbar">
+
+                <button type="button" class="btn-tool-link" onclick="saveCurrentTypeAsTemplate()" title="حفظ النص المكتوب في الخانة كخيار جديد في القائمة">
+
+                  💾 حفظ كقالب في القائمة
+
+                </button>
+
+                
+
+              </div>
+
+            </div>
+
+            <!-- شريط القائمة المنسدلة للنماذج -->
+
+            <div class="preset-picker-row">
+
+              <select id="modalIjazahTypePresetSelect" class="form-input preset-select" onchange="onIjazahTypePresetChanged()">
+
+                <option value="">-- 📜 اختر من قائمة أنواع الإجازات والروايات المحفوظة --</option>
+
+              </select>
+
+              <button type="button" class="btn btn-outline btn-sm" id="btnEditSelectedType" onclick="editSelectedTypeTemplate()" title="تعديل هذا الخيار في القائمة المحفوظة" style="display:none; white-space:nowrap;">✏️ تعديل</button>
+
+              <button type="button" class="btn btn-danger btn-sm" id="btnDeleteSelectedType" onclick="deleteSelectedTypeTemplate()" title="حذف هذا الخيار من القائمة" style="display:none;">🗑️</button>
+
+            </div>
+
+            <!-- حقل النص القابل للتعديل الحر -->
+
+            <input type="text" id="modalIjazahType" required class="form-input mt-1" placeholder="مثال: إجازة برواية حفص عن عاصم من طريق الشاطبية غيباً بالسند المتصل">
+
+            <small class="field-tip">💡 اختر من القائمة أعلاه وسيتم وضع النص هنا فوراً، مع إمكانية التعديل عليه كما تشاء، أو كتابة نص جديد وحفظه في القائمة.</small>
+
+          </div>
+
+          <div class="form-group">
+
+            <label for="modalIjazahSheikhId">الشيخ المقرئ المجيز (اختيار من المشايخ المعتمدين):</label>
+
+            <select id="modalIjazahSheikhId" class="form-input" onchange="onIjazahSheikhChanged()">
+
+              <option value="">-- اختر الشيخ المجيز لتعبئة بياناته وسنده تلقائياً --</option>
+
+            </select>
+
+            <small class="field-tip">💡 عند اختيار الشيخ، سيتم ملء بياناته وسنده المتصل في الحقل أدناه تلقائياً مع إمكانية التعديل.</small>
+
+          </div>
+
+          <div class="form-group">
+
+            <label for="modalIjazahRawi">بيانات الشيخ المجيز وسلسلة السند المتصل:</label>
+
+            <input type="text" id="modalIjazahRawi" class="form-input" placeholder="اسم الشيخ المجيز والسند المتصل إلى رسول الله ﷺ">
+
+          </div>
+
+          <!-- شروط الإجازة وملاحظات الاستحقاق مع قائمة النماذج وزر الحفظ والتعديل -->
+
+          <div class="form-group">
+
+            <div class="label-with-actions">
+
+              <label for="modalIjazahConditions">شروط الإجازة وملاحظات الاستحقاق:</label>
+
+              <div class="field-actions-toolbar">
+
+                <button type="button" class="btn-tool-link" onclick="saveCurrentConditionsAsTemplate()" title="حفظ الصيغة المكتوبة في الخانة كخيار دائم في القائمة">
+
+                  💾 حفظ كقالب في القائمة
+
+                </button>
+
+                
+
+              </div>
+
+            </div>
+
+            <!-- شريط القائمة المنسدلة لصيغ الشروط -->
+
+            <div class="preset-picker-row">
+
+              <select id="modalIjazahConditionsPresetSelect" class="form-input preset-select" onchange="onIjazahConditionsPresetChanged()">
+
+                <option value="">-- 📜 اختر صيغة شروط الإجازة من القائمة المحفوظة --</option>
+
+              </select>
+
+              <button type="button" class="btn btn-outline btn-sm" id="btnEditSelectedConditions" onclick="editSelectedConditionsTemplate()" title="تعديل هذه الصيغة في القائمة" style="display:none; white-space:nowrap;">✏️ تعديل</button>
+
+              <button type="button" class="btn btn-danger btn-sm" id="btnDeleteSelectedConditions" onclick="deleteSelectedConditionsTemplate()" title="حذف هذه الصيغة من القائمة" style="display:none;">🗑️</button>
+
+            </div>
+
+            <!-- حقل النص القابل للتعديل الحر -->
+
+            <textarea id="modalIjazahConditions" rows="3" class="form-textarea mt-1" placeholder="مثال: أُجيز بقراءة وإقراء القرآن الكريم بعد عرضه كاملاً غيباً وضبط المتون..."></textarea>
+
+            <small class="field-tip">💡 يمكنك اختيار صيغة من القائمة وتعديلها بحرية في الصندوق، أو كتابة صيغة خاصة جديدة وحفظها في القائمة.</small>
+
+          </div>
+
+          <div class="form-group">
+
+            <label for="modalIjazahNumber">رقم السجل / الشهادة:</label>
+
+            <input type="text" id="modalIjazahNumber" class="form-input" placeholder="مثال: IJZ-2026-001">
+
+          </div>
+
+        </div>
+
+        <div class="modal-footer">
+
+          <button type="button" class="btn btn-outline" onclick="closeIjazahModal()">إلغاء</button>
+
+          <button type="submit" class="btn btn-primary" id="btnSaveIjazah">توثيق وحفظ الإجازة</button>
+
+        </div>
+
+      </form>
+
+    </div>
+
+  </div>
+
+  
+
+  <!-- 3. نافذة تعديل بيانات جلسة مسجلة وحفظ التعديلات -->
+
+  <div class="modal-overlay" id="editSessionModal">
+
+    <div class="modal-dialog modal-dialog-lg" style="max-width: 780px;">
+
+      <div class="modal-header" style="background: linear-gradient(135deg, #065f46 0%, #047857 100%); color: #fff;">
+
+        <div>
+
+          <h3 style="margin: 0; color: #fff; display: flex; align-items: center; gap: 0.5rem;">
+
+            <span>✏️</span> تعديل بيانات الجلسة وحفظ التغييرات
+
+          </h3>
+
+          <p id="editSessionSubtitle" style="margin: 0.25rem 0 0; font-size: 0.85rem; color: #d1fae5;">تعديل وتصحيح تفاصيل التسميع أو الغياب وحفظها فورياً بقاعدة البيانات</p>
+
+        </div>
+
+        <button class="btn-close" style="color: #fff; background: transparent; border: none; font-size: 1.5rem; cursor: pointer;" onclick="closeEditSessionModal()">&times;</button>
+
+      </div>
+
+      <form id="editSessionModalForm">
+
+        <input type="hidden" id="editSessionId">
+
+        <input type="hidden" id="editSessionStudentId">
+
+        <div class="modal-body" style="max-height: 72vh; overflow-y: auto;">
+
+          <!-- بيانات الطالب وتاريخ الجلسة والشيخ -->
+
+          <div class="form-row">
+
+            <div class="form-group flex-2">
+
+              <label for="editSessionStudentName">اسم الطالب:</label>
+
+              <input type="text" id="editSessionStudentName" class="form-input" readonly style="background-color: #f8fafc; font-weight: 700; color: #065f46;">
+
+            </div>
+
+            <div class="form-group flex-2">
+
+              <label for="editSessionSheikhId">الشيخ المقرئ المستمع:</label>
+
+              <select id="editSessionSheikhId" class="form-input">
+
+                <option value="">-- اختر الشيخ المقرئ --</option>
+
+              </select>
+
+            </div>
+
+            <div class="form-group flex-1">
+
+              <label for="editSessionDate" class="required">تاريخ الجلسة:</label>
+
+              <input type="date" id="editSessionDate" required class="form-input">
+
+            </div>
+
+          </div>
+
+          <!-- حالة الحضور والغياب -->
+
+          <div class="form-row" style="align-items: flex-start;">
+
+            <div class="form-group flex-1" style="min-width: 170px;">
+
+              <label for="editSessionStatus" class="required">حالة الحضور والمشاركة:</label>
+
+              <select id="editSessionStatus" class="form-input" onchange="toggleEditSessionStatusFields()">
+
+                <option value="present">✓ حاضر للتسميع</option>
+
+                <option value="excused">🤝 عذر مسبق</option>
+
+                <option value="absent">✕ بدون عذر</option>
+
+              </select>
+
+            </div>
+
+            <div class="form-group flex-2" id="editAbsenceGroup" style="display: none; min-width: 320px;">
+
+              <label for="editAbsenceReasonSelect" id="editAbsenceLabel">بيانات العذر المسبق والاستئذان المقبول:</label>
+
+              <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+
+                <select id="editAbsenceReasonSelect" class="form-input" style="flex: 1; min-width: 170px;" onchange="onSelectEditAbsenceReason(this.value)">
+
+                  <option value="">-- اختر سبب العذر من القائمة المصنفة --</option>
+
+                </select>
+
+                <input type="text" id="editAbsenceReason" class="form-input" style="flex: 1; min-width: 170px;" placeholder="اكتب عذر الغياب أو تفاصيل إضافية...">
+
+              </div>
+
+              <div class="quick-reason-tags" id="editQuickAbsenceChips" style="margin-top: 0.45rem; display: flex; flex-wrap: wrap; gap: 0.35rem;">
+
+                <!-- يتم ملؤها ديناميكياً بالأعذار الشائعة -->
+
+              </div>
+
+            </div>
+
+          </div>
+
+          <!-- حقول التلاوة والتسميع (تظهر فقط إذا كان حاضر) -->
+
+          <div id="editRecitationFields">
+
+            <!-- طريقة القراءة والمسار القرائي للجلسة -->
+            <div class="form-row" id="editSessionTrackRow">
+              <div class="form-group flex-1" id="editSessionReadingModeGroup">
+                <label for="editSessionReadingMode" class="required">طريقة القراءة في الجلسة:</label>
+                <select id="editSessionReadingMode" class="form-input">
+                  <option value="القراءة غيباً من الحفظ">🧠 القراءة غيباً من الحفظ</option>
+                  <option value="القراءة نظراً من المصحف">📖 القراءة نظراً من المصحف</option>
+                </select>
+              </div>
+              <div class="form-group flex-1 edit-standard-track-col" id="editSessionQariGroup">
+                <label for="editSessionQari">القارئ (الإمام):</label>
+                <select id="editSessionQari" class="form-input font-bold" onchange="onEditSessionQariChanged()">
+                  <option value="عاصم الكوفي">الإمام عاصم الكوفي</option>
+                  <option value="نافع المدني">الإمام نافع المدني</option>
+                  <option value="ابن كثير المكي">الإمام ابن كثير المكي</option>
+                  <option value="أبو عمرو البصري">الإمام أبو عمرو البصري</option>
+                  <option value="ابن عامر الشامي">الإمام ابن عامر الشامي</option>
+                  <option value="حمزة الكوفي">الإمام حمزة الكوفي</option>
+                  <option value="الكسائي الكوفي">الإمام الكسائي الكوفي</option>
+                  <option value="أبو جعفر المدني">الإمام أبو جعفر المدني</option>
+                  <option value="يعقوب الحضرمي">الإمام يعقوب الحضرمي</option>
+                  <option value="خلف العاشر">الإمام خلف بن هشام (العاشر)</option>
+                </select>
+              </div>
+              <div class="form-group flex-1 edit-standard-track-col" id="editSessionRawiGroup">
+                <label for="editSessionRawi" class="required">الراوي:</label>
+                <select id="editSessionRawi" class="form-input font-bold" onchange="onEditSessionRawiChanged()">
+                  <option value="حفص (عن عاصم)">حفص (عن عاصم)</option>
+                  <option value="شعبة (عن عاصم)">شعبة (عن عاصم)</option>
+                </select>
+              </div>
+              <div class="form-group flex-1 edit-standard-track-col" id="editSessionTareeqGroup">
+                <label for="editSessionTareeq">الطريق:</label>
+                <select id="editSessionTareeq" class="form-input">
+                  <option value="من طريق الشاطبية">من طريق الشاطبية</option>
+                  <option value="من طريق طيبة النشر">من طريق طيبة النشر</option>
+                  <option value="من طريق الشاطبية والدرة">من طريق الشاطبية والدرة</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- بطاقة مسار جمع القراءات الذكية التكيفية (تظهر تلقائياً عندما تكون الجلسة بنظام الجمع) -->
+            <div class="form-row" id="editSessionJamCardRow" style="display: none;"></div>
+
+            <div class="form-row recitation-range-row">
+
+              <div class="form-group flex-2">
+
+                <label for="editSessionSurah">من سورة:</label>
+
+                <select id="editSessionSurah" class="form-input" onchange="onEditModalSurahChanged()">
+
+                  <option value="">-- اختر السورة --</option>
+
+                </select>
+
+              </div>
+
+              <div class="form-group flex-1">
+
+                <label for="editSessionFromVerse">من آية:</label>
+
+                <input type="number" id="editSessionFromVerse" class="form-input" min="1" placeholder="1" oninput="onEditModalAyahInput()">
+
+              </div>
+
+              <div class="form-group flex-2">
+
+                <label for="editSessionToSurah">إلى سورة:</label>
+
+                <select id="editSessionToSurah" class="form-input" onchange="onEditModalToSurahChanged()">
+
+                  <option value="">-- نفس السورة --</option>
+
+                </select>
+
+              </div>
+
+              <div class="form-group flex-1">
+
+                <label for="editSessionToVerse">إلى آية:</label>
+
+                <input type="number" id="editSessionToVerse" class="form-input" min="1" placeholder="مثال: 50" oninput="onEditModalAyahInput()" onchange="onEditModalAyahInput()">
+
+              </div>
+
+            </div>
+
+            <div class="form-row recitation-division-row">
+
+              <div class="form-group flex-1">
+
+                <label for="editSessionPage">رقم الصفحة:</label>
+
+                <input type="number" id="editSessionPage" class="form-input" min="1" max="604" placeholder="1-604" onchange="onEditModalPageChanged()">
+
+              </div>
+
+              <div class="form-group flex-1">
+
+                <label for="editSessionJuz">الجزء:</label>
+
+                <input type="number" id="editSessionJuz" class="form-input" min="1" max="30">
+
+              </div>
+
+              <div class="form-group flex-1">
+
+                <label for="editSessionHizb">الحزب:</label>
+
+                <input type="number" id="editSessionHizb" class="form-input" min="1" max="60">
+
+              </div>
+
+              <div class="form-group flex-1">
+
+                <label for="editSessionRub">الربع بالحزب (1-4):</label>
+
+                <input type="number" id="editSessionRub" class="form-input" min="1" max="4">
+
+              </div>
+
+              <div class="form-group flex-1">
+
+                <label for="editSessionRubOverall">الربع التسلسلي (1-240):</label>
+
+                <input type="number" id="editSessionRubOverall" class="form-input" min="1" max="240" placeholder="1 - 240">
+
+              </div>
+
+            </div>
+
+            <!-- بطاقة إرشادية للتقسيم القرآني الدقيق -->
+
+            <div id="editDivisionCard" style="display: none; padding: 0.65rem 0.85rem; margin-bottom: 0.85rem; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 6px; font-size: 0.85rem;">
+
+              <div id="editDivisionPills" style="font-weight: 700; color: #065f46; display: flex; gap: 0.5rem; flex-wrap: wrap;"></div>
+
+              <div id="editDivisionStartText" style="margin-top: 0.35rem; font-family: 'Amiri', serif; font-size: 1rem; color: #047857;"></div>
+
+            </div>
+
+            <!-- التقدير ومتابعة الإتقان -->
+
+            <div class="form-row">
+
+              <div class="form-group flex-1">
+
+                <label for="editSessionGrade">التقدير العام للتلاوة:</label>
+
+                <select id="editSessionGrade" class="form-input">
+
+                  <option value="">-- بدون تقدير (لم يُحدد) --</option>
+
+                  <option value="ممتاز">ممتاز (إتقان تام وتطبيق متقن لأحكام التجويد)</option>
+
+                  <option value="جيد جداً">جيد جداً (متقن مع بعض التنبيهات الخفيفة)</option>
+
+                  <option value="جيد">جيد (يحتاج لمزيد تثبيت ومراعاة الأحكام)</option>
+
+                  <option value="مقبول">مقبول (يحتاج إلى إعادة عرض وضبط التلاوة)</option>
+
+                  <option value="ضعيف">ضعيف (تنبيهات كثيرة ولحون في التلاوة)</option>
+
+                  <option value="يحتاج إعادة ومراجعة">يحتاج إعادة ومراجعة</option>
+
+                </select>
+
+              </div>
+
+              <div class="form-group flex-1">
+
+                <label for="editSessionPassageStatus" class="required">حالة إتقان واجتياز الموضع:</label>
+
+                <select id="editSessionPassageStatus" class="form-input" onchange="toggleEditSessionRevisitBox()">
+
+                  <option value="passed">🟢 أُجيز واجتاز الموضع بنجاح</option>
+
+                  <option value="corrected">🟡 صُححت الأخطاء مع الشيخ وأُقرّ</option>
+
+                  <option value="needs_revisit">🔴 يحتاج إلى إعادة العرض والتثبيت</option>
+
+                </select>
+
+              </div>
+
+            </div>
+
+            <div class="form-group" id="editRevisitNotesBox" style="display: none;">
+
+              <label for="editSessionRevisitNotes" class="text-red"><strong>⚠️ المواضع والأوجه المطلوب إعادة عرضها وتثبيتها:</strong></label>
+
+              <input type="text" id="editSessionRevisitNotes" class="form-input" placeholder="اكتب المواضع أو الأوجه التي تحتاج لتثبيت ومراجعة...">
+
+            </div>
+
+            <div class="form-group">
+
+              <label for="editSessionAyahText">نص الآية الكريمة:</label>
+
+              <textarea id="editSessionAyahText" rows="2" class="form-textarea" style="font-family: 'Amiri', serif; font-size: 1.08rem; line-height: 1.6; color: #1e293b;" placeholder="نص الآية المقروءة..."></textarea>
+
+            </div>
+
+            <div class="form-group">
+
+              <label for="editSessionErrorsText">أخطاء التجويد والملاحظات (مفصولة بفواصل):</label>
+
+              <textarea id="editSessionErrorsText" rows="2" class="form-textarea" placeholder="مثال: الإدغام بغنة، تفخيم الراء، القلقلة..."></textarea>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center;">
+
+          <button type="button" class="btn btn-outline" style="color: #ef4444; border-color: #fca5a5;" onclick="deleteSessionFromModal()">🗑️ حذف هذه الجلسة</button>
+
+          <div style="display: flex; gap: 0.5rem;">
+
+            <button type="button" class="btn btn-outline" onclick="closeEditSessionModal()">إلغاء</button>
+
+            <button type="submit" class="btn btn-primary">💾 حفظ التعديلات</button>
+
+          </div>
+
+        </div>
+
+      </form>
+
+    </div>
+
+  </div>
+
+  <!-- 4. نافذة إضافة/تعديل شيخ مقرئ -->
+

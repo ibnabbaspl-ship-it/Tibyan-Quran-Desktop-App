@@ -1,0 +1,963 @@
+    <!-- نافذة مودال: إدارة التقويم والعطلات القرآنية وإجازات المشايخ -->
+
+  <div class="modal-overlay" id="scheduleHolidaysModal" style="display: none;">
+
+    <div class="modal-dialog modal-dialog-lg" style="max-width: 820px; border-top: 5px solid #0d9488;">
+
+      <div class="modal-header">
+
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+
+          <div style="width: 44px; height: 44px; border-radius: 10px; background: #ccfbf1; color: #0f766e; display: flex; align-items: center; justify-content: center; font-size: 1.4rem;">
+
+            🗓️
+
+          </div>
+
+          <div>
+
+            <h3 style="margin: 0; font-size: 1.2rem; font-weight: 800; color: #0f172a;">
+
+              إدارة التقويم والعطلات القرآنية وإجازات المشايخ
+
+            </h3>
+
+            <p style="margin: 0; font-size: 0.85rem; color: #64748b;">
+
+              تخصيص أيام العطلات الأسبوعية لكل شيخ، وضبط استحقاق النشطين، ومنح إجازات استثنائية بعذر رسمي
+
+            </p>
+
+          </div>
+
+        </div>
+
+        <button type="button" class="btn-close" onclick="closeScheduleHolidaysModal()">&times;</button>
+
+      </div>
+
+      <!-- تبويبات النافذة الداخلية -->
+
+      <div class="schedule-modal-tabs">
+
+        <button type="button" class="schedule-tab-btn active" id="tabBtnScheduleWorkdays" onclick="switchScheduleTab('workdays')">
+
+          📅 أيام العطلات الأسبوعية لكل شيخ
+
+        </button>
+
+        <button type="button" class="schedule-tab-btn" id="tabBtnScheduleGrant" onclick="switchScheduleTab('grant')">
+
+          🏖️ منح إجازة استثنائية لسبب ما
+
+        </button>
+
+        <button type="button" class="schedule-tab-btn" id="tabBtnScheduleLog" onclick="switchScheduleTab('log')">
+
+          📜 سجل الإجازات والعطلات المسجلة
+
+        </button>
+
+      </div>
+
+      <div class="modal-body" style="padding: 1.25rem 1.5rem; max-height: calc(85vh - 180px); overflow-y: auto;">
+
+        <!-- 1. تبويب أيام العطلات الأسبوعية وجلسات المشايخ -->
+
+        <div id="tabContentScheduleWorkdays" class="schedule-tab-content">
+
+          <div id="scheduleScopeCardContainer" class="form-group mb-3">
+            <!-- Dynamically populated by renderScheduleScopeCard() -->
+          </div>
+
+          <!-- مسارات وحلقات الشيخ القرآنية (كبار، صغار، نساء...) -->
+
+          <div id="sheikhTracksSection" class="form-group mb-3" style="display: none; background: #f0fdfa; border: 1.5px solid #99f6e4; border-radius: 10px; padding: 0.9rem;">
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem; flex-wrap: wrap; gap: 0.5rem;">
+
+              <label style="font-weight: 800; color: #0f766e; margin: 0; font-size: 0.92rem; display: flex; align-items: center; gap: 0.4rem;">
+
+                <span>📚 حلقات وجلسات الشيخ القرآنية (اختر الجلسة لضبط أيامها وقوانينها):</span>
+
+              </label>
+
+              <button type="button" class="btn btn-emerald btn-sm" onclick="openNewTrackDialog('create')" style="font-size: 0.82rem; font-weight: 700; padding: 0.3rem 0.75rem;">
+
+                + إضافة حلقة جديدة
+
+              </button>
+
+            </div>
+
+            <div id="sheikhTrackBadgesList" class="sheikh-track-badges-list" style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+
+              <!-- Populated dynamically with track pills -->
+
+            </div>
+
+          </div>
+
+          <!-- بطاقة تفاصيل وضوابط المسار الحالي المختار -->
+
+          <div id="trackDetailsCard" class="track-details-card mb-3" style="display: none; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 0.9rem; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
+
+            <!-- شريط أدوات إدارة الحلقة المحددة (تعديل وحذف) -->
+            <div class="track-header-toolbar" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem; padding-bottom: 0.6rem; border-bottom: 1px dashed #cbd5e1; flex-wrap: wrap; gap: 0.5rem;">
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <span id="trackHeaderIcon" style="font-size: 1.25rem;">📖</span>
+                <strong id="trackHeaderTitle" style="color: #0f172a; font-size: 0.96rem;">اسم الحلقة</strong>
+                <span id="trackHeaderStudentCount" class="badge badge-primary" style="font-size: 0.78rem; border-radius: 20px; font-weight: 700; background: #e0f2fe; color: #0369a1; padding: 0.2rem 0.6rem;">0 طالب</span>
+              </div>
+              <div style="display: flex; gap: 0.45rem; align-items: center;">
+                <button type="button" class="btn btn-outline-primary btn-sm btn-track-action-edit" onclick="openNewTrackDialog('edit')" title="تعديل كافة بيانات ومنهج هذه الحلقة عبر نافذة الحوار المخصصة">
+                  <span>✏️</span> تعديل بيانات الحلقة
+                </button>
+                <button type="button" class="btn btn-outline-danger btn-sm btn-track-action-delete" onclick="promptDeleteSheikhTrack()" title="حذف هذه الحلقة مع فحص سلامة ارتباط الطلاب ونقلهم">
+                  <span>🗑️</span> حذف الحلقة
+                </button>
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
+
+              <div>
+
+                <label style="font-size: 0.82rem; font-weight: 700; color: #334155;">مسمى الحلقة / الجلسة:</label>
+
+                <input type="text" id="scheduleTrackNameInput" class="form-input form-input-sm" style="font-weight: 700;">
+
+              </div>
+
+              <div>
+
+                <label style="font-size: 0.82rem; font-weight: 700; color: #334155;">فئة الحلقة:</label>
+
+                <select id="scheduleTrackCategorySelect" class="form-select form-select-sm">
+
+                  <option value="adults">🎓 كبار ومتقدمين</option>
+
+                  <option value="kids">🧒 صغار وبراعم</option>
+
+                  <option value="women">🧕 نساء وأخوات</option>
+
+                  <option value="special">⭐ تخصصية وإجازات</option>
+
+                  <option value="general">🌐 عامة</option>
+
+                </select>
+
+              </div>
+
+              <div>
+
+                <label style="font-size: 0.82rem; font-weight: 700; color: #334155;">وقت الانعقاد:</label>
+
+                <input type="text" id="scheduleTrackPeriodInput" class="form-input form-input-sm" placeholder="مثال: بعد العصر">
+
+              </div>
+
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 0.75rem; margin-bottom: 0.5rem;">
+              <div>
+                <label style="font-size: 0.82rem; font-weight: 700; color: #334155;">نوع المنهج والدرس:</label>
+                <select id="scheduleTrackCircleTypeSelect" class="form-select form-select-sm">
+                  <option value="memorization">📖 تحفيظ وتلقين</option>
+                  <option value="revision">🔁 تثبيت ومراجعة</option>
+                  <option value="tajweed_matn">📜 متون وتجويد نظري</option>
+                  <option value="ijazah_sanad">⭐ إقراء بالسند وإجازة</option>
+                  <option value="recitation_correction">🔍 تصحيح وتدبر</option>
+                  <option value="women_circle">🌸 مقرأة نسائية</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size: 0.82rem; font-weight: 700; color: #334155;">الفئة المستهدفة:</label>
+                <select id="scheduleTrackGenderSelect" class="form-select form-select-sm">
+                  <option value="all">👥 للجميع (ذكور وإناث)</option>
+                  <option value="male">👨 للذكور فقط</option>
+                  <option value="female">👩 للإناث فقط</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size: 0.82rem; font-weight: 700; color: #334155;">المقرر والمنهج المعتمد:</label>
+                <input type="text" id="scheduleTrackCurriculumInput" class="form-input form-input-sm" placeholder="مثال: جزء عم، تحفة الأطفال...">
+              </div>
+            </div>
+
+          </div>
+
+          <!-- أيام الأسبوع (أزرار تفاعلية) -->
+
+          <div class="form-group mb-3">
+
+            <label style="font-weight: 700; color: #1e293b; margin-bottom: 0.6rem; display: block;">
+
+              🗓️ تحديد أيام العطلة الأسبوعية (اضغط لتبديل اليوم بين عطلة ويوم تسميع):
+
+            </label>
+
+            <div class="weekday-pills-selector" id="weekdayPillsSelector">
+
+              <!-- Rendered dynamically -->
+
+            </div>
+
+            <div id="scheduleSummaryBadge" class="schedule-summary-badge mt-2">
+
+              <!-- Dynamically shows current off-days vs workdays summary -->
+
+            </div>
+
+          </div>
+
+          <!-- شرط استحقاق الأسبوع الأخير (مفتاح القاعدة الذهبية) -->
+
+          <div class="schedule-feature-card mb-3">
+
+            <div class="schedule-feature-header">
+
+              <input type="checkbox" id="scheduleRequireWeeklyActivity" class="form-checkbox" style="width: 19px; height: 19px; accent-color: #0d9488; cursor: pointer;">
+
+              <label for="scheduleRequireWeeklyActivity" style="font-weight: 700; color: #0f172a; cursor: pointer; font-size: 0.95rem;">
+
+                قصر العطلة الأسبوعية على الطلاب الذين لديهم نشاط خلال الـ 7 أيام السابقة
+
+              </label>
+
+            </div>
+
+            <p style="margin: 0.4rem 0 0 1.8rem; font-size: 0.83rem; color: #475569; line-height: 1.5;">
+
+              <strong>حماية عداد الغياب:</strong> الطالب الذي قرأ خلال الأسبوع يستحق العطلة الأسبوعية تلقائياً ولا يُرصد غائباً. أما الطالب المنقطع الذي لم يقرأ خلال آخر 7 أيام فلا يستحق تجميد غيابه بالعطلة، بل يستمر رصد غيابه حتى لا تضيع مدة انقطاعه.
+
+            </p>
+
+          </div>
+
+          <div class="form-group mb-3">
+
+            <label style="font-weight: 600; color: #334155; font-size: 0.88rem;">ملاحظات على جدول الشيخ (اختياري):</label>
+
+            <input type="text" id="scheduleNotesInput" class="form-input" placeholder="مثال: فضيلة الشيخ يتفرغ يومي السبت والأحد...">
+
+          </div>
+
+          <!-- شريط الحفظ الشامل وإدارة الحلقات المجمعة بنظام الطبقتين (Tier 1 Full Width + Tier 2 Dual 50/50 Grid) -->
+          <div class="schedule-batch-actions-bar" id="scheduleBatchActionsBar">
+            <div class="batch-bar-info">
+              <span class="batch-bar-icon">⚡</span>
+              <div>
+                <strong style="color: #0f766e; display: block; font-size: 0.92rem;">إدارة وحفظ الحقول المجمعة</strong>
+                <span style="font-size: 0.78rem; color: #64748b;" id="batchTracksCountLabel">تطبيق الإعدادات وحفظ كافة حلقات الشيخ بضغطة زر واحدة</span>
+              </div>
+            </div>
+            <div class="batch-bar-buttons-container">
+              <!-- الطبقة الأولى: مستطيل تعميم الأيام ممتد على كامل العرض -->
+              <div class="batch-bar-row-top">
+                <button type="button" class="btn btn-outline-primary btn-batch-tool-full" id="btnApplyAllTracks" onclick="applyCurrentScheduleToAllTracks()" title="نسخ أيام الدوام والعطلة للحلقة الحالية وتطبيقها على جميع حلقات هذا الشيخ">
+                  <span>🔄</span> تعميم أيام هذه الحلقة على كافة الحلقات
+                </button>
+              </div>
+
+              <!-- الطبقة الثانية: مستطيلا الحفظ ممتدان بالتساوي على كامل المساحة جنباً إلى جنب (50% / 50%) -->
+              <div class="batch-bar-row-bottom">
+                <button type="button" class="btn btn-outline btn-batch-save-single" id="btnSaveSingleTrack" onclick="saveCurrentScheduleConfig()" title="حفظ إعدادات الحلقة الحالية المعروضة فقط (الخيار الفردي)">
+                  <span>💾</span> حفظ هذه الحلقة فقط
+                </button>
+                <button type="button" class="btn btn-emerald btn-batch-save-master-half" id="btnSaveAllTracksBatch" onclick="saveAllSheikhTracksBatch()" title="حفظ وتحديث جميع الحقول وكافة حلقات الشيخ دفعة واحدة">
+                  <span>⚡💾</span> حفظ جميع الحلقات دفعة واحدة
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- 2. تبويب منح إجازة استثنائية لسبب ما -->
+
+        <div id="tabContentScheduleGrant" class="schedule-tab-content" style="display: none;">
+
+          <div style="background: #f0fdfa; border: 1.5px solid #99f6e4; border-radius: 10px; padding: 1rem; margin-bottom: 1rem;">
+
+            <h4 style="margin: 0 0 0.4rem 0; color: #0f766e; font-size: 0.98rem; font-weight: 800;">
+
+              ✨ منح إجازة رسمية لظرف طارئ أو مناسبة (أمر دفعة واحدة)
+
+            </h4>
+
+            <p style="margin: 0; font-size: 0.84rem; color: #115e59;">
+
+              يتم رصد عذر رسمي موثق لجميع الطلاب المشمولين دفعة واحدة بضغطة زر، مع حماية تامة للطلاب الذين سجلوا تلاوتهم اليوم ومنع المساس بهم.
+
+            </p>
+
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;" class="mb-3">
+
+            <div class="form-group">
+
+              <label class="required" style="font-weight: 700; color: #1e293b;">📅 تاريخ الإجازة:</label>
+
+              <input type="date" id="holidayGrantDate" class="form-input" onchange="updateHolidayPreview()">
+
+            </div>
+
+            <div class="form-group">
+
+              <label class="required" style="font-weight: 700; color: #1e293b;">👤 النطاق (كامل المقرأة أو شيخ محدد):</label>
+
+              <select id="holidayGrantSheikhSelect" class="form-select" onchange="updateHolidayPreview()">
+
+                <option value="all">🌐 كافة طلاب حلقات المقرأة بأكملها</option>
+
+                <!-- Populated dynamically -->
+
+              </select>
+
+            </div>
+
+          </div>
+
+          <div class="form-group mb-3">
+
+            <label class="required" style="font-weight: 700; color: #1e293b;">📝 عنوان وسبب الإجازة:</label>
+
+            <input type="text" id="holidayGrantTitle" class="form-input" placeholder="مثال: إجازة عيد الفطر المبارك، أو اعتذار المقرئ لسفره...">
+
+            
+
+            <!-- أزرار أسباب جاهزة سريعة -->
+
+            <div class="quick-holiday-tags mt-2" style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
+
+              <span class="quick-holiday-tag" onclick="setHolidayReason('إجازة عيد الفطر المبارك')">🎉 إجازة عيد الفطر</span>
+
+              <span class="quick-holiday-tag" onclick="setHolidayReason('إجازة عيد الأضحى المبارك')">🐑 إجازة عيد الأضحى</span>
+
+              <span class="quick-holiday-tag" onclick="setHolidayReason('سفر فضيلة الشيخ المقرئ لظرف طارئ')">✈️ سفر الشيخ</span>
+
+              <span class="quick-holiday-tag" onclick="setHolidayReason('وعكة صحية طارئة لفضيلة الشيخ')">🩺 وعكة صحية للشيخ</span>
+
+              <span class="quick-holiday-tag" onclick="setHolidayReason('عطلة رسمية عامة للمقرأة')">🏛️ عطلة رسمية</span>
+
+            </div>
+
+          </div>
+
+          <div class="schedule-feature-card mb-3">
+
+            <div class="schedule-feature-header">
+
+              <input type="checkbox" id="holidayApplyActiveOnly" class="form-checkbox" checked onchange="updateHolidayPreview()" style="width: 19px; height: 19px; accent-color: #0d9488; cursor: pointer;">
+
+              <label for="holidayApplyActiveOnly" style="font-weight: 700; color: #0f172a; cursor: pointer; font-size: 0.92rem;">
+
+                تطبيق الإجازة فقط على الطلاب الذين سجلوا حضوراً خلال الأسبوع الأخير (7 أيام)
+
+              </label>
+
+            </div>
+
+          </div>
+
+          <!-- صندوق المعاينة الحية للمستحقين والمحميين -->
+
+          <div id="holidayPreviewBox" class="holiday-preview-box mb-3" style="display: none;">
+
+            <!-- Populated via JS -->
+
+          </div>
+
+          <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1rem;">
+
+            <button type="button" class="btn btn-outline" onclick="updateHolidayPreview(true)">
+
+              🔍 فحص وتحديث المعاينة
+
+            </button>
+
+            <button type="button" class="btn btn-emerald" id="btnExecuteHolidayGrant" onclick="executeGrantHoliday()" style="min-width: 170px;">
+
+              ⚡ اعتماد ورصد الإجازة الآن
+
+            </button>
+
+          </div>
+
+        </div>
+
+        <!-- 3. تبويب سجل الإجازات والعطلات الاستثنائية -->
+
+        <div id="tabContentScheduleLog" class="schedule-tab-content" style="display: none;">
+
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+
+            <span style="font-weight: 700; color: #334155;">قائمة الإجازات والعطلات الاستثنائية الممنوحة:</span>
+
+            <button type="button" class="btn btn-outline btn-sm" onclick="loadScheduleHolidaysLog()">🔄 تحديث السجل</button>
+
+          </div>
+
+          <div class="table-responsive" style="max-height: 380px; overflow-y: auto; border: 1.5px solid #e2e8f0; border-radius: 8px;">
+
+            <table class="table" style="margin: 0; font-size: 0.88rem; width: 100%; border-collapse: collapse;">
+
+              <thead style="background: #f8fafc; position: sticky; top: 0; z-index: 2;">
+
+                <tr>
+
+                  <th style="padding: 0.6rem 0.8rem; text-align: right;">التاريخ</th>
+
+                  <th style="padding: 0.6rem 0.8rem; text-align: right;">اليوم</th>
+
+                  <th style="padding: 0.6rem 0.8rem; text-align: right;">النطاق / الشيخ</th>
+
+                  <th style="padding: 0.6rem 0.8rem; text-align: right;">عنوان وسبب الإجازة</th>
+
+                  <th style="padding: 0.6rem 0.8rem; text-align: center;">إجراء</th>
+
+                </tr>
+
+              </thead>
+
+              <tbody id="scheduleHolidaysTableBody">
+
+                <!-- Rows populated dynamically -->
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <div class="modal-footer" style="padding: 0.9rem 1.5rem; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
+
+        <span style="font-size: 0.82rem; color: #64748b;">
+
+          ⚙️ نظام الجدولة الأسبوعية والعطلات • مربوط مباشرة بمحرك رصد الغياب الذكي
+
+        </span>
+
+        <button type="button" class="btn btn-outline" onclick="closeScheduleHolidaysModal()">إغلاق</button>
+
+      </div>
+
+    </div>
+
+  </div>
+  </div>
+
+    <!-- نافذة مودال: إنشاء حلقة / جلسة جديدة للشيخ -->
+
+  <div class="modal-overlay" id="newSheikhTrackModal" style="display: none; z-index: 10500;">
+
+    <div class="modal-dialog" style="max-width: 500px; border-top: 5px solid #0d9488;">
+
+      <div class="modal-header">
+
+        <div style="display: flex; align-items: center; gap: 0.6rem;">
+
+          <span style="font-size: 1.3rem;" id="newSheikhTrackModalIcon">✨</span>
+
+          <h3 id="newSheikhTrackModalTitle" style="margin: 0; font-size: 1.1rem; font-weight: 800; color: #0f172a;">إضافة حلقة جديدة</h3>
+
+        </div>
+
+        <button type="button" class="btn-close" onclick="closeNewTrackDialog()">&times;</button>
+
+      </div>
+
+      <div class="modal-body" style="padding: 1.25rem 1.5rem; display: flex; flex-direction: column; gap: 0.9rem;">
+        <input type="hidden" id="editingTrackId" value="">
+        <div class="form-group">
+          <label class="required" style="font-weight: 700; color: #1e293b;">الشيخ المشرف على الحلقة:</label>
+          <select id="newTrackSheikhSelect" class="form-select">
+            <option value="3">ابن عباس</option>
+            <option value="4">الشيخ منير</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+
+          <label class="required" style="font-weight: 700; color: #1e293b;">مسمى الحلقة / الجلسة:</label>
+
+          <input type="text" id="newTrackNameInput" class="form-input" placeholder="مثال: حلقة إقراء الكبار بالسند، حلقة براعم التبيان...">
+
+          <div class="quick-holiday-tags mt-1" style="display: flex; flex-wrap: wrap; gap: 0.35rem;">
+
+            <span class="quick-holiday-tag" onclick="setQuickTrackName('حلقة الكبار والمتقدمين', 'adults', 'مساءً')">🎓 حلقة الكبار</span>
+
+            <span class="quick-holiday-tag" onclick="setQuickTrackName('حلقة البراعم والناشئة', 'kids', 'عصراً')">🧒 حلقة الصغار</span>
+
+            <span class="quick-holiday-tag" onclick="setQuickTrackName('حلقة الإقراء النسائي والحافظات', 'women', 'صباحاً')">🧕 حلقة النساء</span>
+
+            <span class="quick-holiday-tag" onclick="setQuickTrackName('مجلس إجازة المتون والقراءات', 'special', 'فجراً')">⭐ مجلس المتون</span>
+
+          </div>
+
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+
+          <div class="form-group">
+
+            <label class="required" style="font-weight: 700; color: #1e293b;">فئة الفئة المستهدفة:</label>
+
+            <select id="newTrackCategorySelect" class="form-select">
+
+              <option value="adults">🎓 كبار ومتقدمين</option>
+
+              <option value="kids">🧒 صغار وبراعم</option>
+
+              <option value="women">🧕 نساء وأخوات</option>
+
+              <option value="special">⭐ تخصصية وإجازات</option>
+
+              <option value="general">🌐 عامة</option>
+
+            </select>
+
+          </div>
+
+          <div class="form-group">
+
+            <label style="font-weight: 700; color: #1e293b;">وقت الانعقاد:</label>
+
+            <input type="text" id="newTrackPeriodInput" class="form-input" placeholder="مثال: عصراً، فجراً...">
+
+          </div>
+
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+          <div class="form-group">
+            <label class="required" style="font-weight: 700; color: #1e293b;">نوع المنهج والدرس:</label>
+            <select id="newTrackCircleTypeSelect" class="form-select">
+              <option value="memorization">📖 تحفيظ وتلقين</option>
+              <option value="revision">🔁 تثبيت ومراجعة</option>
+              <option value="tajweed_matn">📜 متون وتجويد نظري</option>
+              <option value="ijazah_sanad">⭐ إقراء بالسند وإجازة</option>
+              <option value="recitation_correction">🔍 تصحيح وتدبر</option>
+              <option value="women_circle">🌸 مقرأة نسائية</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label style="font-weight: 700; color: #1e293b;">الفئة المستهدفة:</label>
+            <select id="newTrackGenderSelect" class="form-select">
+              <option value="all">👥 للجميع (ذكور وإناث)</option>
+              <option value="male">👨 للذكور فقط</option>
+              <option value="female">👩 للإناث فقط</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label style="font-weight: 700; color: #1e293b;">المقرر والمنهج المعتمد (اختياري):</label>
+          <input type="text" id="newTrackCurriculumInput" class="form-input" placeholder="مثال: جزء عم، متن الجزرية، رواية ورش عن نافع...">
+        </div>
+        <div class="form-group">
+
+          <label style="font-weight: 700; color: #1e293b;">قوانين وضوابط الجلسة (اختياري):</label>
+
+          <input type="text" id="newTrackNotesInput" class="form-input" placeholder="مثال: إتقان نصف حزب يومياً مع التجويد...">
+
+        </div>
+
+      </div>
+
+      <div class="modal-footer" style="padding: 0.9rem 1.5rem; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 0.6rem;">
+
+        <button type="button" class="btn btn-outline" onclick="closeNewTrackDialog()">إلغاء</button>
+
+        <button type="button" class="btn btn-emerald" id="btnSubmitSheikhTrack" onclick="submitCreateSheikhTrack()">💾 حفظ وإنشاء الحلقة</button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- نافذة تأكيد حذف الحلقة ونقل الطلاب بأمان -->
+  <div class="modal-overlay" id="deleteSheikhTrackModal" style="display: none; z-index: 10600;">
+    <div class="modal-dialog" style="max-width: 490px; border-top: 5px solid #ef4444;">
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 0.6rem;">
+          <span style="font-size: 1.3rem;">🗑️</span>
+          <h3 style="margin: 0; font-size: 1.1rem; font-weight: 800; color: #991b1b;">حذف حلقة قرآنية</h3>
+        </div>
+        <button type="button" class="btn-close" onclick="closeDeleteTrackDialog()">&times;</button>
+      </div>
+      <div class="modal-body" style="padding: 1.25rem 1.5rem; display: flex; flex-direction: column; gap: 1rem;">
+        <input type="hidden" id="deletingTrackId" value="">
+        <div style="font-size: 0.95rem; color: #1e293b; line-height: 1.6;">
+          أنت على وشك حذف الحلقة: <strong id="deleteTrackNameLabel" style="color: #0f172a; text-decoration: underline;">-</strong>
+        </div>
+
+        <div id="deleteTrackWarningBox" class="delete-track-warning-box" style="display: none; background: #fffbeb; border: 1.5px solid #fde68a; border-radius: 8px; padding: 0.85rem; font-size: 0.88rem; color: #92400e;">
+          <div style="display: flex; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.5rem;">
+            <span style="font-size: 1.2rem;">⚠️</span>
+            <div>
+              <strong style="display: block;">تنبيه: هذه الحلقة تضم حالياً <span id="deleteTrackStudentCount">0</span> طالب منتسب!</strong>
+              <span style="font-size: 0.82rem; color: #b45309;">يرجى تحديد الإجراء المناسب للطلاب المنتسبين لهذه الحلقة قبل الحذف:</span>
+            </div>
+          </div>
+          
+          <div style="margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0.6rem;">
+            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 600; color: #78350f;">
+              <input type="radio" name="deleteTrackStudentAction" value="transfer" checked onchange="onDeleteTrackActionChange()">
+              <span>نقل جميع الطلاب إلى حلقة بديلة لفضيلة الشيخ (موصى به):</span>
+            </label>
+            <div id="deleteTrackTransferGroup" style="margin-right: 1.6rem;">
+              <select id="deleteTrackTransferSelect" class="form-select form-select-sm" style="font-weight: 600;">
+                <!-- Populated dynamically with other tracks -->
+              </select>
+            </div>
+
+            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 600; color: #78350f;">
+              <input type="radio" name="deleteTrackStudentAction" value="unassign" onchange="onDeleteTrackActionChange()">
+              <span>فك ارتباط الطلاب بالحلقة دون نقلهم (يبقون مع الشيخ بدون حلقة فرعية)</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="deleteTrackEmptyBox" style="display: none; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.85rem; font-size: 0.88rem; color: #475569;">
+          ℹ️ هذه الحلقة فارغة ولا تضم أي طلاب حالياً. سيتم حذف إعداداتها وجدولها نهائياً.
+        </div>
+      </div>
+      <div class="modal-footer" style="padding: 0.9rem 1.5rem; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 0.6rem;">
+        <button type="button" class="btn btn-outline" onclick="closeDeleteTrackDialog()">إلغاء</button>
+        <button type="button" class="btn btn-danger" id="btnConfirmDeleteTrack" onclick="executeDeleteSheikhTrack()">
+          <span>🗑️</span> تأكيد حذف الحلقة
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة إدارة وتخصيص جمل تقدير الأداء العام -->
+  <div class="modal-overlay" id="gradeManagementModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(4px); align-items: center; justify-content: center; z-index: 10400;">
+    <div class="modal-dialog" style="max-width: 620px; width: 95%; background: #ffffff; border-radius: 14px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);">
+      <div class="modal-header" style="background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%); color: #ffffff; padding: 1rem 1.4rem; display: flex; justify-content: space-between; align-items: center;">
+        <div style="display: flex; align-items: center; gap: 0.6rem;">
+          <span style="font-size: 1.3rem;">⚙️</span>
+          <div>
+            <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #ffffff;">إدارة وتخصيص جمل تقدير الأداء العام</h3>
+            <p style="margin: 0; font-size: 0.8rem; opacity: 0.9; color: #ccfbf1;">إضافة جمل تقدير مخصصة، أو تعديل وحذف الخيارات في القائمة المنسدلة</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeGradeManagementModal()" style="background: rgba(255,255,255,0.2); border: none; color: #ffffff; font-size: 1.2rem; cursor: pointer; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;">✕</button>
+      </div>
+      
+      <div class="modal-body" style="padding: 1.25rem; background: #f8fafc; max-height: 70vh; overflow-y: auto;">
+        <!-- قسم إضافة تقدير جديد -->
+        <div style="background: #ffffff; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 1rem; margin-bottom: 1.25rem;">
+          <label style="font-weight: 700; color: #1e293b; font-size: 0.92rem; display: block; margin-bottom: 0.45rem;">➕ إضافة جملة تقدير جديدة للقائمة:</label>
+          <div style="display: flex; gap: 0.5rem; align-items: center;">
+            <input type="text" id="newGradeInput" class="form-input" placeholder="مثال: ممتاز مرتفع، متقن بالسند، ضعيف..." style="flex: 1; padding: 0.55rem 0.85rem; font-size: 0.93rem; border-radius: 8px;" onkeydown="if(event.key==='Enter') addNewGrade()">
+            <button type="button" class="btn btn-primary" onclick="addNewGrade()" style="padding: 0.55rem 1.2rem; white-space: nowrap; font-weight: 700; border-radius: 8px;">
+              <span>إضافة</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- قائمة التقديرات الحالية -->
+        <div style="background: #ffffff; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 1rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem;">
+            <span style="font-weight: 800; color: #334155; font-size: 0.95rem;">📋 جمل التقدير المعتمدة حالياً في القائمة:</span>
+            <button type="button" onclick="resetDefaultGrades()" style="background: none; border: none; color: #059669; font-size: 0.82rem; font-weight: 700; cursor: pointer; text-decoration: underline;">↺ استعادة الافتراضي</button>
+          </div>
+          <div id="gradeManagementList" style="display: flex; flex-direction: column; gap: 0.5rem;">
+            <div style="text-align: center; color: #64748b; padding: 1rem;">جارٍ تحميل التقديرات...</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="padding: 0.85rem 1.25rem; background: #ffffff; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end;">
+        <button type="button" class="btn btn-outline" onclick="closeGradeManagementModal()" style="font-weight: 700; padding: 0.55rem 1.4rem;">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="/static/js/core_and_sessions.js?v=1.0.4"></script>
+  <script src="/static/js/quran_and_tajweed.js?v=1.0.4"></script>
+  <script src="/static/js/ijazahs_and_sheikhs.js?v=1.0.4"></script>
+  <script src="/static/js/appointments_and_asanid.js?v=1.0.4"></script>
+  <script src="/static/js/albahes_encyclopedia.js?v=1.0.4"></script>
+  <script src="/static/js/schedule_grades_theme.js?v=1.0.4"></script>
+
+  <!-- نافذة تقرير نشاط الطالب القرآني الشامل وسجل الختمات -->
+  <div class="modal-overlay" id="modalStudentActivityReport" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(4px); align-items: center; justify-content: center; z-index: 10500;">
+    <div class="modal-dialog" style="max-width: 880px; width: 95%; max-height: 92vh; display: flex; flex-direction: column; background: #ffffff; border-radius: 14px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);">
+      <div class="modal-header" style="background: linear-gradient(135deg, #065f46 0%, #047857 100%); color: #ffffff; padding: 1.1rem 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+        <div style="display: flex; align-items: center; gap: 0.6rem;">
+          <span style="font-size: 1.6rem;"><img class="app-icon app-icon-lg app-icon-pure" src="/static/assets/icons/scroll.png" alt="سجل الختمات"></span>
+          <div>
+            <h3 style="margin: 0; font-size: 1.18rem; font-weight: 800; color: #ffffff;">سجل الختمات وتقرير نشاط الطالب الشامل</h3>
+            <p style="margin: 0; font-size: 0.82rem; opacity: 0.9; color: #a7f3d0;">توثيق تتابعي لكافة الختمات وفترات التلاوة نظراً وغيباً ومؤشرات الإتقان والحضور</p>
+          </div>
+        </div>
+        <button type="button" class="btn-close-modal" onclick="closeStudentActivityReportModal()" style="background: rgba(255,255,255,0.2); border: none; color: #ffffff; font-size: 1.2rem; cursor: pointer; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;">✕</button>
+      </div>
+      <div class="modal-body" id="studentActivityReportBody" style="padding: 1.5rem; overflow-y: auto; flex: 1; background: #f8fafc;">
+        <div class="text-center" style="padding: 2.5rem; color: #64748b; font-size: 0.95rem;">جارٍ استخراج وتجميع ملف الطالب الشامل...</div>
+      </div>
+      <div class="modal-footer" style="padding: 0.9rem 1.5rem; background: #ffffff; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+        <button type="button" class="btn btn-outline" onclick="closeStudentActivityReportModal()">✕ إغلاق</button>
+        <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+          <button type="button" class="btn btn-outline" onclick="copyGuardianWhatsappSummary()" style="display: flex; align-items: center; gap: 0.45rem; padding: 0.55rem 1rem;">
+            <span>📋</span>
+            <span>نسخ ملخص ولي الأمر</span>
+          </button>
+          <button type="button" class="btn btn-outline" onclick="openGuardianWhatsappLink()" style="display: flex; align-items: center; gap: 0.45rem; padding: 0.55rem 1rem; border-color: #16a34a; color: #16a34a;">
+            <span>💬</span>
+            <span>إرسال عبر واتساب</span>
+          </button>
+          <button type="button" class="btn btn-primary" onclick="printStudentActivityReport()" style="display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.3rem;">
+            <span>🖨️</span>
+            <span>طباعة تقرير النشاط الشامل</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة المزامنة الذكية بين الأجهزة (LAN & Offline Merge) -->
+  <div class="modal-overlay" id="deviceSyncModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.7); z-index: 99985; align-items: center; justify-content: center; backdrop-filter: blur(4px);">
+    <div class="modal-dialog" style="max-width: 620px; width: 94%; max-height: 90vh; display: flex; flex-direction: column; border-radius: 16px; overflow: hidden;">
+      <div class="modal-header" style="background: linear-gradient(135deg, #065f46 0%, #047857 100%); color: #ffffff; padding: 1.15rem 1.5rem; display: flex; align-items: center; justify-content: space-between;">
+        <div>
+          <h3 style="margin: 0; font-size: 1.18rem; font-weight: 800; color: #ffffff;">🔁 المزامنة الذكية بالدمج بين الأجهزة</h3>
+          <span style="font-size: 0.82rem; color: #a7f3d0;">دمج جلسات وتواريخ الديسكتوب والتابلت بأمان تام دون حذف أي سجل</span>
+        </div>
+        <button type="button" class="btn-close-modal" onclick="closeDeviceSyncModal()" style="background: rgba(255,255,255,0.2); border: none; color: #ffffff; width: 32px; height: 32px; border-radius: 50%; cursor: pointer;">✕</button>
+      </div>
+      <div class="modal-body" style="padding: 1.25rem 1.5rem; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 1rem;">
+        <div style="border: 1px solid var(--border-default, #e2e8f0); border-radius: 10px; padding: 1rem;">
+          <h4 style="margin: 0 0 0.5rem; font-size: 1rem;">1. المزامنة المباشرة عبر الشبكة المحلية (Wi-Fi / LAN)</h4>
+          <p style="margin: 0 0 0.75rem; font-size: 0.85rem; color: var(--text-secondary, #64748b);">أدخل عنوان الجهاز الآخر على نفس الشبكة (مثل: <code dir="ltr">http://192.168.1.15:8000</code>):</p>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <input type="text" id="lanSyncPeerUrl" class="form-input" dir="ltr" placeholder="http://192.168.1.15:8000" style="flex: 1; min-width: 200px;">
+            <button type="button" class="btn btn-primary" onclick="runLanBidirectionalSync()">🔄 بدء المزامنة الثنائية</button>
+          </div>
+        </div>
+        <div style="border: 1px solid var(--border-default, #e2e8f0); border-radius: 10px; padding: 1rem;">
+          <h4 style="margin: 0 0 0.5rem; font-size: 1rem;">2. المزامنة بدون شبكة (عبر ملف دمج ذكي .json)</h4>
+          <p style="margin: 0 0 0.75rem; font-size: 0.85rem; color: var(--text-secondary, #64748b);">صدّر حزمة المزامنة من جهاز وادمجها في الجهاز الآخر مع بقاء جميع التواريخ السابقة:</p>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <button type="button" class="btn btn-outline" onclick="downloadSyncBundleFile()">📤 تصدير حزمة المزامنة</button>
+            <label class="btn btn-outline" style="cursor: pointer; margin: 0;">
+              📥 استيراد ودمج حزمة
+              <input type="file" id="syncBundleFileInput" accept=".json" style="display: none;" onchange="importAndMergeSyncBundle(this)">
+            </label>
+          </div>
+        </div>
+        <div id="deviceSyncStatusBox" style="font-size: 0.88rem; padding: 0.75rem; border-radius: 8px; display: none;"></div>
+      </div>
+      <div class="modal-footer" style="padding: 0.85rem 1.5rem; border-top: 1px solid var(--border-default, #e2e8f0); display: flex; justify-content: flex-end;">
+        <button type="button" class="btn btn-outline" onclick="closeDeviceSyncModal()">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة تفاصيل التحديث المنبثقة -->
+  <div class="modal-overlay" id="updateAppModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.7); z-index: 99990; align-items: center; justify-content: center; backdrop-filter: blur(4px);">
+    <div class="modal-dialog" style="max-width: 650px; width: 92%; max-height: 90vh; display: flex; flex-direction: column; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);">
+      <div class="modal-header" style="background: linear-gradient(135deg, #065f46 0%, #047857 100%); color: #ffffff; padding: 1.25rem 1.5rem; display: flex; align-items: center; justify-content: space-between;">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+          <span style="font-size: 1.5rem;">🚀</span>
+          <div>
+            <h3 style="margin: 0; font-size: 1.25rem; font-weight: 800; color: #ffffff;">تحديث وترقية مقرأة التبيان</h3>
+            <span style="font-size: 0.82rem; color: #a7f3d0;" id="updateModalSubtitle">الإصدارات الرسمية عبر GitHub</span>
+          </div>
+        </div>
+        <button type="button" class="btn-close-modal" onclick="closeUpdateModal()" style="background: rgba(255,255,255,0.2); border: none; color: #ffffff; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 1.1rem; display: flex; align-items: center; justify-content: center;">✕</button>
+      </div>
+
+      <div class="modal-body" style="padding: 1.5rem; overflow-y: auto; flex: 1;">
+        <!-- بطاقة مقارنة الإصدار -->
+        <div style="display: flex; align-items: center; justify-content: space-between; background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 1.25rem;">
+          <div>
+            <div style="font-size: 0.8rem; color: #64748b; font-weight: 600;">الإصدار الحالي المثبت:</div>
+            <div style="font-size: 1.15rem; font-weight: 800; color: #334155;" id="updateModalCurrentVer">v1.0.4</div>
+          </div>
+          <div style="font-size: 1.5rem; color: #047857;">➜</div>
+          <div>
+            <div style="font-size: 0.8rem; color: #047857; font-weight: 700;">الإصدار الجديد المتوفر:</div>
+            <div style="font-size: 1.15rem; font-weight: 800; color: #047857;" id="updateModalLatestVer">v1.0.4</div>
+          </div>
+        </div>
+
+        <div id="updateModalTitleBlock" style="margin-bottom: 1rem;">
+          <h4 style="margin: 0 0 0.35rem; color: #0f172a; font-size: 1.05rem;" id="updateModalReleaseTitle">--</h4>
+          <span style="font-size: 0.82rem; color: #64748b;" id="updateModalReleaseDate">--</span>
+        </div>
+
+        <div style="font-size: 0.9rem; font-weight: 700; color: #334155; margin-bottom: 0.5rem;">سجل التغييرات والتحسينات:</div>
+        <div id="updateModalNotesContent" style="background: #f1f5f9; border-radius: 10px; padding: 1rem; font-size: 0.88rem; line-height: 1.65; color: #334155; max-height: 220px; overflow-y: auto; white-space: pre-wrap; font-family: inherit;">
+          جاري جلب تفاصيل التحديث...
+        </div>
+      </div>
+
+      <div class="modal-footer" style="padding: 1rem 1.5rem; background: #ffffff; border-top: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;">
+        <a id="btnDownloadUpdateDirect" href="#" target="_blank" class="btn btn-emerald" style="display: inline-flex; align-items: center; gap: 0.5rem; text-decoration: none; padding: 0.6rem 1.25rem; font-weight: 700; border-radius: 8px;">
+          <span>تحميل التحديث مباشرة 🚀</span>
+          <span id="updateModalAssetSize" style="font-size: 0.75rem; opacity: 0.85;"></span>
+        </a>
+        <div style="display: flex; gap: 0.5rem;">
+          <a id="btnOpenGitHubRelease" href="#" target="_blank" class="btn btn-outline" style="text-decoration: none; padding: 0.6rem 1rem; border-radius: 8px;">
+            صفحة الإصدار على GitHub 🌐
+          </a>
+          <button type="button" class="btn btn-outline" onclick="closeUpdateModal()" style="padding: 0.6rem 1rem; border-radius: 8px;">إغلاق</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة استعادة قاعدة البيانات والرجوع للنسخ السابقة -->
+  <div class="modal-overlay" id="restoreDatabaseModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.7); z-index: 99990; align-items: center; justify-content: center; backdrop-filter: blur(4px);">
+    <div class="modal-dialog" style="max-width: 720px; width: 94%; max-height: 90vh; display: flex; flex-direction: column; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);">
+      <div class="modal-header" style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: #ffffff; padding: 1.25rem 1.5rem; display: flex; align-items: center; justify-content: space-between;">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+          <span style="font-size: 1.5rem;">⏪</span>
+          <div>
+            <h3 style="margin: 0; font-size: 1.25rem; font-weight: 800; color: #ffffff;">استعادة قاعدة البيانات من نقطة سابقة</h3>
+            <span style="font-size: 0.82rem; color: #94a3b8;">إعادة سجلات الطلاب وجلسات التسميع لتاريخ سابق آمن</span>
+          </div>
+        </div>
+        <button type="button" class="btn-close-modal" onclick="closeRestoreDatabaseModal()" style="background: rgba(255,255,255,0.15); border: none; color: #ffffff; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 1.1rem; display: flex; align-items: center; justify-content: center;">✕</button>
+      </div>
+
+      <div class="modal-body" style="padding: 1.5rem; overflow-y: auto; flex: 1;">
+        <!-- صندوق التنبيه وشبكة الأمان -->
+        <div style="background: #fffbeb; border: 1.5px solid #fef08a; border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 1.25rem; color: #92400e;">
+          <div style="display: flex; align-items: center; gap: 0.5rem; font-weight: 800; font-size: 0.95rem; margin-bottom: 0.35rem;">
+            <span>⚠️</span>
+            <span>تنبيه هام وميثاق حماية البيانات:</span>
+          </div>
+          <p style="margin: 0 0 0.5rem; font-size: 0.86rem; line-height: 1.6;">
+            استعادة أي نقطة سابقة سيُعيد سجلات المقرأة إلى اللحظة الزمنية المختارة. أي جلسات تسميع أو إدخالات سُجلت <strong>بعد ذلك التاريخ</strong> لن تظهر في القاعدة المستعادة.
+          </p>
+          <div style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.84rem; font-weight: 700; color: #15803d; background: #ecfdf5; padding: 0.45rem 0.75rem; border-radius: 6px; border: 1px solid #a7f3d0;">
+            <span>🛡️ شبكة أمان تلقائية:</span>
+            <span>يقوم النظام بحفظ نسخة أمان كاملة لحالتك الحالية فوراً قبل أي استرجاع، لتتمكن من التراجع في أي وقت.</span>
+          </div>
+        </div>
+
+        <div style="font-size: 0.95rem; font-weight: 800; color: #0f172a; margin-bottom: 0.75rem;">
+          نقاط الاستعادة المتاحة في المقرأة:
+        </div>
+
+        <div id="restoreBackupsList" style="min-height: 120px;">
+          <div style="text-align: center; padding: 2rem; color: #64748b;">
+            جاري قراءة النسخ الاحتياطية المتوفرة...
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="padding: 1rem 1.5rem; background: #ffffff; border-top: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between;">
+        <span style="font-size: 0.82rem; color: #64748b;" id="restoreSelectedSummary">يرجى تحديد نقطة استرجاع من القائمة أعلاه</span>
+        <div style="display: flex; gap: 0.5rem;">
+          <button type="button" class="btn btn-outline" onclick="closeRestoreDatabaseModal()">إلغاء</button>
+          <button type="button" class="btn btn-danger" id="btnConfirmRestore" onclick="executeDatabaseRestore()" disabled style="opacity: 0.5; cursor: not-allowed;">
+            تأكيد استرجاع النسخة المحددة
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- أَسْتُودْيُو لَوْحَةِ الإِجَازَةِ القُرْآنِيَّةِ المَلَكِيَّةِ وَالأَطْرِ الإِسْلَامِيَّةِ -->
+  <!-- ========================================================= -->
+  <div class="modal-overlay modal-royal-studio" id="royalIjazahStudioModal" style="display: none; align-items: center; justify-content: center; z-index: 10500;">
+    <div class="royal-studio-window">
+      <div class="royal-studio-header">
+        <div class="royal-studio-brand">
+          <span class="royal-crown">👑</span>
+          <div>
+            <h3 class="royal-studio-title">أَسْتُودْيُو لَوْحَةِ الإِجَازَةِ القُرْآنِيَّةِ المَلَكِيَّةِ</h3>
+            <p class="royal-studio-subtitle">معاينة وطباعة شهادة الإجازة بالسند المتصل والأطر الإسلامية الفاخرة</p>
+          </div>
+        </div>
+        <div class="royal-studio-toolbar">
+          <div class="toolbar-group">
+            <label for="studioFrameSelect">الإطار:</label>
+            <select id="studioFrameSelect" class="studio-select" onchange="onStudioFrameChanged(this.value)">
+              <option value="gold-royal">✤ الإطار السلطاني الذهبي</option>
+              <option value="navy-gold">✤ إطار الكسوة الشريفة</option>
+              <option value="islamic-royal-emerald">✤ الكسوة الزمردية الملكية</option>
+              <option value="emerald-gold">✤ إطار الزمرد الملكي</option>
+              <option value="vintage-parchment">✤ إطار الرقاق الأندلسي</option>
+            </select>
+          </div>
+          <div class="toolbar-group">
+            <label for="studioCustomBgInput" class="btn-studio-tool" style="cursor:pointer; display:inline-flex; align-items:center; gap:0.35rem;" title="رفع إطار أو خلفية زخرفية مخصصة من جهازك">
+              <input type="file" id="studioCustomBgInput" accept="image/*" style="display:none;" onchange="onStudioCustomBgUploaded(event)">
+              🖼️ إطار مخصص
+            </label>
+          </div>
+          <div class="toolbar-group">
+            <label for="studioFormatSelect">المقاس:</label>
+            <select id="studioFormatSelect" class="studio-select" onchange="onStudioPageFormatChanged(this.value)">
+              <option value="a4-portrait">A4 طولي</option>
+              <option value="a4-landscape">A4 عرضي</option>
+              <option value="a3-portrait">A3 طولي</option>
+            </select>
+          </div>
+          <div class="toolbar-actions">
+            <button type="button" class="btn-studio-tool btn-studio-print" onclick="printRoyalIjazah()">
+              🖨️ طباعة الشهادة
+            </button>
+            <button type="button" class="btn-studio-tool btn-studio-close" onclick="closeRoyalIjazahStudio()" title="إغلاق">&times;</button>
+          </div>
+        </div>
+      </div>
+      <div class="royal-studio-canvas">
+        <div class="royal-sheet-container">
+          <div id="royalIjazahSheet" class="royal-ijazah-sheet frame-gold-royal a4-portrait font-amiri"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة تأكيد إغلاق المنظومة وتحرير ملفات ويندوز -->
+  <div id="shutdownConfirmModal" class="modal-overlay" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.7); z-index: 99999; align-items: center; justify-content: center; backdrop-filter: blur(4px);">
+    <div class="modal-card" style="background: white; border-radius: 16px; padding: 2rem; max-width: 480px; width: 90%; text-align: center; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);">
+      <div style="width: 64px; height: 64px; border-radius: 50%; background: #fee2e2; color: #dc2626; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.25rem; font-size: 2rem; font-weight: bold;">
+        ⏻
+      </div>
+      <h3 style="margin-bottom: 0.75rem; color: #0f172a; font-size: 1.35rem; font-weight: 800;">إغلاق منظومة المقرأة بالكامل؟</h3>
+      <p style="color: #64748b; font-size: 0.98rem; line-height: 1.6; margin-bottom: 1.75rem;">
+        سيتم إيقاف الخادم فوراً، وتفريغ سجلات قواعد البيانات بالكامل (WAL Checkpoint)، وإغلاق كافة المقابض لضمان <strong>تحرير جميع الملفات في ويندوز بنسبة 100%</strong> بحيث يمكنك نقل المجلد أو حذفه أو نسخه بأمان تام.
+      </p>
+      <div style="display: flex; gap: 0.75rem; justify-content: center;">
+        <button type="button" onclick="executeSystemShutdown()" class="btn btn-danger" style="background: #dc2626; color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 8px; font-weight: 700; cursor: pointer;">
+          نعم، إغلاق وتحرير الملفات
+        </button>
+        <button type="button" onclick="closeShutdownModal()" class="btn btn-outline" style="background: #f8fafc; color: #475569; border: 1.5px solid #cbd5e1; padding: 0.75rem 1.5rem; border-radius: 8px; font-weight: 700; cursor: pointer;">
+          إلغاء التراجع
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- شاشة وداع الخروج الآمن بعد التحرير الكامل للملفات -->
+  <div id="systemShutdownOverlay" style="display: none; position: fixed; inset: 0; background: #0f172a; color: white; z-index: 100000; align-items: center; justify-content: center; flex-direction: column; text-align: center; padding: 2rem; font-family: system-ui, -apple-system, sans-serif;">
+    <div style="width: 80px; height: 80px; border-radius: 50%; background: #dcfce7; color: #16a34a; display: flex; align-items: center; justify-content: center; margin-bottom: 1.5rem; font-size: 2.75rem; box-shadow: 0 0 40px rgba(34, 197, 94, 0.3);">
+      ✓
+    </div>
+    <h2 style="font-size: 1.85rem; font-weight: 800; margin-bottom: 0.75rem; color: #f8fafc;">تم إغلاق المنظومة بنجاح تام</h2>
+    <p style="font-size: 1.1rem; color: #94a3b8; max-width: 520px; line-height: 1.7; margin-bottom: 2rem;">
+      تم إيقاف الخادم وتحرير كافة ملفات وقواعد بيانات ويندوز 100%.<br>
+      <strong style="color: #38bdf8;">يمكنك الآن نقل مجلد المقرأة، أو حذفه، أو نسخه، أو التعديل عليه بأمان كامل دون أي قيود في ويندوز.</strong>
+    </p>
+    <button type="button" onclick="closeShutdownWindow()" style="background: #2563eb; color: white; border: none; padding: 0.85rem 2rem; border-radius: 8px; font-size: 1.05rem; font-weight: 700; cursor: pointer; box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.4);">
+      إغلاق نافذة التطبيق
+    </button>
+  </div>

@@ -1,0 +1,37 @@
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+python_runtime/
+
+# Databases, User Data & Backups (NEVER commit local data)
+data/
+backups/
+*.db
+*.sqlite
+*.sqlite3
+
+# Build Artifacts, Executables & Mobile Packages
+*.exe
+*.apk
+*.zip
+*.log
+*.spec
+build/
+dist/
+dist_vite/
+*.backup_*
+
+# Node / Vite / Playwright
+node_modules/
+test-results/
+playwright-report/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

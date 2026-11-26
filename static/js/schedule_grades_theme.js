@@ -1,0 +1,4486 @@
+// =====================================================================
+
+// نظام إدارة التقويم والعطلات الأسبوعية وإجازات المشايخ (Calendar & Holidays)
+
+// =====================================================================
+
+const SCHEDULE_DAYS = [
+
+  { id: 5, name: 'السبت' },
+
+  { id: 6, name: 'الأحد' },
+
+  { id: 0, name: 'الإثنين' },
+
+  { id: 1, name: 'الثلاثاء' },
+
+  { id: 2, name: 'الأربعاء' },
+
+  { id: 3, name: 'الخميس' },
+
+  { id: 4, name: 'الجمعة' }
+
+];
+
+const TRACK_CATEGORY_ICONS = {
+
+  'adults': '🎓',
+
+  'kids': '🧒',
+
+  'women': '🧕',
+
+  'special': '⭐',
+
+  'general': '🌐'
+
+};
+
+let scheduleState = {
+
+  globalConfig: null,
+
+  sheikhConfigs: [],
+
+  sheikhTracks: [],
+
+  currentScope: 'global',
+
+  currentTrackId: null,
+
+  currentOffDays: [5, 6],
+
+  currentWorkDays: [0, 2, 4],
+
+  requireWeeklyActivity: 1
+
+};
+
+async function openScheduleHolidaysModal() {
+
+  const modal = document.getElementById('scheduleHolidaysModal');
+
+  if (!modal) return;
+
+  modal.style.display = 'flex';
+
+  
+
+  const grantDateInput = document.getElementById('holidayGrantDate');
+
+  if (grantDateInput && !grantDateInput.value) {
+
+    const today = new Date().toISOString().split('T')[0];
+
+    grantDateInput.value = today;
+
+  }
+
+  
+
+  // مزامنة نطاق التقويم والعطلات تلقائياً مع المقرئ النشط
+  if (appState.activeSheikhId) {
+    scheduleState.currentScope = String(appState.activeSheikhId);
+  } else {
+    scheduleState.currentScope = 'global';
+  }
+  switchScheduleTab('workdays');
+
+  await loadScheduleConfigs();
+
+}
+
+function closeScheduleHolidaysModal() {
+
+  const modal = document.getElementById('scheduleHolidaysModal');
+
+  if (modal) modal.style.display = 'none';
+
+}
+
+function switchScheduleTab(tabName) {
+
+  const tabs = ['workdays', 'grant', 'log'];
+
+  tabs.forEach(t => {
+
+    const btn = document.getElementById('tabBtnSchedule' + t.charAt(0).toUpperCase() + t.slice(1));
+
+    const content = document.getElementById('tabContentSchedule' + t.charAt(0).toUpperCase() + t.slice(1));
+
+    if (btn) {
+
+      if (t === tabName) btn.classList.add('active');
+
+      else btn.classList.remove('active');
+
+    }
+
+    if (content) {
+
+      content.style.display = (t === tabName) ? 'block' : 'none';
+
+    }
+
+  });
+
+  if (tabName === 'grant') {
+
+    updateHolidayPreview();
+
+  } else if (tabName === 'log') {
+
+    loadScheduleHolidaysLog();
+
+  }
+
+}
+
+async function loadScheduleConfigs() {
+
+  try {
+
+    const [cfgRes, tracksRes] = await Promise.all([
+
+      fetch('/api/schedule/config'),
+
+      fetch('/api/sheikh-tracks')
+
+    ]);
+
+    const data = await cfgRes.json();
+
+    const tracks = await tracksRes.json();
+
+    if (!data.success) throw new Error(data.message || 'فشل تحميل بيانات الجدولة');
+
+    
+
+    scheduleState.globalConfig = data.global_config;
+
+    scheduleState.sheikhConfigs = data.sheikh_configs || [];
+
+    scheduleState.sheikhTracks = Array.isArray(tracks) ? tracks : (tracks.value || []);
+
+    scheduleState.tracksDraft = {};
+
+    scheduleState.sheikhTracks.forEach(t => {
+
+      scheduleState.tracksDraft[t.id] = {
+
+        id: t.id,
+
+        track_name: t.track_name,
+
+        track_category: t.track_category || 'adults',
+
+        circle_type: t.circle_type || 'memorization',
+
+        lesson_curriculum: t.lesson_curriculum || '',
+
+        target_gender: t.target_gender || 'all',
+
+        display_order: t.display_order || 0,
+
+        target_period: t.target_period || '',
+
+        notes: t.notes || '',
+
+        work_days: Array.isArray(t.work_days) ? [...t.work_days] : [0, 2, 4],
+
+        off_days: Array.isArray(t.off_days) ? [...t.off_days] : [1, 3, 5, 6],
+
+        require_weekly_activity: t.require_weekly_activity !== undefined ? t.require_weekly_activity : 1,
+
+        is_active: t.is_active !== undefined ? t.is_active : 1
+
+      };
+
+    });
+
+    
+
+    populateScheduleSheikhSelects();
+
+    applyScheduleScopeData(scheduleState.currentScope);
+
+  } catch (err) {
+
+    console.error('Error loading schedule configs:', err);
+
+    if (typeof showToast === 'function') showToast('تعذر تحميل إعدادات التقويم والعطلات', 'error');
+
+  }
+
+}
+
+
+// =========================================================
+// بطاقة النطاق الذكية للمقرئ المعتمد في نافذة التقويم والعطلات
+// =========================================================
+function renderScheduleScopeCard() {
+  const container = document.getElementById('scheduleScopeCardContainer');
+  if (!container) return;
+
+  const activeShId = appState.activeSheikhId;
+  const sheikhObj = activeShId ? (appState.sheikhs || []).find(s => s.id === activeShId) : null;
+  const sheikhName = sheikhObj ? (sheikhObj.title_kunya ? `${sheikhObj.title_kunya} ${sheikhObj.name}` : sheikhObj.name) : 'المقرئ المعتمد';
+
+  let tracksCount = 0;
+  if (activeShId && scheduleState.sheikhTracks) {
+    tracksCount = scheduleState.sheikhTracks.filter(t => t.sheikh_id === activeShId).length;
+  }
+
+  const curScope = scheduleState.currentScope || (activeShId ? String(activeShId) : 'global');
+
+  if (activeShId && sheikhObj) {
+    container.innerHTML = `
+      <div style="background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%); border: 1.5px solid #a7f3d0; border-radius: 12px; padding: 1.1rem; box-shadow: 0 2px 6px rgba(16, 185, 129, 0.08);">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.75rem;">
+          <div style="display: flex; align-items: center; gap: 0.6rem;">
+            <span style="font-size: 1.6rem;">👳‍♂️</span>
+            <div>
+              <strong style="color: #065f46; font-size: 1.05rem; display: block;">👤 المقرئ المعتمد والمشرف على الحلقات والتقويم:</strong>
+              <div style="display: flex; align-items: center; gap: 0.4rem; margin-top: 0.2rem; flex-wrap: wrap;">
+                <span style="color: #047857; font-size: 0.95rem; font-weight: 700;">فضيلة الشيخ: ${sheikhName}</span>
+                <span style="background: #d1fae5; color: #065f46; border: 1px solid #86efac; padding: 0.15rem 0.55rem; border-radius: 6px; font-size: 0.8rem; font-weight: 700;">${tracksCount} حلقات مسجلة</span>
+                <span style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a; padding: 0.15rem 0.55rem; border-radius: 6px; font-size: 0.78rem; font-weight: 600;">🔒 محدد من الشاشة الرئيسية</span>
+              </div>
+            </div>
+          </div>
+          <div style="display: flex; gap: 0.45rem; align-items: center;">
+            <button type="button" class="btn btn-sm ${curScope !== 'global' ? 'btn-emerald' : 'btn-outline'}" onclick="switchScheduleScope('${activeShId}')" style="font-weight: 700; border-radius: 8px; padding: 0.45rem 0.85rem;">
+              <span>👤 جدول وحلقات الشيخ</span>
+            </button>
+            <button type="button" class="btn btn-sm ${curScope === 'global' ? 'btn-primary' : 'btn-outline'}" onclick="switchScheduleScope('global')" style="font-weight: 700; border-radius: 8px; padding: 0.45rem 0.85rem;">
+              <span>🌐 الإعداد العام للمقرأة</span>
+            </button>
+          </div>
+        </div>
+        <div style="font-size: 0.82rem; color: #047857; border-top: 1px dashed #6ee7b7; padding-top: 0.55rem; display: flex; align-items: center; gap: 0.4rem;">
+          <span>✅</span>
+          <span>هذا الجدول مخصص ومقترن تلقائياً بفضيلة الشيخ المختار في شاشة الإقراء («${sheikhName}»). تغيير المقرئ يتم حصراً من مستطيل المقرئ بالشاشة الأولى.</span>
+        </div>
+        <input type="hidden" id="scheduleSheikhSelect" value="${curScope}">
+      </div>
+    `;
+  } else {
+    container.innerHTML = `
+      <div style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 1.1rem; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.6rem;">
+          <div style="display: flex; align-items: center; gap: 0.6rem;">
+            <span style="font-size: 1.6rem;">🌐</span>
+            <div>
+              <strong style="color: #1e293b; font-size: 1.05rem; display: block;">🌐 نطاق التطبيق المعتمد حالياً:</strong>
+              <span style="color: #475569; font-size: 0.95rem; font-weight: 700;">الإعداد العام المعتمد لكافة مقرأة التبيان</span>
+            </div>
+          </div>
+          <span style="background: #e2e8f0; color: #334155; padding: 0.25rem 0.65rem; border-radius: 6px; font-size: 0.82rem; font-weight: 600;">نطاق عام شامل للمقرأة</span>
+        </div>
+        <div style="font-size: 0.83rem; color: #b45309; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 0.65rem 0.85rem; margin-top: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+          <span style="font-size: 1.1rem;">💡</span>
+          <span><strong>تنبيه إرشادي:</strong> مستطيل المقرئ غير مفعّل في الشاشة الأولى. لتخصيص جدول وحلقات شيخ معين، يُرجى اختياره أولاً من مستطيل المقرئ في شاشة الإقراء الرئيسية.</span>
+        </div>
+        <input type="hidden" id="scheduleSheikhSelect" value="global">
+      </div>
+    `;
+  }
+}
+
+function switchScheduleScope(scope) {
+  scheduleState.currentScope = scope;
+  const hiddenInput = document.getElementById('scheduleSheikhSelect');
+  if (hiddenInput) hiddenInput.value = scope;
+  if (typeof applyScheduleScopeData === 'function') {
+    applyScheduleScopeData(scope);
+  }
+  renderScheduleScopeCard();
+}
+window.switchScheduleScope = switchScheduleScope;
+window.renderScheduleScopeCard = renderScheduleScopeCard;
+
+function populateScheduleSheikhSelects() {
+  const selectGrant = document.getElementById('holidayGrantSheikhSelect');
+  const activeShId = appState.activeSheikhId;
+  const sheikhObj = activeShId ? (appState.sheikhs || []).find(s => s.id === activeShId) : null;
+
+  if (activeShId && scheduleState.sheikhConfigs.some(s => s.sheikh_id == activeShId)) {
+    scheduleState.currentScope = String(activeShId);
+  } else if (!activeShId) {
+    scheduleState.currentScope = 'global';
+  }
+
+  // رسم بطاقة النطاق الذكية
+  renderScheduleScopeCard();
+
+  // ضبط حقل النطاق في تبويب منح الإجازة الاستثنائية
+  if (selectGrant) {
+    let html = '<option value="global">🌐 كافة مقرأة التبيان (عطلة عامة شاملة لكافة المشايخ والطلاب)</option>';
+    if (activeShId && sheikhObj) {
+      const prefix = sheikhObj.title_kunya ? `${sheikhObj.title_kunya} ` : '';
+      html += `<option value="${activeShId}">👤 فضيلة الشيخ: ${prefix}${sheikhObj.name} (المقرئ المعتمد)</option>`;
+    }
+    selectGrant.innerHTML = html;
+    selectGrant.value = scheduleState.currentScope;
+  }
+}
+
+function onScheduleSheikhChange() {
+
+  const select = document.getElementById('scheduleSheikhSelect');
+
+  if (!select) return;
+
+  scheduleState.currentScope = select.value;
+
+  scheduleState.currentTrackId = null; // reset track when sheikh changes
+
+  applyScheduleScopeData(scheduleState.currentScope);
+
+}
+
+function applyScheduleScopeData(scope) {
+
+  const helpEl = document.getElementById('scheduleScopeHelp');
+
+  const tracksSection = document.getElementById('sheikhTracksSection');
+
+  const trackDetailsCard = document.getElementById('trackDetailsCard');
+
+  const notesInput = document.getElementById('scheduleNotesInput');
+
+  const reqActCheckbox = document.getElementById('scheduleRequireWeeklyActivity');
+
+  
+
+  if (scope === 'global') {
+
+    if (tracksSection) tracksSection.style.display = 'none';
+
+    if (trackDetailsCard) trackDetailsCard.style.display = 'none';
+
+    if (helpEl) helpEl.textContent = 'الإعداد العام يطبق على جميع الطلاب الذين ليس لديهم جدول خاص أو مسار مخصص.';
+
+    
+
+    const cfg = scheduleState.globalConfig;
+
+    if (cfg) {
+
+      scheduleState.currentOffDays = Array.isArray(cfg.off_days) ? [...cfg.off_days] : [5, 6];
+
+      scheduleState.requireWeeklyActivity = (cfg.require_weekly_activity !== undefined) ? cfg.require_weekly_activity : 1;
+
+      if (notesInput) notesInput.value = cfg.notes || '';
+
+      if (reqActCheckbox) reqActCheckbox.checked = (scheduleState.requireWeeklyActivity === 1);
+
+    }
+
+    renderWeekdayPills();
+
+  } else {
+
+    // A specific sheikh is selected
+
+    const sheikhId = parseInt(scope);
+
+    const sheikhTracks = scheduleState.sheikhTracks.filter(t => t.sheikh_id === sheikhId);
+
+    
+
+    if (tracksSection) tracksSection.style.display = 'block';
+
+    if (helpEl) helpEl.innerHTML = '<span style="color: #0d9488; font-weight: 700;">✅ يمكنك تخصيص أيام وقوانين كل حلقة لهذا الشيخ (كبار، صغار، نساء) أدناه.</span>';
+
+    renderSheikhTrackBadges(sheikhTracks);
+
+    // If no track selected, select the first one or sheikh general
+
+    if (sheikhTracks.length > 0) {
+
+      const activeTrack = scheduleState.currentTrackId ? sheikhTracks.find(t => t.id === scheduleState.currentTrackId) : sheikhTracks[0];
+
+      selectSheikhTrack(activeTrack ? activeTrack.id : sheikhTracks[0].id);
+
+    } else {
+
+      if (trackDetailsCard) trackDetailsCard.style.display = 'none';
+
+      const cfg = scheduleState.sheikhConfigs.find(s => s.sheikh_id === sheikhId);
+
+      if (cfg) {
+
+        scheduleState.currentOffDays = Array.isArray(cfg.off_days) ? [...cfg.off_days] : [5, 6];
+
+        scheduleState.requireWeeklyActivity = (cfg.require_weekly_activity !== undefined) ? cfg.require_weekly_activity : 1;
+
+        if (notesInput) notesInput.value = cfg.notes || '';
+
+        if (reqActCheckbox) reqActCheckbox.checked = (scheduleState.requireWeeklyActivity === 1);
+
+      }
+
+      renderWeekdayPills();
+
+    }
+
+  }
+
+}
+
+function renderSheikhTrackBadges(tracks) {
+
+  const container = document.getElementById('sheikhTrackBadgesList');
+
+  if (!container) return;
+
+  if (tracks.length === 0) {
+
+    container.innerHTML = '<span style="color: #64748b; font-size: 0.85rem;">لا توجد حلقات مخصصة لهذا الشيخ بعد. اضغط على "+ إضافة حلقة جديدة" لإنشاء حلقات الكبار والصغار والنساء.</span>';
+
+    return;
+
+  }
+
+  let html = '';
+
+  tracks.forEach(t => {
+
+    const icon = TRACK_CATEGORY_ICONS[t.track_category] || '📖';
+
+    const isActive = (scheduleState.currentTrackId === t.id) ? 'active' : '';
+
+    html += `
+
+      <div class="sheikh-track-pill ${isActive}" onclick="selectSheikhTrack(${t.id})" title="اضغط لضبط أيام وقوانين هذه الجلسة">
+
+        <span>${icon}</span>
+
+        <span>${t.track_name}</span>
+
+        <span class="track-badge-count">${t.student_count} طالب</span>
+
+      </div>
+
+    `;
+
+  });
+
+  container.innerHTML = html;
+
+}
+
+function captureCurrentTrackDraft() {
+
+  if (!scheduleState.currentTrackId || !scheduleState.tracksDraft) return;
+
+  const tId = scheduleState.currentTrackId;
+
+  if (!scheduleState.tracksDraft[tId]) {
+
+    const orig = (scheduleState.sheikhTracks || []).find(t => t.id === tId);
+
+    if (!orig) return;
+
+    scheduleState.tracksDraft[tId] = { ...orig };
+
+  }
+
+  const nameInput = document.getElementById('scheduleTrackNameInput');
+
+  const catSelect = document.getElementById('scheduleTrackCategorySelect');
+
+  const periodInput = document.getElementById('scheduleTrackPeriodInput');
+
+  const circleTypeSelect = document.getElementById('scheduleTrackCircleTypeSelect');
+
+  const genderSelect = document.getElementById('scheduleTrackGenderSelect');
+
+  const curriculumInput = document.getElementById('scheduleTrackCurriculumInput');
+
+  const notesInput = document.getElementById('scheduleNotesInput');
+
+  const reqActCheckbox = document.getElementById('scheduleRequireWeeklyActivity');
+
+  if (nameInput) scheduleState.tracksDraft[tId].track_name = nameInput.value.trim();
+
+  if (catSelect) scheduleState.tracksDraft[tId].track_category = catSelect.value;
+
+  if (periodInput) scheduleState.tracksDraft[tId].target_period = periodInput.value.trim();
+
+  if (circleTypeSelect) scheduleState.tracksDraft[tId].circle_type = circleTypeSelect.value;
+
+  if (genderSelect) scheduleState.tracksDraft[tId].target_gender = genderSelect.value;
+
+  if (curriculumInput) scheduleState.tracksDraft[tId].lesson_curriculum = curriculumInput.value.trim();
+
+  if (notesInput) scheduleState.tracksDraft[tId].notes = notesInput.value.trim();
+
+  if (reqActCheckbox) scheduleState.tracksDraft[tId].require_weekly_activity = reqActCheckbox.checked ? 1 : 0;
+
+  scheduleState.tracksDraft[tId].off_days = [...scheduleState.currentOffDays];
+
+  scheduleState.tracksDraft[tId].work_days = [0, 1, 2, 3, 4, 5, 6].filter(d => !scheduleState.currentOffDays.includes(d));
+
+}
+
+function selectSheikhTrack(trackId) {
+
+  // Capture current open track draft before switching
+
+  captureCurrentTrackDraft();
+
+  scheduleState.currentTrackId = trackId;
+
+  const track = (scheduleState.tracksDraft && scheduleState.tracksDraft[trackId]) || (scheduleState.sheikhTracks || []).find(t => t.id === trackId);
+
+  if (!track) return;
+
+  // Highlight badge
+
+  const pills = document.querySelectorAll('.sheikh-track-pill');
+
+  pills.forEach(p => p.classList.remove('active'));
+
+  const currentPill = Array.from(pills).find(p => p.textContent.includes(track.track_name));
+
+  if (currentPill) currentPill.classList.add('active');
+
+  // Fill track details card
+
+  const trackDetailsCard = document.getElementById('trackDetailsCard');
+
+  if (trackDetailsCard) trackDetailsCard.style.display = 'block';
+
+  // Update header toolbar in card
+
+  const trackHeaderIcon = document.getElementById('trackHeaderIcon');
+
+  const trackHeaderTitle = document.getElementById('trackHeaderTitle');
+
+  const trackHeaderStudentCount = document.getElementById('trackHeaderStudentCount');
+
+  if (trackHeaderIcon) trackHeaderIcon.textContent = TRACK_CATEGORY_ICONS[track.track_category] || '📖';
+
+  if (trackHeaderTitle) trackHeaderTitle.textContent = track.track_name;
+
+  if (trackHeaderStudentCount) trackHeaderStudentCount.textContent = `${track.student_count || 0} طالب`;
+
+  const nameInput = document.getElementById('scheduleTrackNameInput');
+
+  const catSelect = document.getElementById('scheduleTrackCategorySelect');
+
+  const periodInput = document.getElementById('scheduleTrackPeriodInput');
+
+  const circleTypeSelect = document.getElementById('scheduleTrackCircleTypeSelect');
+
+  const genderSelect = document.getElementById('scheduleTrackGenderSelect');
+
+  const curriculumInput = document.getElementById('scheduleTrackCurriculumInput');
+
+  const notesInput = document.getElementById('scheduleNotesInput');
+
+  const reqActCheckbox = document.getElementById('scheduleRequireWeeklyActivity');
+
+  if (nameInput) nameInput.value = track.track_name || '';
+
+  if (catSelect) catSelect.value = track.track_category || 'adults';
+
+  if (periodInput) periodInput.value = track.target_period || '';
+
+  if (circleTypeSelect) circleTypeSelect.value = track.circle_type || 'memorization';
+
+  if (genderSelect) genderSelect.value = track.target_gender || 'all';
+
+  if (curriculumInput) curriculumInput.value = track.lesson_curriculum || '';
+
+  if (notesInput) notesInput.value = track.notes || '';
+
+  if (reqActCheckbox) reqActCheckbox.checked = (track.require_weekly_activity === 1);
+
+  scheduleState.currentOffDays = Array.isArray(track.off_days) ? [...track.off_days] : [1, 3, 5, 6];
+
+  scheduleState.requireWeeklyActivity = track.require_weekly_activity;
+
+  renderWeekdayPills();
+
+}
+
+function renderWeekdayPills() {
+
+  const container = document.getElementById('weekdayPillsSelector');
+
+  if (!container) return;
+
+  let html = '';
+
+  SCHEDULE_DAYS.forEach(d => {
+
+    const isOff = scheduleState.currentOffDays.includes(d.id);
+
+    const pillClass = isOff ? 'weekday-pill is-offday' : 'weekday-pill is-workday';
+
+    const statusText = isOff ? '🏖️ عطلة رسمية' : '📖 يوم تسميع';
+
+    const icon = isOff ? '⏸️' : '▶️';
+
+    html += `
+
+      <div class="${pillClass}" onclick="toggleWeekday(${d.id})" title="اضغط لتبديل الحالة بين عطلة ويوم تسميع">
+
+        <span style="font-size: 1.1rem; margin-bottom: 0.15rem;">${icon}</span>
+
+        <span class="day-name">${d.name}</span>
+
+        <span class="day-status">${statusText}</span>
+
+      </div>
+
+    `;
+
+  });
+
+  container.innerHTML = html;
+
+  updateScheduleSummaryBadge();
+
+}
+
+function toggleWeekday(dayId) {
+
+  const idx = scheduleState.currentOffDays.indexOf(dayId);
+
+  if (idx > -1) {
+
+    scheduleState.currentOffDays.splice(idx, 1);
+
+  } else {
+
+    if (scheduleState.currentOffDays.length >= 6) {
+
+      if (typeof showToast === 'function') showToast('يجب إبقاء يوم عمل وتسميع واحد على الأقل في الأسبوع', 'warning');
+
+      return;
+
+    }
+
+    scheduleState.currentOffDays.push(dayId);
+
+    scheduleState.currentOffDays.sort((a, b) => a - b);
+
+  }
+
+  renderWeekdayPills();
+
+}
+
+function updateScheduleSummaryBadge() {
+
+  const badge = document.getElementById('scheduleSummaryBadge');
+
+  if (!badge) return;
+
+  const offNames = SCHEDULE_DAYS.filter(d => scheduleState.currentOffDays.includes(d.id)).map(d => d.name);
+
+  const workNames = SCHEDULE_DAYS.filter(d => !scheduleState.currentOffDays.includes(d.id)).map(d => d.name);
+
+  badge.innerHTML = `
+
+    <div>
+
+      <strong style="color: #92400e;">🏖️ أيام العطلة (${offNames.length}):</strong> ${offNames.length ? offNames.join('، ') : 'لا يوجد (جميع الأيام تسميع)'}
+
+    </div>
+
+    <div>
+
+      <strong style="color: #166534;">📖 أيام التسميع والعمل (${workNames.length}):</strong> ${workNames.join('، ')}
+
+    </div>
+
+  `;
+
+}
+
+async function saveCurrentScheduleConfig() {
+
+  try {
+
+    const reqActCheckbox = document.getElementById('scheduleRequireWeeklyActivity');
+
+    const notesInput = document.getElementById('scheduleNotesInput');
+
+    if (scheduleState.currentTrackId) {
+
+      // Update specific track
+
+      const nameInput = document.getElementById('scheduleTrackNameInput');
+
+      const catSelect = document.getElementById('scheduleTrackCategorySelect');
+
+      const periodInput = document.getElementById('scheduleTrackPeriodInput');
+
+      const workDays = [0, 1, 2, 3, 4, 5, 6].filter(d => !scheduleState.currentOffDays.includes(d));
+
+      const payload = {
+
+        track_name: nameInput ? nameInput.value.trim() : '',
+
+        track_category: catSelect ? catSelect.value : 'adults',
+
+        target_period: periodInput ? periodInput.value.trim() : '',
+
+        work_days: workDays,
+
+        off_days: scheduleState.currentOffDays,
+
+        require_weekly_activity: reqActCheckbox && reqActCheckbox.checked ? 1 : 0,
+
+        notes: notesInput ? notesInput.value.trim() : ''
+
+      };
+
+      const res = await fetch(`/api/sheikh-tracks/${scheduleState.currentTrackId}`, {
+
+        method: 'PUT',
+
+        headers: { 'Content-Type': 'application/json' },
+
+        body: JSON.stringify(payload)
+
+      });
+
+      const data = await res.json();
+
+      if (!data.success) throw new Error(data.message || 'فشل تحديث المسار');
+
+      if (typeof showToast === 'function') showToast(`تم حفظ وتحديث جدول حلقة (${payload.track_name}) بنجاح ✅`, 'success');
+
+      await loadScheduleConfigs();
+
+    } else {
+
+      // Update general schedule
+
+      const sheikhId = (scheduleState.currentScope === 'global') ? null : parseInt(scheduleState.currentScope);
+
+      const payload = {
+
+        sheikh_id: sheikhId,
+
+        off_days: scheduleState.currentOffDays,
+
+        require_weekly_activity: reqActCheckbox && reqActCheckbox.checked ? 1 : 0,
+
+        notes: notesInput ? notesInput.value.trim() : ''
+
+      };
+
+      const res = await fetch('/api/schedule/config', {
+
+        method: 'POST',
+
+        headers: { 'Content-Type': 'application/json' },
+
+        body: JSON.stringify(payload)
+
+      });
+
+      const data = await res.json();
+
+      if (!data.success) throw new Error(data.message || 'فشل حفظ الإعدادات');
+
+      if (typeof showToast === 'function') showToast('تم حفظ وتحديث جدول أيام العطلات بنجاح ✅', 'success');
+
+      await loadScheduleConfigs();
+
+    }
+
+  } catch (err) {
+
+    console.error('Error saving schedule config:', err);
+
+    if (typeof showToast === 'function') showToast('تعذر حفظ جدول العطلات: ' + err.message, 'error');
+
+  }
+
+}
+
+function applyCurrentScheduleToAllTracks() {
+
+  captureCurrentTrackDraft();
+
+  const currentOff = [...scheduleState.currentOffDays];
+
+  const currentWork = [0, 1, 2, 3, 4, 5, 6].filter(d => !currentOff.includes(d));
+
+  const reqAct = document.getElementById('scheduleRequireWeeklyActivity')?.checked ? 1 : 0;
+
+  if (!scheduleState.tracksDraft || Object.keys(scheduleState.tracksDraft).length === 0) {
+
+    if (typeof showToast === 'function') showToast('لا توجد حلقات للتعميم عليها', 'warning');
+
+    return;
+
+  }
+
+  let count = 0;
+
+  for (const tId in scheduleState.tracksDraft) {
+
+    scheduleState.tracksDraft[tId].off_days = [...currentOff];
+
+    scheduleState.tracksDraft[tId].work_days = [...currentWork];
+
+    scheduleState.tracksDraft[tId].require_weekly_activity = reqAct;
+
+    count++;
+
+  }
+
+  const workNames = currentWork.map(d => {
+
+    const dayObj = SCHEDULE_DAYS.find(sd => sd.id === d);
+
+    return dayObj ? dayObj.name : d;
+
+  }).join('، ');
+
+  if (typeof showToast === 'function') {
+
+    showToast(`تم تعميم أيام الدوام (${workNames}) على كافة حلقات الشيخ (${count} حلقات)! اضغط "حفظ جميع الحقول" لتثبيتها دفعة واحدة ✅`, 'success');
+
+  }
+
+}
+
+async function saveAllSheikhTracksBatch() {
+
+  try {
+
+    const sheikhSelect = document.getElementById('scheduleSheikhSelect');
+
+    const isSheikh = sheikhSelect && sheikhSelect.value !== 'global';
+
+    
+
+    if (!isSheikh || !scheduleState.currentSheikhId) {
+
+      await saveCurrentScheduleConfig();
+
+      return;
+
+    }
+
+    // Capture latest open inputs
+
+    captureCurrentTrackDraft();
+
+    const tracksList = Object.values(scheduleState.tracksDraft || {});
+
+    if (tracksList.length === 0) {
+
+      await saveCurrentScheduleConfig();
+
+      return;
+
+    }
+
+    const payload = {
+
+      sheikh_id: scheduleState.currentSheikhId,
+
+      tracks: tracksList
+
+    };
+
+    const res = await fetch('/api/sheikh-tracks/batch-update', {
+
+      method: 'POST',
+
+      headers: { 'Content-Type': 'application/json' },
+
+      body: JSON.stringify(payload)
+
+    });
+
+    const data = await res.json();
+
+    if (!data.success) {
+
+      throw new Error(data.message || 'فشل الحفظ المجمع');
+
+    }
+
+    if (typeof showToast === 'function') {
+
+      showToast(`تم حفظ وتحديث جميع حقول (${data.updated_count || tracksList.length}) حلقات دفعة واحدة بنجاح! 💾✨`, 'success');
+
+    }
+
+    await loadScheduleConfigs();
+
+    if (typeof loadAllSheikhTracks === 'function') {
+
+      await loadAllSheikhTracks();
+
+    }
+
+  } catch (err) {
+
+    console.error('Error in saveAllSheikhTracksBatch:', err);
+
+    if (typeof showToast === 'function') {
+
+      showToast('تعذر الحفظ المجمع: ' + err.message, 'error');
+
+    }
+
+  }
+
+}
+
+// Dialog for creating or editing a track
+
+function openNewTrackDialog(mode = 'create', trackId = null) {
+
+  const sheikhSelect = document.getElementById('scheduleSheikhSelect');
+
+  if (!sheikhSelect || sheikhSelect.value === 'global') {
+
+    if (typeof showToast === 'function') showToast('يرجى اختيار شيخ أولاً لإدارة حلقاته', 'warning');
+
+    return;
+
+  }
+
+  const modal = document.getElementById('newSheikhTrackModal');
+
+  const modalTitle = document.getElementById('newSheikhTrackModalTitle');
+
+  const modalIcon = document.getElementById('newSheikhTrackModalIcon');
+
+  const submitBtn = document.getElementById('btnSubmitSheikhTrack');
+
+  const editingIdInput = document.getElementById('editingTrackId');
+
+  const newTrackSheikhSelect = document.getElementById('newTrackSheikhSelect');
+
+  const nameInput = document.getElementById('newTrackNameInput');
+
+  const catSelect = document.getElementById('newTrackCategorySelect');
+
+  const circleTypeSelect = document.getElementById('newTrackCircleTypeSelect');
+
+  const curriculumInput = document.getElementById('newTrackCurriculumInput');
+
+  const genderSelect = document.getElementById('newTrackGenderSelect');
+
+  const periodInput = document.getElementById('newTrackPeriodInput');
+
+  const notesInput = document.getElementById('newTrackNotesInput');
+
+  if (newTrackSheikhSelect) newTrackSheikhSelect.value = sheikhSelect.value;
+
+  if (mode === 'edit') {
+
+    const targetId = trackId || scheduleState.currentTrackId;
+
+    const track = (scheduleState.sheikhTracks || []).find(t => t.id === targetId) || (window.allSheikhTracks || []).find(t => t.id === targetId);
+
+    if (!track) {
+
+      if (typeof showToast === 'function') showToast('تعذر العثور على بيانات الحلقة المراد تعديلها', 'error');
+
+      return;
+
+    }
+
+    if (editingIdInput) editingIdInput.value = track.id;
+
+    if (modalTitle) modalTitle.textContent = `تعديل بيانات الحلقة: ${track.track_name}`;
+
+    if (modalIcon) modalIcon.textContent = '✏️';
+
+    if (submitBtn) submitBtn.innerHTML = '💾 حفظ التعديلات';
+
+    if (newTrackSheikhSelect && track.sheikh_id) newTrackSheikhSelect.value = track.sheikh_id;
+
+    if (nameInput) nameInput.value = track.track_name || '';
+
+    if (catSelect) catSelect.value = track.track_category || 'adults';
+
+    if (circleTypeSelect) circleTypeSelect.value = track.circle_type || 'memorization';
+
+    if (curriculumInput) curriculumInput.value = track.lesson_curriculum || '';
+
+    if (genderSelect) genderSelect.value = track.target_gender || 'all';
+
+    if (periodInput) periodInput.value = track.target_period || '';
+
+    if (notesInput) notesInput.value = track.notes || '';
+
+  } else {
+
+    // Mode create
+
+    if (editingIdInput) editingIdInput.value = '';
+
+    if (modalTitle) modalTitle.textContent = 'إضافة حلقة جديدة';
+
+    if (modalIcon) modalIcon.textContent = '✨';
+
+    if (submitBtn) submitBtn.innerHTML = '💾 حفظ وإنشاء الحلقة';
+
+    if (nameInput) nameInput.value = '';
+
+    if (catSelect) catSelect.value = 'adults';
+
+    if (circleTypeSelect) circleTypeSelect.value = 'memorization';
+
+    if (curriculumInput) curriculumInput.value = '';
+
+    if (genderSelect) genderSelect.value = 'all';
+
+    if (periodInput) periodInput.value = '';
+
+    if (notesInput) notesInput.value = '';
+
+  }
+
+  if (modal) modal.style.display = 'flex';
+
+  if (nameInput) nameInput.focus();
+
+}
+
+function closeNewTrackDialog() {
+
+  const modal = document.getElementById('newSheikhTrackModal');
+
+  if (modal) modal.style.display = 'none';
+
+}
+
+function setQuickTrackName(name, category, period) {
+
+  const nameInput = document.getElementById('newTrackNameInput');
+
+  const catSelect = document.getElementById('newTrackCategorySelect');
+
+  const periodInput = document.getElementById('newTrackPeriodInput');
+
+  if (nameInput) nameInput.value = name;
+
+  if (catSelect) catSelect.value = category;
+
+  if (periodInput) periodInput.value = period;
+
+}
+
+async function submitCreateSheikhTrack() {
+
+  const editingIdInput = document.getElementById('editingTrackId');
+
+  const isEdit = editingIdInput && editingIdInput.value && editingIdInput.value !== '';
+
+  const trackId = isEdit ? parseInt(editingIdInput.value) : null;
+
+  const sheikhSelect = document.getElementById('newTrackSheikhSelect') || document.getElementById('scheduleSheikhSelect');
+
+  const nameInput = document.getElementById('newTrackNameInput');
+
+  const catSelect = document.getElementById('newTrackCategorySelect');
+
+  const circleTypeSelect = document.getElementById('newTrackCircleTypeSelect');
+
+  const curriculumInput = document.getElementById('newTrackCurriculumInput');
+
+  const genderSelect = document.getElementById('newTrackGenderSelect');
+
+  const periodInput = document.getElementById('newTrackPeriodInput');
+
+  const notesInput = document.getElementById('newTrackNotesInput');
+
+  if (!nameInput || !nameInput.value.trim()) {
+
+    if (typeof showToast === 'function') showToast('يرجى كتابة اسم الحلقة أو الجلسة', 'warning');
+
+    if (nameInput) nameInput.focus();
+
+    return;
+
+  }
+
+  const sheikhId = parseInt(sheikhSelect?.value || document.getElementById('scheduleSheikhSelect')?.value || 3);
+
+  const trackName = nameInput.value.trim();
+
+  const category = catSelect ? catSelect.value : 'adults';
+
+  const circleType = circleTypeSelect ? circleTypeSelect.value : 'memorization';
+
+  const curriculum = curriculumInput ? curriculumInput.value.trim() : '';
+
+  const targetGender = genderSelect ? genderSelect.value : 'all';
+
+  const period = periodInput ? periodInput.value.trim() : '';
+
+  const notes = notesInput ? notesInput.value.trim() : '';
+
+  try {
+
+    if (isEdit) {
+
+      // PUT update
+
+      const payload = {
+
+        track_name: trackName,
+
+        track_category: category,
+
+        circle_type: circleType,
+
+        lesson_curriculum: curriculum,
+
+        target_gender: targetGender,
+
+        target_period: period,
+
+        notes: notes
+
+      };
+
+      const res = await fetch(`/api/sheikh-tracks/${trackId}`, {
+
+        method: 'PUT',
+
+        headers: { 'Content-Type': 'application/json' },
+
+        body: JSON.stringify(payload)
+
+      });
+
+      const data = await res.json();
+
+      if (!res.ok || !data.success) throw new Error(data.detail || data.message || 'فشل تحديث بيانات الحلقة');
+
+      if (typeof showToast === 'function') showToast(`تم تعديل بيانات حلقة (${trackName}) بنجاح ✅`, 'success');
+
+      closeNewTrackDialog();
+
+      // Update draft if present
+
+      if (scheduleState.tracksDraft && scheduleState.tracksDraft[trackId]) {
+
+        scheduleState.tracksDraft[trackId].track_name = trackName;
+
+        scheduleState.tracksDraft[trackId].track_category = category;
+
+        scheduleState.tracksDraft[trackId].circle_type = circleType;
+
+        scheduleState.tracksDraft[trackId].lesson_curriculum = curriculum;
+
+        scheduleState.tracksDraft[trackId].target_gender = targetGender;
+
+        scheduleState.tracksDraft[trackId].target_period = period;
+
+        scheduleState.tracksDraft[trackId].notes = notes;
+
+      }
+
+      await loadAllSheikhTracks();
+
+      if (typeof loadScheduleConfigs === 'function') await loadScheduleConfigs();
+
+      selectSheikhTrack(trackId);
+
+      if (typeof renderStudentsTable === 'function') renderStudentsTable();
+
+      if (typeof populateSessionCirclesBar === 'function') populateSessionCirclesBar();
+
+    } else {
+
+      // POST create
+
+      let defaultWorkDays = [0, 2, 4];
+
+      let defaultOffDays = [1, 3, 5, 6];
+
+      if (category === 'kids') {
+
+        defaultWorkDays = [0, 2, 4];
+
+        defaultOffDays = [1, 3, 5, 6];
+
+      } else if (category === 'women') {
+
+        defaultWorkDays = [1, 3];
+
+        defaultOffDays = [0, 2, 4, 5, 6];
+
+      } else if (category === 'matn') {
+
+        defaultWorkDays = [4];
+
+        defaultOffDays = [0, 1, 2, 3, 5, 6];
+
+      }
+
+      const payload = {
+
+        sheikh_id: sheikhId,
+
+        track_name: trackName,
+
+        track_category: category,
+
+        circle_type: circleType,
+
+        lesson_curriculum: curriculum,
+
+        target_gender: targetGender,
+
+        display_order: 0,
+
+        work_days: defaultWorkDays,
+
+        off_days: defaultOffDays,
+
+        require_weekly_activity: 1,
+
+        target_period: period,
+
+        notes: notes
+
+      };
+
+      const res = await fetch('/api/sheikh-tracks', {
+
+        method: 'POST',
+
+        headers: { 'Content-Type': 'application/json' },
+
+        body: JSON.stringify(payload)
+
+      });
+
+      const data = await res.json();
+
+      if (!data.success) throw new Error(data.message || 'فشل إنشاء الحلقة');
+
+      if (typeof showToast === 'function') showToast(`تم إنشاء حلقة (${trackName}) بنجاح 🎉`, 'success');
+
+      closeNewTrackDialog();
+
+      
+
+      // Reload tracks
+
+      await loadAllSheikhTracks();
+
+      if (window.scheduleState) {
+
+        window.scheduleState.currentTrackId = data.track_id;
+
+        if (typeof loadScheduleConfigs === 'function') await loadScheduleConfigs();
+
+      }
+
+      
+
+      // Select this circle in session context bar
+
+      if (typeof selectSessionActiveCircle === 'function') selectSessionActiveCircle(data.track_id);
+
+    }
+
+  } catch (err) {
+
+    console.error('Error saving sheikh track:', err);
+
+    if (typeof showToast === 'function') showToast('تعذر حفظ الحلقة: ' + err.message, 'error');
+
+  }
+
+}
+
+// ----------------------------------------------------
+
+// منظومة حذف الحلقة ونقل الطلاب بأمان
+
+// ----------------------------------------------------
+
+function promptDeleteSheikhTrack(trackId = null) {
+
+  const targetId = trackId || scheduleState.currentTrackId;
+
+  if (!targetId) {
+
+    if (typeof showToast === 'function') showToast('يرجى اختيار الحلقة المراد حذفها أولاً', 'warning');
+
+    return;
+
+  }
+
+  const sheikhTracks = scheduleState.sheikhTracks || [];
+
+  if (sheikhTracks.length <= 1) {
+
+    if (typeof showToast === 'function') showToast('⚠️ لا يمكن حذف هذه الحلقة لأنها الحلقة الوحيدة المتبقية لفضيلة الشيخ.', 'warning');
+
+    return;
+
+  }
+
+  const track = sheikhTracks.find(t => t.id === targetId) || (window.allSheikhTracks || []).find(t => t.id === targetId);
+
+  if (!track) {
+
+    if (typeof showToast === 'function') showToast('تعذر العثور على بيانات الحلقة', 'error');
+
+    return;
+
+  }
+
+  const modal = document.getElementById('deleteSheikhTrackModal');
+
+  const deletingIdInput = document.getElementById('deletingTrackId');
+
+  const nameLabel = document.getElementById('deleteTrackNameLabel');
+
+  const warningBox = document.getElementById('deleteTrackWarningBox');
+
+  const emptyBox = document.getElementById('deleteTrackEmptyBox');
+
+  const studentCountSpan = document.getElementById('deleteTrackStudentCount');
+
+  const transferSelect = document.getElementById('deleteTrackTransferSelect');
+
+  if (deletingIdInput) deletingIdInput.value = track.id;
+
+  if (nameLabel) nameLabel.textContent = track.track_name;
+
+  const count = track.student_count || 0;
+
+  if (studentCountSpan) studentCountSpan.textContent = count;
+
+  if (count > 0) {
+
+    if (warningBox) warningBox.style.display = 'block';
+
+    if (emptyBox) emptyBox.style.display = 'none';
+
+    // Populate other tracks of this sheikh
+
+    if (transferSelect) {
+
+      const otherTracks = sheikhTracks.filter(t => t.id !== targetId);
+
+      transferSelect.innerHTML = otherTracks.map(t => `<option value="${t.id}">${t.track_name} (${t.student_count || 0} طالب)</option>`).join('');
+
+    }
+
+  } else {
+
+    if (warningBox) warningBox.style.display = 'none';
+
+    if (emptyBox) emptyBox.style.display = 'block';
+
+  }
+
+  if (modal) modal.style.display = 'flex';
+
+}
+
+function closeDeleteTrackDialog() {
+
+  const modal = document.getElementById('deleteSheikhTrackModal');
+
+  if (modal) modal.style.display = 'none';
+
+}
+
+function onDeleteTrackActionChange() {
+
+  const actionRadio = document.querySelector('input[name="deleteTrackStudentAction"]:checked');
+
+  const transferGroup = document.getElementById('deleteTrackTransferGroup');
+
+  if (!transferGroup) return;
+
+  if (actionRadio && actionRadio.value === 'transfer') {
+
+    transferGroup.style.opacity = '1';
+
+    transferGroup.style.pointerEvents = 'auto';
+
+  } else {
+
+    transferGroup.style.opacity = '0.4';
+
+    transferGroup.style.pointerEvents = 'none';
+
+  }
+
+}
+
+async function executeDeleteSheikhTrack() {
+
+  const deletingIdInput = document.getElementById('deletingTrackId');
+
+  const trackId = deletingIdInput ? parseInt(deletingIdInput.value) : null;
+
+  if (!trackId) return;
+
+  const actionRadio = document.querySelector('input[name="deleteTrackStudentAction"]:checked');
+
+  const transferSelect = document.getElementById('deleteTrackTransferSelect');
+
+  const warningBox = document.getElementById('deleteTrackWarningBox');
+
+  const hasStudents = warningBox && warningBox.style.display !== 'none';
+
+  let transferTo = null;
+
+  if (hasStudents && actionRadio && actionRadio.value === 'transfer' && transferSelect) {
+
+    transferTo = transferSelect.value ? parseInt(transferSelect.value) : null;
+
+  }
+
+  const btnConfirm = document.getElementById('btnConfirmDeleteTrack');
+
+  if (btnConfirm) {
+
+    btnConfirm.disabled = true;
+
+    btnConfirm.innerHTML = 'جاري الحذف...';
+
+  }
+
+  try {
+
+    let url = `/api/sheikh-tracks/${trackId}`;
+
+    if (transferTo) url += `?transfer_to=${transferTo}`;
+
+    const res = await fetch(url, { method: 'DELETE' });
+
+    const data = await res.json();
+
+    if (!res.ok || !data.success) {
+
+      throw new Error(data.detail || data.message || 'فشل حذف الحلقة');
+
+    }
+
+    if (typeof showToast === 'function') {
+
+      showToast(data.message || 'تم حذف الحلقة بنجاح ✅', 'success');
+
+    }
+
+    // Clean up draft
+
+    if (scheduleState.tracksDraft && scheduleState.tracksDraft[trackId]) {
+
+      delete scheduleState.tracksDraft[trackId];
+
+    }
+
+    closeDeleteTrackDialog();
+
+    // Reload tracks
+
+    await loadAllSheikhTracks();
+
+    // Pick first remaining track for this sheikh
+
+    const remaining = (window.allSheikhTracks || []).filter(t => t.sheikh_id === scheduleState.currentSheikhId);
+
+    if (remaining.length > 0) {
+
+      scheduleState.currentTrackId = remaining[0].id;
+
+    } else {
+
+      scheduleState.currentTrackId = null;
+
+    }
+
+    if (typeof loadScheduleConfigs === 'function') await loadScheduleConfigs();
+
+    if (typeof renderStudentsTable === 'function') renderStudentsTable();
+
+    if (typeof populateSessionCirclesBar === 'function') populateSessionCirclesBar();
+
+  } catch (err) {
+
+    console.error('Error deleting sheikh track:', err);
+
+    if (typeof showToast === 'function') showToast(err.message, 'error');
+
+  } finally {
+
+    if (btnConfirm) {
+
+      btnConfirm.disabled = false;
+
+      btnConfirm.innerHTML = '<span>🗑️</span> تأكيد حذف الحلقة';
+
+    }
+
+  }
+
+}
+
+// Student Modal Track Population
+
+async function populateModalStudentTracks(sheikhId, selectedTrackId = null) {
+
+  const trackSelect = document.getElementById('modalStudentTrackId');
+
+  if (!trackSelect) return;
+
+  if (!sheikhId) {
+
+    trackSelect.innerHTML = '<option value="">-- تتبع الجدول العام للمقرأة --</option>';
+
+    return;
+
+  }
+
+  try {
+
+    const res = await fetch(`/api/sheikh-tracks?sheikh_id=${sheikhId}`);
+
+    const tracks = await res.json();
+
+    if (!Array.isArray(tracks) || tracks.length === 0) {
+
+      trackSelect.innerHTML = '<option value="">-- تتبع الجدول العام للشيخ --</option>';
+
+      return;
+
+    }
+
+    let html = '<option value="">-- تتبع الجدول العام للشيخ --</option>';
+
+    tracks.forEach(t => {
+
+      const icon = TRACK_CATEGORY_ICONS[t.track_category] || '📖';
+
+      html += `<option value="${t.id}">${icon} ${t.track_name} (${t.track_category_name})</option>`;
+
+    });
+
+    trackSelect.innerHTML = html;
+
+    if (selectedTrackId) {
+
+      trackSelect.value = String(selectedTrackId);
+
+    }
+
+  } catch (err) {
+
+    console.error('Error populating student tracks:', err);
+
+  }
+
+}
+
+function onModalStudentSheikhChanged() {
+
+  const sheikhSelect = document.getElementById('modalStudentSheikhId');
+
+  const shId = sheikhSelect ? sheikhSelect.value : null;
+
+  populateModalStudentTracks(shId, null);
+
+}
+
+function setHolidayReason(reason) {
+
+  const titleInput = document.getElementById('holidayGrantTitle');
+
+  if (titleInput) {
+
+    titleInput.value = reason;
+
+    updateHolidayPreview();
+
+  }
+
+}
+
+async function updateHolidayPreview(showToastNotice = false) {
+
+  const dateInput = document.getElementById('holidayGrantDate');
+
+  const scopeSelect = document.getElementById('holidayGrantSheikhSelect');
+
+  const activeOnlyCheckbox = document.getElementById('holidayApplyActiveOnly');
+
+  const previewBox = document.getElementById('holidayPreviewBox');
+
+  if (!dateInput || !dateInput.value || !previewBox) return;
+
+  try {
+
+    let sheikhId = null;
+
+    let trackId = null;
+
+    if (scopeSelect && scopeSelect.value) {
+
+      const parts = scopeSelect.value.split(':');
+
+      if (parts[0] === 'sheikh') {
+
+        sheikhId = parseInt(parts[1]);
+
+      } else if (parts[0] === 'track') {
+
+        trackId = parseInt(parts[1]);
+
+      }
+
+    }
+
+    const payload = {
+
+      holiday_date: dateInput.value,
+
+      sheikh_id: sheikhId,
+
+      track_id: trackId,
+
+      apply_to_active_only: activeOnlyCheckbox && activeOnlyCheckbox.checked ? 1 : 0
+
+    };
+
+    const res = await fetch('/api/schedule/preview-holiday', {
+
+      method: 'POST',
+
+      headers: { 'Content-Type': 'application/json' },
+
+      body: JSON.stringify(payload)
+
+    });
+
+    const data = await res.json();
+
+    previewBox.style.display = 'block';
+
+    let html = `
+
+      <div class="holiday-stat-chips">
+
+        <div class="holiday-stat-chip chip-excuse">
+
+          <span>🤝 المستحقون للعذر:</span>
+
+          <strong>${data.to_excuse_count} طالب</strong>
+
+        </div>
+
+        <div class="holiday-stat-chip chip-protected">
+
+          <span>🛡️ المحميّون بالتلاوة اليوم:</span>
+
+          <strong>${data.protected_present_count} طالب</strong>
+
+        </div>
+
+        <div class="holiday-stat-chip chip-ineligible">
+
+          <span>⚠️ مستبعدون لعدم النشاط الأسبوعي:</span>
+
+          <strong>${data.ineligible_inactive_count} طالب</strong>
+
+        </div>
+
+      </div>
+
+    `;
+
+    if (data.to_excuse_students && data.to_excuse_students.length > 0) {
+
+      const studentPills = data.to_excuse_students.map(s => {
+
+        const actionLabel = s.action === 'update' ? '(تحديث عذر)' : '(جلسة عذر)';
+
+        const trackTag = s.track_name ? ` [${s.track_name}]` : '';
+
+        return `<span style="background: #f1f5f9; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.8rem; color: #1e293b; border: 1px solid #cbd5e1;">${s.name}${trackTag} <small style="color: #64748b;">${actionLabel}</small></span>`;
+
+      }).join(' ');
+
+      html += `
+
+        <div style="font-size: 0.82rem; color: #475569; margin-top: 0.5rem;">
+
+          <strong>قائمة الطلاب المشمولين بالعذر:</strong>
+
+          <div style="display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.4rem; max-height: 120px; overflow-y: auto; padding: 0.3rem; background: #fafafa; border-radius: 6px;">
+
+            ${studentPills}
+
+          </div>
+
+        </div>
+
+      `;
+
+    } else {
+
+      html += '<p style="margin: 0.4rem 0 0 0; font-size: 0.83rem; color: #64748b;">لا يوجد طلاب مؤهلون للعذر وفق الشروط المحددة.</p>';
+
+    }
+
+    previewBox.innerHTML = html;
+
+    if (showToastNotice && typeof showToast === 'function') {
+
+      showToast(`تم فحص المعاينة: ${data.to_excuse_count} مستحق للعذر، و${data.protected_present_count} محمي بالتلاوة.`, 'info');
+
+    }
+
+  } catch (err) {
+
+    console.error('Error fetching holiday preview:', err);
+
+  }
+
+}
+
+async function executeGrantHoliday() {
+
+  const dateInput = document.getElementById('holidayGrantDate');
+
+  const scopeSelect = document.getElementById('holidayGrantSheikhSelect');
+
+  const titleInput = document.getElementById('holidayGrantTitle');
+
+  const activeOnlyCheckbox = document.getElementById('holidayApplyActiveOnly');
+
+  const btn = document.getElementById('btnExecuteHolidayGrant');
+
+  if (!dateInput || !dateInput.value) {
+
+    if (typeof showToast === 'function') showToast('يرجى تحديد تاريخ الإجازة', 'warning');
+
+    return;
+
+  }
+
+  const title = titleInput ? titleInput.value.trim() : '';
+
+  if (!title) {
+
+    if (typeof showToast === 'function') showToast('يرجى إدخال عنوان أو سبب الإجازة', 'warning');
+
+    if (titleInput) titleInput.focus();
+
+    return;
+
+  }
+
+  let sheikhId = null;
+
+  let trackId = null;
+
+  if (scopeSelect && scopeSelect.value) {
+
+    const parts = scopeSelect.value.split(':');
+
+    if (parts[0] === 'sheikh') {
+
+      sheikhId = parseInt(parts[1]);
+
+    } else if (parts[0] === 'track') {
+
+      trackId = parseInt(parts[1]);
+
+    }
+
+  }
+
+  const scopeText = scopeSelect ? scopeSelect.options[scopeSelect.selectedIndex].text : 'كافة حلقات المقرأة';
+
+  if (!confirm(`هل أنت متأكد من اعتماد إجازة: "${title}" بتاريخ ${dateInput.value} لـ (${scopeText})؟\nسيتم رصد العذر الرسمي تلقائياً لجميع الطلاب المستحقين.`)) {
+
+    return;
+
+  }
+
+  try {
+
+    if (btn) btn.disabled = true;
+
+    const payload = {
+
+      holiday_date: dateInput.value,
+
+      sheikh_id: sheikhId,
+
+      track_id: trackId,
+
+      title: title,
+
+      apply_to_active_only: activeOnlyCheckbox && activeOnlyCheckbox.checked ? 1 : 0
+
+    };
+
+    const res = await fetch('/api/schedule/holidays', {
+
+      method: 'POST',
+
+      headers: { 'Content-Type': 'application/json' },
+
+      body: JSON.stringify(payload)
+
+    });
+
+    const data = await res.json();
+
+    if (!data.success) throw new Error(data.message || 'فشل اعتماد الإجازة');
+
+    if (typeof showToast === 'function') showToast(`تم اعتماد الإجازة ورصد عذر رسمي لـ ${data.to_excuse_count} من الطلاب بنجاح 🎉`, 'success');
+
+    
+
+    if (typeof loadSessions === 'function') loadSessions();
+
+    if (typeof loadDashboardStats === 'function') loadDashboardStats();
+
+    if (typeof loadAttendanceReport === 'function') loadAttendanceReport();
+
+    switchScheduleTab('log');
+
+  } catch (err) {
+
+    console.error('Error granting holiday:', err);
+
+    if (typeof showToast === 'function') showToast('تعذر اعتماد الإجازة: ' + err.message, 'error');
+
+  } finally {
+
+    if (btn) btn.disabled = false;
+
+  }
+
+}
+
+async function loadScheduleHolidaysLog() {
+
+  const tbody = document.getElementById('scheduleHolidaysTableBody');
+
+  if (!tbody) return;
+
+  tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 1.5rem; color: #64748b;">جاري تحميل سجل الإجازات...</td></tr>';
+
+  try {
+
+    const res = await fetch('/api/schedule/holidays');
+
+    const holidays = await res.json();
+
+    if (!Array.isArray(holidays) || holidays.length === 0) {
+
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 1.5rem; color: #94a3b8;">لا توجد إجازات استثنائية مسجلة حتى الآن.</td></tr>';
+
+      return;
+
+    }
+
+    let html = '';
+
+    holidays.forEach(h => {
+
+      const activeOnlyBadge = h.apply_to_active_only ? '<span style="background: #fef3c7; color: #92400e; padding: 0.15rem 0.4rem; border-radius: 4px; font-size: 0.72rem; margin-right: 0.4rem;">نشطون فقط</span>' : '';
+
+      const safeTitle = (h.title || '').replace(/'/g, "\\'");
+
+      html += `
+
+        <tr style="border-bottom: 1px solid #f1f5f9;">
+
+          <td style="padding: 0.65rem 0.8rem; font-weight: 700; color: #0f172a;">${h.holiday_date}</td>
+
+          <td style="padding: 0.65rem 0.8rem; color: #475569;">${h.day_name}</td>
+
+          <td style="padding: 0.65rem 0.8rem; color: #0f766e; font-weight: 600;">${h.sheikh_name}</td>
+
+          <td style="padding: 0.65rem 0.8rem;">
+
+            <strong>${h.title}</strong>
+
+            ${activeOnlyBadge}
+
+            ${h.notes ? `<br><small style="color: #64748b;">${h.notes}</small>` : ''}
+
+          </td>
+
+          <td style="padding: 0.65rem 0.8rem; text-align: center;">
+
+            <button type="button" class="btn btn-outline btn-sm" onclick="deleteHolidayRecord(${h.id}, '${safeTitle}')" style="color: #be123c; border-color: #fecdd3; padding: 0.25rem 0.5rem; font-size: 0.78rem;" title="إلغاء وحذف هذه الإجازة">
+
+              🗑️ إلغاء
+
+            </button>
+
+          </td>
+
+        </tr>
+
+      `;
+
+    });
+
+    tbody.innerHTML = html;
+
+  } catch (err) {
+
+    console.error('Error loading holidays log:', err);
+
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 1.5rem; color: #e11d48;">تعذر تحميل سجل الإجازات.</td></tr>';
+
+  }
+
+}
+
+async function deleteHolidayRecord(holidayId, title) {
+
+  if (!confirm(`هل أنت متأكد من رغبتك في إلغاء وحذف إجازة: "${title}"؟`)) {
+
+    return;
+
+  }
+
+  try {
+
+    const res = await fetch(`/api/schedule/holidays/${holidayId}`, {
+
+      method: 'DELETE'
+
+    });
+
+    const data = await res.json();
+
+    if (!data.success) throw new Error(data.message || 'فشل حذف الإجازة');
+
+    if (typeof showToast === 'function') showToast(data.message || 'تم حذف الإجازة بنجاح', 'success');
+
+    loadScheduleHolidaysLog();
+
+  } catch (err) {
+
+    console.error('Error deleting holiday:', err);
+
+    if (typeof showToast === 'function') showToast('تعذر حذف الإجازة: ' + err.message, 'error');
+
+  }
+
+}
+
+// تصدير الدوال للنافذة
+
+window.openScheduleHolidaysModal = openScheduleHolidaysModal;
+
+window.closeScheduleHolidaysModal = closeScheduleHolidaysModal;
+
+window.switchScheduleTab = switchScheduleTab;
+
+window.onScheduleSheikhChange = onScheduleSheikhChange;
+
+window.selectSheikhTrack = selectSheikhTrack;
+
+window.openNewTrackDialog = openNewTrackDialog;
+
+window.closeNewTrackDialog = closeNewTrackDialog;
+
+window.setQuickTrackName = setQuickTrackName;
+
+window.submitCreateSheikhTrack = submitCreateSheikhTrack;
+
+window.submitCreateOrUpdateSheikhTrack = submitCreateSheikhTrack;
+
+window.promptDeleteSheikhTrack = promptDeleteSheikhTrack;
+
+window.closeDeleteTrackDialog = closeDeleteTrackDialog;
+
+window.onDeleteTrackActionChange = onDeleteTrackActionChange;
+
+window.executeDeleteSheikhTrack = executeDeleteSheikhTrack;
+
+window.populateModalStudentTracks = populateModalStudentTracks;
+
+window.onModalStudentSheikhChanged = onModalStudentSheikhChanged;
+
+window.toggleWeekday = toggleWeekday;
+
+window.saveCurrentScheduleConfig = saveCurrentScheduleConfig;
+
+window.setHolidayReason = setHolidayReason;
+
+window.updateHolidayPreview = updateHolidayPreview;
+
+window.executeGrantHoliday = executeGrantHoliday;
+
+window.loadScheduleHolidaysLog = loadScheduleHolidaysLog;
+
+window.deleteHolidayRecord = deleteHolidayRecord;
+
+// =========================================================================
+
+// Universal Sheikh Multi-Circle & Lesson Management System (شريط الحلقات والدروس)
+
+// =========================================================================
+
+window.currentSessionCircleId = null;
+
+window.allSheikhTracks = [];
+
+async function loadAllSheikhTracks() {
+
+  try {
+
+    const res = await fetch('/api/sheikh-tracks');
+
+    if (!res.ok) return;
+
+    const data = await res.json();
+
+    window.allSheikhTracks = Array.isArray(data) ? data : (data.value || []);
+
+    
+
+    // Update circle filter dropdown in students screen
+
+    populateFilterCircleSelect();
+
+    // Update new track sheikh selector
+
+    populateNewTrackSheikhSelect();
+
+    // Render circle context bar for active sheikh in recitation screen
+
+    const activeShId = document.getElementById('sessSheikhSelect')?.value || document.getElementById('headerSheikhSelect')?.value;
+
+    renderSessionCircleContextBar(activeShId);
+
+  } catch (err) {
+
+    console.error('Error loading sheikh tracks:', err);
+
+  }
+
+}
+
+function populateFilterCircleSelect() {
+
+  const sel = document.getElementById('filterStudentCircleSelect');
+
+  if (!sel) return;
+
+  const currentVal = sel.value;
+
+  let html = '<option value="">جميع الحلقات والدروس</option>';
+
+  
+
+  const sheikhGroups = {};
+
+  window.allSheikhTracks.forEach(t => {
+
+    if (!sheikhGroups[t.sheikh_name]) sheikhGroups[t.sheikh_name] = [];
+
+    sheikhGroups[t.sheikh_name].push(t);
+
+  });
+
+  
+
+  for (const [shName, tracks] of Object.entries(sheikhGroups)) {
+
+    html += `<optgroup label="حلقات ${shName}">`;
+
+    tracks.forEach(t => {
+
+      html += `<option value="${t.id}">${t.track_name} (${t.student_count || 0})</option>`;
+
+    });
+
+    html += `</optgroup>`;
+
+  }
+
+  sel.innerHTML = html;
+
+  if (currentVal) sel.value = currentVal;
+
+}
+
+function populateNewTrackSheikhSelect() {
+
+  const sel = document.getElementById('newTrackSheikhSelect');
+
+  if (!sel || !appState || !appState.sheikhs) return;
+
+  const currentVal = sel.value;
+
+  sel.innerHTML = appState.sheikhs.map(sh => {
+
+    const prefix = sh.title_kunya ? (sh.title_kunya + ' ') : '';
+
+    return `<option value="${sh.id}">${prefix}${sh.name}</option>`;
+
+  }).join('');
+
+  if (currentVal) sel.value = currentVal;
+
+}
+
+function onFilterStudentSheikhChanged() {
+
+  const shId = document.getElementById('filterStudentSheikhSelect')?.value;
+
+  const circleSel = document.getElementById('filterStudentCircleSelect');
+
+  if (circleSel) {
+
+    if (!shId) {
+
+      populateFilterCircleSelect();
+
+    } else {
+
+      let html = '<option value="">جميع حلقات الشيخ</option>';
+
+      const filteredTracks = window.allSheikhTracks.filter(t => t.sheikh_id == shId);
+
+      filteredTracks.forEach(t => {
+
+        html += `<option value="${t.id}">${t.track_name} (${t.student_count || 0})</option>`;
+
+      });
+
+      circleSel.innerHTML = html;
+
+    }
+
+  }
+
+  filterStudents();
+
+}
+
+function renderSessionCircleContextBar(sheikhId = null) {
+
+  const container = document.getElementById('sessionCirclePillsList');
+
+  const sheikhNameEl = document.getElementById('circleActiveSheikhName');
+
+  if (!container) return;
+
+  const activeShId = sheikhId ? parseInt(sheikhId) : (parseInt(document.getElementById('sessSheikhSelect')?.value) || null);
+
+  
+
+  // Find sheikh name
+
+  let shObj = null;
+
+  if (activeShId && appState && appState.sheikhs) {
+
+    shObj = appState.sheikhs.find(s => s.id === activeShId);
+
+  }
+
+  if (sheikhNameEl) {
+
+    sheikhNameEl.textContent = shObj ? (shObj.title_kunya ? `${shObj.title_kunya} ${shObj.name}` : shObj.name) : 'جميع المشايخ';
+
+  }
+
+  // Filter tracks
+
+  let tracks = window.allSheikhTracks;
+
+  if (activeShId) {
+
+    tracks = window.allSheikhTracks.filter(t => t.sheikh_id === activeShId);
+
+  }
+
+  // Calculate total students count
+
+  let totalInSheikh = 0;
+
+  if (appState && appState.students) {
+
+    totalInSheikh = activeShId ? appState.students.filter(s => s.assigned_sheikh_id === activeShId).length : appState.students.length;
+
+  }
+
+  let html = `
+
+    <button type="button" class="circle-switcher-pill ${!window.currentSessionCircleId ? 'active' : ''}" data-track-id="" onclick="selectSessionActiveCircle(null)">
+
+      <span class="pill-dot dot-all"></span>
+
+      <span class="pill-title">جميع الحلقات</span>
+
+      <span class="pill-badge">${totalInSheikh}</span>
+
+    </button>
+
+  `;
+
+  tracks.forEach(t => {
+
+    const isAct = window.currentSessionCircleId === t.id;
+
+    const catClass = t.track_category || 'general';
+
+    html += `
+
+      <button type="button" class="circle-switcher-pill ${isAct ? 'active' : ''}" data-track-id="${t.id}" onclick="selectSessionActiveCircle(${t.id})" title="${t.notes || t.track_name}">
+
+        <span class="pill-dot dot-${catClass}"></span>
+
+        <span class="pill-title">${t.track_name}</span>
+
+        <span class="pill-badge">${t.student_count || 0}</span>
+
+      </button>
+
+    `;
+
+  });
+
+  container.innerHTML = html;
+
+  updateCircleActiveMetaStrip(window.currentSessionCircleId);
+
+}
+
+function updateCircleActiveMetaStrip(trackId) {
+
+  const strip = document.getElementById('circleActiveMetaStrip');
+
+  if (!strip) return;
+
+  if (!trackId) {
+
+    strip.style.display = 'none';
+
+    return;
+
+  }
+
+  const track = window.allSheikhTracks.find(t => t.id === trackId);
+
+  if (!track) {
+
+    strip.style.display = 'none';
+
+    return;
+
+  }
+
+  strip.style.display = 'flex';
+
+  const nameEl = document.getElementById('activeCircleNameDisplay');
+
+  const catEl = document.getElementById('activeCircleCategoryDisplay');
+
+  const periodEl = document.getElementById('activeCirclePeriodDisplay');
+
+  const currEl = document.getElementById('activeCircleCurriculumDisplay');
+
+  if (nameEl) nameEl.textContent = track.track_name;
+
+  if (catEl) {
+
+    catEl.textContent = track.track_category_name || track.track_category;
+
+    catEl.className = `badge-circle-cat badge-cat-${track.track_category || 'general'}`;
+
+  }
+
+  if (periodEl) periodEl.textContent = track.target_period ? `⏰ ${track.target_period}` : (track.work_day_names ? `📅 ${track.work_day_names.join('، ')}` : '');
+
+  if (currEl) currEl.textContent = track.lesson_curriculum ? `📖 المنهج: ${track.lesson_curriculum}` : (track.notes || '');
+
+}
+
+async function selectSessionActiveCircle(trackId) {
+
+  window.currentSessionCircleId = trackId ? parseInt(trackId) : null;
+
+  
+
+  // Re-render pills state
+
+  const pills = document.querySelectorAll('.circle-switcher-pill');
+
+  pills.forEach(p => {
+
+    const pId = p.getAttribute('data-track-id');
+
+    if ((!trackId && !pId) || (trackId && parseInt(pId) === parseInt(trackId))) {
+
+      p.classList.add('active');
+
+    } else {
+
+      p.classList.remove('active');
+
+    }
+
+  });
+
+  updateCircleActiveMetaStrip(window.currentSessionCircleId);
+
+  // Filter student select in recitation form
+
+  const sessSelect = document.getElementById('sessStudentSelect');
+
+  if (!sessSelect) return;
+
+  const activeShId = parseInt(document.getElementById('sessSheikhSelect')?.value) || null;
+
+  if (!trackId) {
+
+    // Show all students for this sheikh or all
+
+    let candidates = appState.students || [];
+
+    if (!activeShId) {
+      sessSelect.innerHTML = '<option value="">-- يرجى اختيار المقرئ أولاً --</option>';
+      sessSelect.value = '';
+      sessSelect.disabled = true;
+      appState.activeSessionStudentId = null;
+    } else if (typeof syncSessionStudentsWithActiveSheikh === 'function') {
+      syncSessionStudentsWithActiveSheikh(activeShId);
+    } else {
+      let candidates = (appState.students || []).filter(s => parseInt(s.assigned_sheikh_id) === activeShId);
+      repopulateSessStudentSelectWithList(candidates, '-- اختر الطالب --');
+    }
+
+  } else {
+
+    // Fetch circle students from API or filter
+
+    try {
+
+      const res = await fetch(`/api/sheikh-tracks/${trackId}/students`);
+
+      if (res.ok) {
+
+        const circleStudents = await res.json();
+
+        repopulateSessStudentSelectWithList(circleStudents, `-- اختر طالباً من (${getTrackName(trackId)}) --`);
+
+      } else {
+
+        const filtered = (appState.students || []).filter(s => s.assigned_track_id === trackId);
+
+        repopulateSessStudentSelectWithList(filtered, `-- اختر طالباً من (${getTrackName(trackId)}) --`);
+
+      }
+
+    } catch (e) {
+
+      const filtered = (appState.students || []).filter(s => s.assigned_track_id === trackId);
+
+      repopulateSessStudentSelectWithList(filtered, `-- اختر طالباً من (${getTrackName(trackId)}) --`);
+
+    }
+
+    // Auto adapt sessLessonTypeSelect based on circle type
+
+    const track = window.allSheikhTracks.find(t => t.id === trackId);
+
+    const lessonTypeSelect = document.getElementById('sessLessonTypeSelect');
+
+    if (track && lessonTypeSelect) {
+
+      if (track.circle_type === 'tajweed_matn' || track.track_category === 'matn') {
+
+        lessonTypeSelect.value = 'تجويد نظري ومتون علمية';
+
+      } else if (track.circle_type === 'revision') {
+
+        lessonTypeSelect.value = 'مراجعة صغرى (الماضي القريب)';
+
+      } else if (track.circle_type === 'ijazah_sanad') {
+
+        lessonTypeSelect.value = 'إقراء بالسند وإجازة';
+
+      } else if (track.circle_type === 'recitation_correction') {
+
+        lessonTypeSelect.value = 'تصحيح تلاوة وتدبر';
+
+      } else {
+
+        lessonTypeSelect.value = 'تسميع حفظ جديد';
+
+      }
+
+    }
+
+  }
+
+}
+
+function repopulateSessStudentSelectWithList(studentList, emptyPlaceholder) {
+  const activeSheikhId = (document.getElementById('sessSheikhSelect') ? document.getElementById('sessSheikhSelect').value : null) || appState.activeSheikhId;
+  if (!activeSheikhId) {
+    const sessSelect = document.getElementById('sessStudentSelect');
+    if (sessSelect) {
+      sessSelect.innerHTML = '<option value="">-- يرجى اختيار المقرئ أولاً --</option>';
+      sessSelect.value = '';
+      sessSelect.disabled = true;
+    }
+    return;
+  }
+
+
+  const sessSelect = document.getElementById('sessStudentSelect');
+
+  if (!sessSelect) return;
+
+  const prevVal = sessSelect.value;
+
+  const males = studentList.filter(s => !GenderGrammar.isFemaleStudent(s));
+
+  const females = studentList.filter(s => GenderGrammar.isFemaleStudent(s));
+
+  const buildOpts = (list) => list.map(s => {
+
+    const attend = ` — [${s.present_count || 0} حضور / ${s.total_sessions || 0} جلسة]`;
+
+    return `<option value="${s.id}">${s.name}${attend}</option>`;
+
+  }).join('');
+
+  let html = `<option value="">${emptyPlaceholder}</option>`;
+
+  if (males.length > 0) {
+
+    html += `<optgroup label="👨 الطلاب (${males.length})">${buildOpts(males)}</optgroup>`;
+
+  }
+
+  if (females.length > 0) {
+
+    html += `<optgroup label="👩 الطالبات (${females.length})">${buildOpts(females)}</optgroup>`;
+
+  }
+
+  sessSelect.innerHTML = html;
+
+  if (prevVal && studentList.some(s => s.id == prevVal)) {
+
+    sessSelect.value = prevVal;
+
+  }
+
+  if (typeof onSessionStudentChanged === 'function') {
+
+    onSessionStudentChanged();
+
+  }
+
+}
+
+function getTrackName(trackId) {
+
+  const t = window.allSheikhTracks.find(tr => tr.id === trackId);
+
+  return t ? t.track_name : 'الحلقة';
+
+}
+
+function openNewTrackDialogFromSession() {
+
+  const sessSheikhSelect = document.getElementById('sessSheikhSelect');
+
+  const targetSheikhId = sessSheikhSelect?.value || (appState?.sheikhs?.[0]?.id || 3);
+
+  const newTrackSheikhSelect = document.getElementById('newTrackSheikhSelect');
+
+  if (newTrackSheikhSelect) newTrackSheikhSelect.value = targetSheikhId;
+
+  openNewTrackDialog();
+
+}
+
+function getStudentCircleTagHtml(student) {
+
+  if (!student.assigned_track_id) {
+
+    return `<span class="text-muted" style="font-size: 0.8rem; color: #94a3b8;">-</span>`;
+
+  }
+
+  const track = (Array.isArray(window.allSheikhTracks) ? window.allSheikhTracks : []).find(t => t.id === student.assigned_track_id);
+
+  if (!track) {
+
+    return `<span class="badge badge-neutral" style="font-size: 0.78rem;">حلقة #${student.assigned_track_id}</span>`;
+
+  }
+
+  const catClass = track.track_category || 'general';
+
+  return `<span class="badge-circle-cat badge-cat-${catClass}" title="${track.sheikh_name}: ${track.track_name}"><span class="pill-dot dot-${catClass}"></span> ${track.track_name}</span>`;
+
+}
+
+// Auto hook into initial load
+
+document.addEventListener('DOMContentLoaded', () => {
+
+  setTimeout(() => {
+
+    loadAllSheikhTracks();
+
+  }, 300);
+
+});
+
+// =====================================================================
+
+// منظومة تقارير نشاط الطالب الشامل وفترات الختمات (نظراً وغيباً)
+
+// =====================================================================
+
+async function openStudentActivityReport(studentId) {
+
+  if (!studentId) return;
+
+  const modal = document.getElementById('modalStudentActivityReport');
+
+  const body = document.getElementById('studentActivityReportBody');
+
+  if (!modal || !body) return;
+
+  window._currentActivityReportStudentId = studentId;
+
+  modal.style.display = 'flex';
+
+  modal.classList.add('active');
+
+  body.innerHTML = '<div class="text-center" style="padding: 2.5rem; color: #64748b; font-size: 0.95rem;">⏳ جارٍ استخراج وتجميع سجلات ونشاط الطالب القرآني الشامل...</div>';
+
+  try {
+
+    const res = await fetch(`/api/students/${studentId}/activity-report`);
+
+    if (!res.ok) throw new Error('فشل جلب تقرير نشاط الطالب');
+
+    const data = await res.json();
+
+    const stu = data.student || {};
+
+    const stats = data.statistics || {};
+
+    const khatmahs = data.completed_khatmahs || [];
+
+    const currBd = data.current_khatmah_breakdown || {};
+
+    const ijazahs = data.ijazahs || [];
+
+    let html = `
+
+      <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; margin-bottom: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f1f5f9; padding-bottom: 0.85rem; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+
+          <div>
+
+            <h2 style="margin: 0; color: #065f46; font-size: 1.35rem; font-weight: 800;">${escapeHtml(stu.name)}</h2>
+
+            <div style="color: #64748b; font-size: 0.85rem; margin-top: 0.25rem;">
+
+              <span>الرقم الأكاديمي: <strong>${stu.student_number || stu.id}</strong></span> • 
+
+              <span>تاريخ التسجيل: <strong>${stu.enrollment_date || 'غير محدد'}</strong></span> • 
+
+              <span>المقرأة: <strong>مقرأة التبيان لعلوم القرآن</strong></span>
+
+            </div>
+
+          </div>
+
+          <div style="text-align: left;">
+
+            <span class="badge" style="background: #ecfdf5; color: #065f46; font-size: 0.9rem; font-weight: 800; padding: 0.35rem 0.85rem; border: 1px solid #a7f3d0; border-radius: 20px;">
+
+              الختمة الجارية: رقم (${data.current_khatmah_number || 1})
+
+            </span>
+
+          </div>
+
+        </div>
+
+        <!-- ملخص مؤشرات الأداء والحضور -->
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.75rem; margin-bottom: 1rem;">
+
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem; text-align: center;">
+
+            <div style="font-size: 0.78rem; color: #64748b; font-weight: 700;">إجمالي الجلسات</div>
+
+            <div style="font-size: 1.3rem; font-weight: 800; color: #0f172a; margin-top: 0.2rem;">${stats.total_sessions}</div>
+
+          </div>
+
+          <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 0.75rem; text-align: center;">
+
+            <div style="font-size: 0.78rem; color: #166534; font-weight: 700;">جلسات الحضور</div>
+
+            <div style="font-size: 1.3rem; font-weight: 800; color: #15803d; margin-top: 0.2rem;">${stats.present_count}</div>
+
+          </div>
+
+          <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 0.75rem; text-align: center;">
+
+            <div style="font-size: 0.78rem; color: #1e40af; font-weight: 700;">نسبة الالتزام</div>
+
+            <div style="font-size: 1.3rem; font-weight: 800; color: #2563eb; margin-top: 0.2rem;">${stats.attendance_rate}%</div>
+
+          </div>
+
+          <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 0.75rem; text-align: center;">
+
+            <div style="font-size: 0.78rem; color: #991b1b; font-weight: 700;">الغياب غير المبرر</div>
+
+            <div style="font-size: 1.3rem; font-weight: 800; color: #dc2626; margin-top: 0.2rem;">${stats.unexcused_absent_count}</div>
+
+          </div>
+
+          <div style="background: #fdf4ff; border: 1px solid #f5d0fe; border-radius: 8px; padding: 0.75rem; text-align: center;">
+
+            <div style="font-size: 0.78rem; color: #86198f; font-weight: 700;">الختمات المعتمدة</div>
+
+            <div style="font-size: 1.3rem; font-weight: 800; color: #a21caf; margin-top: 0.2rem;">${khatmahs.length}</div>
+
+          </div>
+
+        </div>
+
+        <div style="font-size: 0.85rem; color: #475569; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; background: #f8fafc; padding: 0.6rem 0.85rem; border-radius: 6px;">
+
+          <span><strong>الشيخ المشرف الملازم:</strong> ${escapeHtml(stu.sheikh_name || 'غير محدد')}</span>
+
+          <span><strong>الحلقة والمسار:</strong> ${escapeHtml(stu.track_name || 'حلقة عامة')}</span>
+
+          <span><strong>الرواية المستهدفة:</strong> ${escapeHtml(stu.target_qiraat || 'حفص عن عاصم')}</span>
+
+          <span><strong>أسلوب التسميع المعتمد:</strong> ${escapeHtml(stu.reading_mode || 'القراءة نظراً من المصحف')}</span>
+
+        </div>
+
+      </div>
+
+      <!-- فترات الختمة الجارية -->
+
+      <div style="background: #ffffff; border: 1.5px solid #bbf7d0; border-radius: 10px; padding: 1.25rem; margin-bottom: 1.25rem;">
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; flex-wrap: wrap; gap: 0.5rem;">
+
+          <h3 style="margin: 0; color: #065f46; font-size: 1.05rem; font-weight: 800;">📖 فترات التلاوة الموثقة للختمة الحالية (#${data.current_khatmah_number || 1})</h3>
+
+          <span class="badge" style="background: #dcfce7; color: #166534; font-weight: 700;">
+
+            ${currBd.ghaiban_percentage || 0}% غيباً | ${currBd.nazaran_percentage || 0}% نظراً
+
+          </span>
+
+        </div>
+
+        <div style="font-size: 0.88rem; color: #334155; margin-bottom: 0.6rem; font-weight: 600;">
+
+          ${escapeHtml(currBd.summary_text || 'لا توجد جلسات مسجلة')}
+
+        </div>
+
+        ${renderIntervalsTable(currBd.intervals || [])}
+
+      </div>
+
+      <!-- أرشيف الختمات السابقة المكتملة -->
+
+      <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; margin-bottom: 1.25rem;">
+
+        <h3 style="margin: 0 0 0.85rem 0; color: #0f172a; font-size: 1.05rem; font-weight: 800;">📚 الأرشيف التاريخي للختمات المعتمدة للطالب</h3>
+
+        ${khatmahs.length === 0 ? `
+
+          <div style="color: #64748b; font-size: 0.88rem; padding: 0.75rem; background: #f8fafc; border-radius: 6px;">
+
+            لا توجد ختمات سابقة مكتملة؛ الطالب يخوض ختمته الأولى حالياً.
+
+          </div>
+
+        ` : `
+
+          <div style="display: flex; flex-direction: column; gap: 0.85rem;">
+
+            ${khatmahs.map(k => `
+
+              <div style="border: 1px solid #e2e8f0; border-right: 5px solid ${k.status === 'completed_no_ijazah' ? '#2563eb' : '#059669'}; border-radius: 8px; padding: 0.95rem; background: #ffffff;">
+
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.45rem; flex-wrap: wrap; gap: 0.5rem;">
+
+                  <div>
+
+                    <strong style="color: #0f172a; font-size: 0.95rem;">الختمة رقم (${k.khatmah_number})</strong>
+
+                    <span style="font-size: 0.8rem; color: #64748b; margin-right: 0.5rem;">تاريخ الختم: <strong>${k.completion_date}</strong></span>
+
+                  </div>
+
+                  <span class="badge" style="background: ${k.status === 'completed_no_ijazah' ? '#eff6ff' : '#ecfdf5'}; color: ${k.status === 'completed_no_ijazah' ? '#1e40af' : '#065f46'}; font-weight: 700;">
+
+                    ${k.status === 'completed_no_ijazah' ? '🔄 إتمام دون إجازة' : '👑 إتمام مع منح الإجازة بالسند'}
+
+                  </span>
+
+                </div>
+
+                <div style="font-size: 0.85rem; color: #334155; margin-bottom: 0.45rem;">
+
+                  <strong>الرواية والشيخ:</strong> ${escapeHtml(k.rawi || stu.target_qiraat || 'حفص')} ${k.sheikh_name ? 'بإشراف ' + escapeHtml(k.sheikh_name) : ''}
+
+                </div>
+
+                ${k.breakdown ? `
+
+                  <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 6px; padding: 0.45rem 0.75rem; font-size: 0.82rem; color: #475569;">
+
+                    <strong>نسب التلاوة:</strong> <span style="color: #047857; font-weight: 700;">${k.breakdown.ghaiban_percentage}% غيباً</span> • <span style="color: #2563eb; font-weight: 700;">${k.breakdown.nazaran_percentage}% نظراً</span> (${k.breakdown.total_present_sessions} جلسة)
+
+                  </div>
+
+                  ${renderIntervalsTable(k.breakdown.intervals || [], false)}
+
+                ` : ''}
+
+              </div>
+
+            `).join('')}
+
+          </div>
+
+        `}
+
+      </div>
+
+      <!-- الإجازات الممنوحة بالسند -->
+
+      ${ijazahs.length > 0 ? `
+
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem;">
+
+          <h3 style="margin: 0 0 0.85rem 0; color: #92400e; font-size: 1.05rem; font-weight: 800;">👑 الإجازات القرآنية الموثقة بالسند المتصل</h3>
+
+          <div style="display: flex; flex-direction: column; gap: 0.65rem;">
+
+            ${ijazahs.map(ij => `
+
+              <div style="background: #fffbeb; border: 1px solid #fef3c7; border-radius: 8px; padding: 0.75rem 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+
+                <div>
+
+                  <strong style="color: #78350f;">${escapeHtml(ij.ijazah_type || 'إجازة قرآنية بالسند المتصل')}</strong>
+
+                  <div style="font-size: 0.8rem; color: #92400e; margin-top: 0.2rem;">
+
+                    <span>المقرئ المجيز: ${escapeHtml(ij.sheikh_name || '')}</span> • 
+
+                    <span>تاريخ المنح: ${ij.date_obtained}</span> • 
+
+                    <span>رقم الوثيقة: ${escapeHtml(ij.certificate_number || 'معتمد')}</span>
+
+                  </div>
+
+                </div>
+
+              </div>
+
+            `).join('')}
+
+          </div>
+
+        </div>
+
+      ` : ''}
+
+    `;
+
+    body.innerHTML = html;
+
+  } catch (e) {
+
+    body.innerHTML = `<div class="text-center" style="color: #dc2626; padding: 2rem;">خطأ أثناء استخراج تقرير النشاط: ${escapeHtml(e.message)}</div>`;
+
+  }
+
+}
+
+function renderIntervalsTable(intervals, isCollapsible = true) {
+
+  if (!intervals || intervals.length === 0) {
+
+    return '<div style="font-size: 0.82rem; color: #64748b; margin-top: 0.35rem;">لا توجد فترات تلاوة مسجلة بعد.</div>';
+
+  }
+
+  let rows = intervals.map((inv, idx) => {
+
+    const isGh = inv.mode.includes('غيب');
+
+    const color = isGh ? '#047857' : '#1d4ed8';
+
+    const bg = isGh ? '#f0fdf4' : '#eff6ff';
+
+    const icon = isGh ? '🧠 غيباً من الحفظ' : '📖 نظراً من المصحف';
+
+    return `
+
+      <tr style="border-bottom: 1px solid #f1f5f9;">
+
+        <td style="padding: 0.4rem 0.6rem; font-weight: 700; color: #475569;">#${idx + 1}</td>
+
+        <td style="padding: 0.4rem 0.6rem;"><span style="background: ${bg}; color: ${color}; font-weight: 700; font-size: 0.78rem; padding: 0.15rem 0.45rem; border-radius: 4px;">${icon}</span></td>
+
+        <td style="padding: 0.4rem 0.6rem; font-size: 0.82rem; color: #1e293b;">من <strong>${escapeHtml(inv.start_position || inv.start_date)}</strong> إلى <strong>${escapeHtml(inv.end_position || inv.end_date)}</strong></td>
+
+        <td style="padding: 0.4rem 0.6rem; font-size: 0.82rem; color: #64748b;">${inv.start_date} ← ${inv.end_date}</td>
+
+        <td style="padding: 0.4rem 0.6rem; text-align: center; font-weight: 700; color: #334155;">${inv.session_count}</td>
+
+      </tr>
+
+    `;
+
+  }).join('');
+
+  return `
+
+    <div style="margin-top: 0.5rem; overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 6px;">
+
+      <table style="width: 100%; border-collapse: collapse; text-align: right; font-size: 0.83rem;">
+
+        <thead style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; color: #475569;">
+
+          <tr>
+
+            <th style="padding: 0.45rem 0.6rem;">الفترة</th>
+
+            <th style="padding: 0.45rem 0.6rem;">أسلوب التلاوة</th>
+
+            <th style="padding: 0.45rem 0.6rem;">النطاق القرآني</th>
+
+            <th style="padding: 0.45rem 0.6rem;">الفترة الزمنية</th>
+
+            <th style="padding: 0.45rem 0.6rem; text-align: center;">الجلسات</th>
+
+          </tr>
+
+        </thead>
+
+        <tbody>
+
+          ${rows}
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+  `;
+
+}
+
+function closeStudentActivityReportModal() {
+
+  const modal = document.getElementById('modalStudentActivityReport');
+
+  if (modal) {
+
+    modal.style.display = 'none';
+
+    modal.classList.remove('active');
+
+  }
+
+}
+
+function printStudentActivityReport() {
+
+  const reportContent = document.getElementById('studentActivityReportBody');
+
+  if (!reportContent) return;
+
+  const printWindow = window.open('', '_blank', 'width=900,height=700');
+
+  if (!printWindow) {
+
+    if (typeof showToast === 'function') showToast('يرجى السماح بالنوافذ المنبثقة لطباعة التقرير', 'warning');
+
+    return;
+
+  }
+
+  printWindow.document.write(`
+
+    <!DOCTYPE html>
+
+    <html dir="rtl" lang="ar">
+
+    <head>
+
+      <meta charset="utf-8">
+
+      <title>تقرير نشاط الطالب القرآني - مقرأة التبيان</title>
+
+      <style>
+
+        body { font-family: 'Amiri', 'Traditional Arabic', sans-serif; padding: 2rem; background: #fff; color: #000; direction: rtl; }
+
+        .badge { padding: 0.2rem 0.5rem; border-radius: 4px; font-weight: bold; border: 1px solid #ccc; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+
+        th, td { border: 1px solid #ddd; padding: 0.5rem; text-align: right; }
+
+        th { background: #f5f5f5; }
+
+        @media print { button { display: none; } }
+
+      </style>
+
+    </head>
+
+    <body>
+
+      <div style="text-align: center; border-bottom: 2px solid #065f46; padding-bottom: 1rem; margin-bottom: 1.5rem;">
+
+        <h1 style="color: #065f46; margin: 0;">مقرأة التبيان لعلوم القرآن</h1>
+
+        <p style="margin: 0.3rem 0; color: #555;">تقرير إنجاز ونشاط الطالب القرآني وسجل الختمات المعتمدة</p>
+
+      </div>
+
+      ${reportContent.innerHTML}
+
+      <div style="margin-top: 2rem; display: flex; justify-content: space-between; font-weight: bold;">
+
+        <div>توقيع المقرئ المشرف: ....................</div>
+
+        <div>اعتماد إدارة المقرأة: ....................</div>
+
+      </div>
+
+      <script>
+
+        window.onload = function() { window.print(); }
+
+      </script>
+
+    </body>
+
+    </html>
+
+  `);
+
+  printWindow.document.close();
+
+}
+
+async function viewKhatmahBreakdownModal(khatmahId, studentId, khatmahNumber) {
+
+  openStudentActivityReport(studentId);
+
+}
+
+window.openStudentActivityReport = openStudentActivityReport;
+
+window.closeStudentActivityReportModal = closeStudentActivityReportModal;
+
+window.printStudentActivityReport = printStudentActivityReport;
+
+window.viewKhatmahBreakdownModal = viewKhatmahBreakdownModal;
+
+async function _fetchCurrentGuardianSummary() {
+  const sid = window._currentActivityReportStudentId;
+  if (!sid) {
+    if (typeof showToast === 'function') showToast('يرجى فتح تقرير طالب أولاً', 'warning');
+    return null;
+  }
+  const headers = {};
+  if (typeof appState !== 'undefined' && appState.activeSheikhId) {
+    headers['X-Active-Sheikh-Id'] = String(appState.activeSheikhId);
+  }
+  const res = await fetch(`/api/students/${sid}/guardian-summary`, { headers });
+  if (!res.ok) throw new Error('تعذر جلب ملخص ولي الأمر');
+  return await res.json();
+}
+
+async function copyGuardianWhatsappSummary() {
+  try {
+    const data = await _fetchCurrentGuardianSummary();
+    if (!data || !data.whatsapp_text) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(data.whatsapp_text);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = data.whatsapp_text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    if (typeof showToast === 'function') showToast('تم نسخ ملخص متابعة ولي الأمر بنجاح', 'success');
+  } catch (e) {
+    if (typeof showToast === 'function') showToast(e.message || 'تعذر نسخ الملخص', 'error');
+  }
+}
+
+async function openGuardianWhatsappLink() {
+  try {
+    const data = await _fetchCurrentGuardianSummary();
+    if (!data || !data.whatsapp_text) return;
+    const rawPhone = (data.student && data.student.phone ? String(data.student.phone) : '').replace(/[^\d]/g, '');
+    const encoded = encodeURIComponent(data.whatsapp_text);
+    const url = rawPhone.length >= 8
+      ? `https://wa.me/${rawPhone}?text=${encoded}`
+      : `https://wa.me/?text=${encoded}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  } catch (e) {
+    if (typeof showToast === 'function') showToast(e.message || 'تعذر فتح رابط واتساب', 'error');
+  }
+}
+
+window.copyGuardianWhatsappSummary = copyGuardianWhatsappSummary;
+window.openGuardianWhatsappLink = openGuardianWhatsappLink;
+
+function openDeviceSyncModal() {
+  if (typeof closeNavSettingsMenu === 'function') closeNavSettingsMenu();
+  const modal = document.getElementById('deviceSyncModal');
+  if (modal) {
+    modal.style.display = 'flex';
+    const savedPeer = localStorage.getItem('tibyanLanPeerUrl') || '';
+    const inp = document.getElementById('lanSyncPeerUrl');
+    if (inp && savedPeer) inp.value = savedPeer;
+  }
+}
+
+function closeDeviceSyncModal() {
+  const modal = document.getElementById('deviceSyncModal');
+  if (modal) modal.style.display = 'none';
+}
+
+function _setSyncStatus(msg, isError = false) {
+  const box = document.getElementById('deviceSyncStatusBox');
+  if (!box) return;
+  box.style.display = 'block';
+  box.style.background = isError ? 'rgba(220, 38, 38, 0.1)' : 'rgba(16, 185, 129, 0.12)';
+  box.style.color = isError ? '#dc2626' : '#059669';
+  box.textContent = msg;
+}
+
+async function runLanBidirectionalSync() {
+  const inp = document.getElementById('lanSyncPeerUrl');
+  const peerUrl = inp ? inp.value.trim() : '';
+  if (!peerUrl) {
+    _setSyncStatus('يرجى إدخال عنوان الجهاز الآخر أولاً', true);
+    return;
+  }
+  localStorage.setItem('tibyanLanPeerUrl', peerUrl);
+  _setSyncStatus('⏳ جارٍ الاتصال والدمج الذكي بين الجهازين...');
+  try {
+    const res = await fetch('/api/sync/lan-sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ peer_url: peerUrl })
+    });
+    const data = await res.json();
+    if (data.status === 'success') {
+      const lm = data.local_merge || {};
+      _setSyncStatus(`✅ ${data.message} (أُضيف محلياً: ${lm.students_added || 0} طالب، ${lm.sessions_added || 0} جلسة جديدة).`);
+      if (typeof showToast === 'function') showToast('تمت المزامنة والدمج بنجاح', 'success');
+    } else {
+      _setSyncStatus(`ℹ️ ${data.message || 'الجهاز الآخر غير متاح حالياً'}`, true);
+    }
+  } catch (e) {
+    _setSyncStatus('تعذر إتمام المزامنة الشبكية — بياناتك محفوظة محلياً بأمان.', true);
+  }
+}
+
+async function downloadSyncBundleFile() {
+  try {
+    const res = await fetch('/api/sync/export');
+    if (!res.ok) throw new Error('تعذر التصدير');
+    const data = await res.json();
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `tibyan_sync_bundle_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    _setSyncStatus('✅ تم تنزيل حزمة المزامنة الذكية بنجاح.');
+  } catch (e) {
+    _setSyncStatus('تعذر تصدير حزمة المزامنة', true);
+  }
+}
+
+async function importAndMergeSyncBundle(inputEl) {
+  const file = inputEl && inputEl.files && inputEl.files[0];
+  if (!file) return;
+  try {
+    _setSyncStatus('⏳ جارٍ قراءة ودمج الحزمة بأمان...');
+    const text = await file.text();
+    const bundle = JSON.parse(text);
+    const res = await fetch('/api/sync/merge', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(bundle)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'فشل الدمج');
+    _setSyncStatus(`✅ تم الدمج بنجاح! أُضيف: ${data.students_added || 0} طالب، ${data.sessions_added || 0} جلسة جديدة، ${data.sessions_updated || 0} تحديث.`);
+    if (typeof showToast === 'function') showToast('تم دمج البيانات بنجاح دون فقدان أي سجل', 'success');
+  } catch (e) {
+    _setSyncStatus(`خطأ أثناء الدمج: ${e.message}`, true);
+  } finally {
+    inputEl.value = '';
+  }
+}
+
+window.openDeviceSyncModal = openDeviceSyncModal;
+window.closeDeviceSyncModal = closeDeviceSyncModal;
+window.runLanBidirectionalSync = runLanBidirectionalSync;
+window.downloadSyncBundleFile = downloadSyncBundleFile;
+window.importAndMergeSyncBundle = importAndMergeSyncBundle;
+
+/* --- وظائف الخروج الآمن وتحرير ملفات ويندوز بالكامل 100% --- */
+
+function confirmSystemShutdown() {
+
+  const modal = document.getElementById('shutdownConfirmModal');
+
+  if (modal) {
+
+    modal.style.display = 'flex';
+
+  } else if (confirm('هل تريد إغلاق منظومة المقرأة بالكامل وتحرير جميع الملفات في ويندوز؟')) {
+
+    executeSystemShutdown();
+
+  }
+
+}
+
+function closeShutdownModal() {
+
+  const modal = document.getElementById('shutdownConfirmModal');
+
+  if (modal) modal.style.display = 'none';
+
+}
+
+async function executeSystemShutdown() {
+  window.isSystemShuttingDown = true;
+  window.onbeforeunload = null;
+  closeShutdownModal();
+
+  const overlay = document.getElementById('systemShutdownOverlay');
+  if (overlay) overlay.style.display = 'flex';
+
+  try {
+    await fetch('/api/system/shutdown', { method: 'POST' });
+  } catch (err) {
+    console.warn('Shutdown request sent (server shutting down):', err);
+  }
+}
+
+function closeShutdownWindow() {
+  window.isSystemShuttingDown = true;
+  window.onbeforeunload = null;
+  try {
+    window.close();
+  } catch (e) {
+    console.warn('window.close error:', e);
+  }
+}
+
+window.confirmSystemShutdown = confirmSystemShutdown;
+window.closeShutdownModal = closeShutdownModal;
+window.executeSystemShutdown = executeSystemShutdown;
+window.closeShutdownWindow = closeShutdownWindow;
+
+// ========================================================
+
+// دالة طي وفرد القائمة المنسدلة الذكية لأحكام التجويد
+
+// ========================================================
+
+function toggleTajweedPicker(forceOpen = null) {
+
+  const container = document.getElementById('tajweedPickerCollapsible');
+
+  const header = document.getElementById('tajweedPickerHeader');
+
+  const badgeText = document.getElementById('tajweedPickerToggleText');
+
+  const pickerBox = document.querySelector('.smart-tajweed-picker');
+
+  if (!container) return;
+
+  const willBeOpen = forceOpen !== null ? forceOpen : container.classList.contains('collapsed');
+
+  if (willBeOpen) {
+
+    container.classList.remove('collapsed');
+
+    if (pickerBox) pickerBox.classList.remove('is-collapsed');
+
+    if (header) header.classList.add('is-open');
+
+    if (badgeText) badgeText.textContent = 'اضغط لطي وإخفاء القسم بالكامل';
+
+    localStorage.setItem('tajweed_picker_collapsed', 'false');
+
+  } else {
+
+    container.classList.add('collapsed');
+
+    if (pickerBox) pickerBox.classList.add('is-collapsed');
+
+    if (header) header.classList.remove('is-open');
+
+    if (badgeText) badgeText.textContent = 'اضغط لعرض قسم الأحكام والملاحظات';
+
+    localStorage.setItem('tajweed_picker_collapsed', 'true');
+
+  }
+
+}
+
+function initTajweedPickerCollapse() {
+
+  const container = document.getElementById('tajweedPickerCollapsible');
+
+  if (!container) return;
+
+  const saved = localStorage.getItem('tajweed_picker_collapsed');
+
+  // افتراضياً تكون مطوية (مخفية) كما طلب المستخدم تماماً إلا إذا فتحها يدوياً
+
+  const shouldOpen = (saved === 'false');
+
+  toggleTajweedPicker(shouldOpen);
+
+}
+
+// ============================================================================
+
+// --- إدارة نافذة وبوابة ميزان الإتقان والاستحقاق (قرارات ختام الختمة القرآنيّة) ---
+
+function populateMizanSurahsList() {
+  const customSelect = document.getElementById('mizanCustomSurahSelect');
+  if (!customSelect || customSelect.options.length > 5) return;
+
+  const sessSurah = document.getElementById('sessSurah');
+  if (sessSurah && sessSurah.options.length > 1) {
+    customSelect.innerHTML = '';
+    for (let i = 0; i < sessSurah.options.length; i++) {
+      const opt = sessSurah.options[i];
+      if (!opt.value) continue;
+      const newOpt = document.createElement('option');
+      newOpt.value = opt.value;
+      newOpt.textContent = opt.textContent;
+      if (opt.value === 'الفاتحة' || opt.value.includes('الفاتحة')) {
+        newOpt.selected = false;
+      }
+      customSelect.appendChild(newOpt);
+    }
+    // اختيار سورة البقرة كأول خيار بديل نموذجي
+    if (customSelect.options.length > 1) {
+      customSelect.selectedIndex = 1;
+    }
+  } else if (window.appState && window.appState.surahsInfo) {
+    customSelect.innerHTML = '';
+    window.appState.surahsInfo.forEach(s => {
+      const newOpt = document.createElement('option');
+      newOpt.value = s.name;
+      newOpt.textContent = `${s.number}. سورة ${s.name}`;
+      newOpt.dataset.ayahCount = s.ayah_count || 100;
+      customSelect.appendChild(newOpt);
+    });
+    if (customSelect.options.length > 1) {
+      customSelect.selectedIndex = 1;
+    }
+  }
+}
+window.populateMizanSurahsList = populateMizanSurahsList;
+
+function toggleMizanStartSurahCustom(isCustom) {
+  const customBox = document.getElementById('mizanCustomFieldsBox');
+  const lblFatihah = document.getElementById('lblMizanStartChoiceFatihah');
+  const lblCustom = document.getElementById('lblMizanStartChoiceCustom');
+  const radFatihah = document.getElementById('mizanStartChoiceFatihah');
+  const radCustom = document.getElementById('mizanStartChoiceCustom');
+
+  if (isCustom) {
+    if (customBox) customBox.style.display = 'flex';
+    if (lblFatihah) lblFatihah.classList.remove('active');
+    if (lblCustom) lblCustom.classList.add('active');
+    if (radCustom) radCustom.checked = true;
+    populateMizanSurahsList();
+  } else {
+    if (customBox) customBox.style.display = 'none';
+    if (lblFatihah) lblFatihah.classList.add('active');
+    if (lblCustom) lblCustom.classList.remove('active');
+    if (radFatihah) radFatihah.checked = true;
+  }
+}
+window.toggleMizanStartSurahCustom = toggleMizanStartSurahCustom;
+
+function onMizanCustomSurahChanged(surahVal) {
+  const fromInput = document.getElementById('mizanCustomFromVerse');
+  const toInput = document.getElementById('mizanCustomToVerse');
+  if (fromInput) fromInput.value = 1;
+  if (toInput) toInput.value = 7;
+}
+window.onMizanCustomSurahChanged = onMizanCustomSurahChanged;
+
+function validateMizanCustomVerses() {
+  const fromInput = document.getElementById('mizanCustomFromVerse');
+  const toInput = document.getElementById('mizanCustomToVerse');
+  if (fromInput && parseInt(fromInput.value) < 1) fromInput.value = 1;
+  if (toInput && fromInput && parseInt(toInput.value) < parseInt(fromInput.value)) {
+    toInput.value = fromInput.value;
+  }
+}
+window.validateMizanCustomVerses = validateMizanCustomVerses;
+
+function openMizanKhatmahModal() {
+  const modal = document.getElementById('mizanKhatmahModal');
+  if (!modal) return;
+
+  // إعادة ضبط خيار الابتداء دائماً على سورة الفاتحة (الخيار التلقائي)
+  toggleMizanStartSurahCustom(false);
+
+  // جلب اسم الطالب الحالي من استمارة الجلسات أو ملف الطالب
+  const sessStudentSelect = document.getElementById('sessStudentSelect');
+  const profileStudentSelect = document.getElementById('profileStudentSelect');
+  const studentId = (sessStudentSelect && sessStudentSelect.value ? parseInt(sessStudentSelect.value) : null) ||
+                    (profileStudentSelect && profileStudentSelect.value ? parseInt(profileStudentSelect.value) : null) ||
+                    (window.appState && window.appState.activeSessionStudentId ? window.appState.activeSessionStudentId : null);
+
+  const studentNameEl = document.getElementById('mizanCurrentStudentName');
+  const statusBadgeEl = document.getElementById('mizanStudentStatusBadge');
+
+  if (studentId && window.appState && window.appState.students) {
+    const studentObj = window.appState.students.find(s => s.id === studentId);
+    if (studentObj) {
+      const nick = studentObj.nickname ? ` (${studentObj.nickname})` : '';
+      if (studentNameEl) studentNameEl.textContent = `${studentObj.name}${nick}`;
+      if (statusBadgeEl) {
+        statusBadgeEl.textContent = 'جاهز للتقييم والتوثيق';
+        statusBadgeEl.style.background = '#e0f2fe';
+        statusBadgeEl.style.color = '#0369a1';
+        statusBadgeEl.style.borderColor = '#bae6fd';
+      }
+    } else if (sessStudentSelect && sessStudentSelect.selectedIndex > 0) {
+      if (studentNameEl) studentNameEl.textContent = sessStudentSelect.options[sessStudentSelect.selectedIndex].text;
+      if (statusBadgeEl) {
+        statusBadgeEl.textContent = 'جاهز للتقييم والتوثيق';
+        statusBadgeEl.style.background = '#e0f2fe';
+        statusBadgeEl.style.color = '#0369a1';
+        statusBadgeEl.style.borderColor = '#bae6fd';
+      }
+    }
+  } else if (sessStudentSelect && sessStudentSelect.selectedIndex > 0) {
+    if (studentNameEl) studentNameEl.textContent = sessStudentSelect.options[sessStudentSelect.selectedIndex].text;
+    if (statusBadgeEl) {
+      statusBadgeEl.textContent = 'جاهز للتقييم والتوثيق';
+      statusBadgeEl.style.background = '#e0f2fe';
+      statusBadgeEl.style.color = '#0369a1';
+      statusBadgeEl.style.borderColor = '#bae6fd';
+    }
+  } else {
+    if (studentNameEl) studentNameEl.textContent = '⚠️ لم يتم تحديد طالب بعد من الاستمارة';
+    if (statusBadgeEl) {
+      statusBadgeEl.textContent = 'تنبيه: اختر طالباً';
+      statusBadgeEl.style.background = '#fef3c7';
+      statusBadgeEl.style.color = '#92400e';
+      statusBadgeEl.style.borderColor = '#fde68a';
+    }
+  }
+
+  modal.style.display = 'flex';
+  modal.classList.add('active');
+
+  // إغلاق النافذة عند النقر على الخلفية المعتمة
+  if (!modal.dataset.overlayClickBound) {
+    modal.addEventListener('click', function(ev) {
+      if (ev.target === modal) {
+        closeMizanKhatmahModal();
+      }
+    });
+    modal.dataset.overlayClickBound = 'true';
+  }
+
+  // تفعيل سحب النافذة
+  const dialog = document.getElementById('mizanKhatmahDialog');
+  const handle = document.getElementById('mizanModalDragHandle');
+  if (dialog && handle && typeof makeModalDraggable === 'function' && !dialog.dataset.dragInit) {
+    makeModalDraggable(dialog, handle);
+    dialog.dataset.dragInit = 'true';
+  }
+}
+window.openMizanKhatmahModal = openMizanKhatmahModal;
+
+function closeMizanKhatmahModal() {
+  const modal = document.getElementById('mizanKhatmahModal');
+  if (modal) {
+    modal.style.display = 'none';
+    modal.classList.remove('active');
+  }
+}
+window.closeMizanKhatmahModal = closeMizanKhatmahModal;
+
+async function handleMizanDecisionClick(decisionType) {
+  // فحص خيار الابتداء المختار (سورة الفاتحة تلقائياً أو موضع مخصص يحدده المقرئ)
+  const radCustom = document.getElementById('mizanStartChoiceCustom');
+  const isCustom = radCustom && radCustom.checked;
+
+  let startSurah = 'الفاتحة';
+  let startFromVerse = 1;
+  let startToVerse = 7;
+
+  if (isCustom) {
+    const selSurah = document.getElementById('mizanCustomSurahSelect');
+    const inFrom = document.getElementById('mizanCustomFromVerse');
+    const inTo = document.getElementById('mizanCustomToVerse');
+    if (selSurah && selSurah.value) {
+      startSurah = selSurah.value;
+    }
+    if (inFrom && inFrom.value) {
+      startFromVerse = parseInt(inFrom.value) || 1;
+    }
+    if (inTo && inTo.value) {
+      startToVerse = parseInt(inTo.value) || startFromVerse;
+    }
+  }
+
+  // حفظ موضع البداية في حالة التطبيق للاستخدام عند إعادة التهيئة بعد التوثيق
+  const sessStudentSelect = document.getElementById('sessStudentSelect');
+  const studentId = sessStudentSelect && sessStudentSelect.value ? parseInt(sessStudentSelect.value) : null;
+  if (studentId) {
+    appState.pendingKhatmahStart = {
+      studentId: studentId,
+      surah: startSurah,
+      fromVerse: startFromVerse,
+      toVerse: startToVerse
+    };
+  }
+
+  // تطبيق موضع الابتداء فورياً على استمارة الجلسات الرئيسية
+  const sessSurah = document.getElementById('sessSurah');
+  const sessFrom = document.getElementById('sessFromVerse');
+  const sessTo = document.getElementById('sessToVerse');
+
+  if (sessSurah) {
+    sessSurah.value = startSurah;
+    if (typeof onSurahChanged === 'function') {
+      try { await onSurahChanged(); } catch (e) {}
+    }
+  }
+  if (sessFrom) sessFrom.value = startFromVerse;
+  if (sessTo) sessTo.value = startToVerse;
+
+  // إخفاء زر متابعة من حيث توقف وتصفير بطاقة الجلسة السابقة
+  const continueBtn = document.getElementById('btnContinueFromLast');
+  if (continueBtn) continueBtn.style.display = 'none';
+  if (typeof resetBoxes === 'function') resetBoxes('-');
+
+  // تحديث الحسابات والتذييل
+  if (typeof onAyahInput === 'function') {
+    try { onAyahInput(); } catch (e) {}
+  }
+  if (typeof calculateJuzAndRub === 'function') {
+    try {
+      const pageEl = document.getElementById('sessPageNumber');
+      if (pageEl && pageEl.value) {
+        calculateJuzAndRub(parseInt(pageEl.value));
+      }
+    } catch (e) {}
+  }
+
+  // تحديث شارة الجلسة في شاشة التسميع
+  const badgeEl = document.getElementById('lastSessDateBadge');
+  if (badgeEl) {
+    badgeEl.textContent = `بداية ختمة جديدة - سورة ${startSurah} (${startFromVerse}-${startToVerse})`;
+    badgeEl.title = `تم توجيه الطالب لبدء الختمة الجديدة من سورة ${startSurah}`;
+  }
+
+  // إغلاق نافذة الميزان
+  closeMizanKhatmahModal();
+
+  // فتح نافذة التوثيق الرسمية المعتمدة
+  if (decisionType === 'ijazah') {
+    if (typeof handleMainKhatmIjazahClick === 'function') {
+      handleMainKhatmIjazahClick();
+    }
+  } else if (decisionType === 'no-ijazah') {
+    if (typeof handleMainKhatmNoIjazahClick === 'function') {
+      handleMainKhatmNoIjazahClick();
+    }
+  }
+
+  // إشعار تأكيدي للمقرئ
+  if (typeof showToast === 'function') {
+    if (!isCustom) {
+      showToast('🌿 تم توجيه الطالب لبدء الختمة الجديدة من سورة الفاتحة تلقائياً، واستمارة التسميع مهيأة للمتابعة', 'success', 5000);
+    } else {
+      showToast(`⚙️ تم توجيه الطالب لبدء الختمة الجديدة من سورة ${startSurah} (${startFromVerse}-${startToVerse}) حسب تحديدكم`, 'success', 5000);
+    }
+  }
+}
+window.handleMizanDecisionClick = handleMizanDecisionClick;
+
+// ============================================================================
+
+// --- دوال أزرار توثيق الختمة القرآنيّة في شاشة الجلسات الرئيسية ---
+
+// ============================================================================
+
+function handleMainKhatmIjazahClick() {
+
+  const sessStudentSelect = document.getElementById('sessStudentSelect');
+
+  const studentId = sessStudentSelect && sessStudentSelect.value ? parseInt(sessStudentSelect.value) : null;
+
+  if (!studentId) {
+
+    if (typeof showToast === 'function') {
+
+      showToast('يرجى اختيار طالب أولاً من قائمة الطلاب لتوثيق الختمة', 'warning');
+
+    }
+
+    if (sessStudentSelect) sessStudentSelect.focus();
+
+    return;
+
+  }
+
+  if (typeof openKhatmIjazahModal === 'function') {
+
+    openKhatmIjazahModal(null, studentId);
+
+  }
+
+}
+
+window.handleMainKhatmIjazahClick = handleMainKhatmIjazahClick;
+
+function handleMainKhatmNoIjazahClick() {
+
+  const sessStudentSelect = document.getElementById('sessStudentSelect');
+
+  const studentId = sessStudentSelect && sessStudentSelect.value ? parseInt(sessStudentSelect.value) : null;
+
+  if (!studentId) {
+
+    if (typeof showToast === 'function') {
+
+      showToast('يرجى اختيار طالب أولاً من قائمة الطلاب لتوثيق الختمة', 'warning');
+
+    }
+
+    if (sessStudentSelect) sessStudentSelect.focus();
+
+    return;
+
+  }
+
+  if (typeof openKhatmNoIjazahModal === 'function') {
+
+    openKhatmNoIjazahModal(null, studentId);
+
+  }
+
+}
+
+window.handleMainKhatmNoIjazahClick = handleMainKhatmNoIjazahClick;
+
+function toggleKhatmReasonChip(chipEl, reasonText) {
+
+  const textarea = document.getElementById('khatmNoIjRecommendations');
+
+  if (!textarea) return;
+
+  const currentVal = textarea.value.trim();
+
+  const cleanReason = reasonText.trim();
+
+  if (currentVal.includes(cleanReason)) {
+
+    let updated = currentVal
+
+      .replace(new RegExp('(?:^|\\s*•\\s*)' + cleanReason.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), '')
+
+      .trim();
+
+    if (updated.startsWith('•')) {
+
+      updated = updated.substring(1).trim();
+
+    }
+
+    textarea.value = updated;
+
+    if (chipEl) chipEl.classList.remove('active');
+
+  } else {
+
+    if (currentVal.length > 0) {
+
+      textarea.value = currentVal + ' • ' + cleanReason;
+
+    } else {
+
+      textarea.value = cleanReason;
+
+    }
+
+    if (chipEl) chipEl.classList.add('active');
+
+    if (typeof showToast === 'function') {
+
+      showToast('أُضيف السبب لملاحظات وتوجيهات الختمة', 'info');
+
+    }
+
+  }
+
+  textarea.dispatchEvent(new Event('input', { bubbles: true }));
+
+}
+
+window.toggleKhatmReasonChip = toggleKhatmReasonChip;
+
+
+// Safe stubs for editor modals
+window.openSheikhAsanidModal = function() { console.log('[Info] Sheikh Asanid Editor is disabled.'); };
+window.closeSheikhAsanidModal = function() {};
+window.openIjazahFramesManager = function() { console.log('[Info] Ijazah Frames Manager is disabled.'); };
+window.closeIjazahFramesManager = function() {};
+window.openTemplatesManagerModal = function() {};
+window.closeTemplatesManagerModal = function() {};
+window.openAsanidFromCurrentSheikhModal = function() {};
+
+
+/* ==========================================================================
+   إدارة وتخصيص جمل تقدير الأداء العام (Performance Grades Management)
+   ========================================================================== */
+
+async function loadPerformanceGrades(preservedVal = null) {
+  try {
+    const res = await fetch('/api/grades');
+    if (res.ok) {
+      const grades = await res.json();
+      appState.performanceGrades = grades;
+      populateGradeSelect(grades, preservedVal);
+    }
+  } catch (err) {
+    console.error('خطأ في تحميل جمل التقدير:', err);
+  }
+}
+
+function populateGradeSelect(grades, targetVal = null) {
+  const select = document.getElementById('sessGrade');
+  if (!select) return;
+
+  const currentVal = targetVal !== null ? targetVal : select.value;
+  select.innerHTML = '<option value="">-- تقدير الأداء العام (لم يُحدد بعد) --</option>';
+
+  (grades || []).forEach(g => {
+    const opt = document.createElement('option');
+    opt.value = g.grade_text;
+    opt.textContent = g.grade_text;
+    select.appendChild(opt);
+  });
+
+  setSelectValueSafely(select, currentVal || '', { allowDynamic: true });
+}
+
+function openGradeManagementModal() {
+  const modal = document.getElementById('gradeManagementModal');
+  if (!modal) return;
+  modal.style.display = 'flex';
+  const input = document.getElementById('newGradeInput');
+  if (input) {
+    input.value = '';
+    setTimeout(() => input.focus(), 150);
+  }
+  renderGradeManagementList();
+}
+
+function closeGradeManagementModal() {
+  const modal = document.getElementById('gradeManagementModal');
+  if (!modal) return;
+  modal.style.display = 'none';
+}
+
+function renderGradeManagementList() {
+  const container = document.getElementById('gradeManagementList') || document.getElementById('gradesManagementList');
+  if (!container) return;
+
+  const grades = appState.performanceGrades || [];
+  if (grades.length === 0) {
+    container.innerHTML = '<div style="text-align: center; color: #64748b; padding: 2rem;">لا توجد خيارات تقدير حالياً. أضف خياراً جديداً من الأعلى أو اضغط استعادة الافتراضي.</div>';
+    return;
+  }
+
+  container.innerHTML = grades.map((g, idx) => {
+    const isFirst = idx === 0;
+    const isLast = idx === grades.length - 1;
+    return `
+    <div class="grade-item-row" data-id="${g.id}">
+      <div class="grade-reorder-group">
+        <button type="button" class="btn-grade-reorder" onclick="moveGrade(${g.id}, 'up')" ${isFirst ? 'disabled' : ''} title="${isFirst ? 'أعلى القائمة' : 'تقديم للأعلى'}">
+          ▲
+        </button>
+        <button type="button" class="btn-grade-reorder" onclick="moveGrade(${g.id}, 'down')" ${isLast ? 'disabled' : ''} title="${isLast ? 'أسفل القائمة' : 'تأخير للأسفل'}">
+          ▼
+        </button>
+      </div>
+      <span class="grade-item-text" id="gradeText_${g.id}">${escapeHtml(g.grade_text)}</span>
+      <div style="display: flex; gap: 0.4rem; align-items: center;">
+        <button type="button" class="btn-grade-action edit" onclick="editGrade(${g.id})" title="تعديل هذا التقدير">
+          ✏️ تعديل
+        </button>
+        <button type="button" class="btn-grade-action delete" onclick="deleteGrade(${g.id})" title="حذف هذا التقدير">
+          🗑️ حذف
+        </button>
+      </div>
+    </div>
+  `;
+  }).join('');
+}
+
+let isReorderingGrades = false;
+async function moveGrade(gradeId, direction) {
+  if (isReorderingGrades) return;
+  const grades = appState.performanceGrades || [];
+  const idx = grades.findIndex(g => g.id === gradeId);
+  if (idx === -1) return;
+
+  if (direction === 'up' && idx > 0) {
+    const temp = grades[idx];
+    grades[idx] = grades[idx - 1];
+    grades[idx - 1] = temp;
+  } else if (direction === 'down' && idx < grades.length - 1) {
+    const temp = grades[idx];
+    grades[idx] = grades[idx + 1];
+    grades[idx + 1] = temp;
+  } else {
+    return;
+  }
+
+  // تحديث فوري وسريع للواجهة (Optimistic UI Update)
+  renderGradeManagementList();
+  const currentVal = document.getElementById('sessGrade')?.value;
+  populateGradeSelect(grades, currentVal);
+
+  isReorderingGrades = true;
+  try {
+    const orderedIds = grades.map(g => g.id);
+    const res = await fetch('/api/grades/reorder', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ordered_ids: orderedIds })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.grades) {
+        appState.performanceGrades = data.grades;
+        populateGradeSelect(data.grades, currentVal);
+      }
+    } else {
+      showToast('تعذر حفظ الترتيب الجديد', 'error');
+      await loadPerformanceGrades(currentVal);
+      renderGradeManagementList();
+    }
+  } catch (err) {
+    console.error('خطأ في إعادة الترتيب:', err);
+    showToast('خطأ في الاتصال بالخادم', 'error');
+  } finally {
+    isReorderingGrades = false;
+  }
+}
+
+async function addNewGrade() {
+  const input = document.getElementById('newGradeInput');
+  if (!input) return;
+  const text = input.value.trim();
+  if (!text) {
+    showToast('يرجى كتابة نص التقدير أولاً', 'warning');
+    input.focus();
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/grades', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ grade_text: text })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      showToast('تمت إضافة جملة التقدير بنجاح', 'success');
+      input.value = '';
+      await loadPerformanceGrades();
+      renderGradeManagementList();
+    } else {
+      showToast(data.detail || 'حدث خطأ أثناء الإضافة', 'error');
+    }
+  } catch (e) {
+    showToast('خطأ في الاتصال بالخادم', 'error');
+  }
+}
+
+async function editGrade(id) {
+  const grade = (appState.performanceGrades || []).find(g => g.id === id);
+  if (!grade) return;
+
+  const currentVal = document.getElementById('sessGrade')?.value;
+  const newText = prompt('تعديل نص التقدير:', grade.grade_text);
+  if (newText === null) return;
+  const trimmed = newText.trim();
+  if (!trimmed) {
+    showToast('لا يمكن حفظ نص فارغ للتقدير', 'warning');
+    return;
+  }
+  if (trimmed === grade.grade_text) return;
+
+  try {
+    const res = await fetch(`/api/grades/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ grade_text: trimmed })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      showToast('تم تعديل التقدير بنجاح', 'success');
+      // If the currently selected grade was the one edited, update the selection too
+      const nextVal = (currentVal === grade.grade_text) ? trimmed : currentVal;
+      await loadPerformanceGrades(nextVal);
+      renderGradeManagementList();
+    } else {
+      showToast(data.detail || 'حدث خطأ أثناء التعديل', 'error');
+    }
+  } catch (e) {
+    showToast('خطأ في الاتصال بالخادم', 'error');
+  }
+}
+
+async function deleteGrade(id) {
+  const grade = (appState.performanceGrades || []).find(g => g.id === id);
+  if (!grade) return;
+
+  if (!confirm(`هل أنت متأكد من حذف التقدير: "${grade.grade_text}"؟`)) {
+    return;
+  }
+
+  const currentVal = document.getElementById('sessGrade')?.value;
+
+  try {
+    const res = await fetch(`/api/grades/${id}`, { method: 'DELETE' });
+    if (res.ok) {
+      showToast('تم حذف التقدير بنجاح', 'info');
+      // If the currently selected grade was deleted, reset to empty
+      const nextVal = (currentVal === grade.grade_text) ? '' : currentVal;
+      await loadPerformanceGrades(nextVal);
+      renderGradeManagementList();
+    } else {
+      showToast('تعذر حذف التقدير', 'error');
+    }
+  } catch (e) {
+    showToast('خطأ في الاتصال بالخادم', 'error');
+  }
+}
+
+async function resetDefaultGrades() {
+  if (!confirm('هل أنت متأكد من استعادة خيارات التقدير الافتراضية؟ سيتم إعادة تعيين القائمة إلى الجمل النموذجية الخمس.')) {
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/grades/reset', { method: 'POST' });
+    if (res.ok) {
+      showToast('تمت استعادة خيارات التقدير الافتراضية بنجاح', 'success');
+      await loadPerformanceGrades();
+      renderGradeManagementList();
+    }
+  } catch (e) {
+    showToast('خطأ في الاتصال بالخادم', 'error');
+  }
+}
+
+window.loadPerformanceGrades = loadPerformanceGrades;
+window.populateGradeSelect = populateGradeSelect;
+window.openGradeManagementModal = openGradeManagementModal;
+window.closeGradeManagementModal = closeGradeManagementModal;
+window.renderGradeManagementList = renderGradeManagementList;
+window.addNewGrade = addNewGrade;
+window.editGrade = editGrade;
+window.deleteGrade = deleteGrade;
+window.resetDefaultGrades = resetDefaultGrades;
+window.moveGrade = moveGrade;
+
+// ==========================================
+// نسخ بريد المشرف العام لإرسال المقترحات
+// ==========================================
+function copyFeedbackEmail() {
+  const email = 'ibnabbaspl@gmail.com';
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(email).then(function() {
+      if (typeof showToast === 'function') {
+        showToast('تم نسخ البريد الإلكتروني بنجاح: ' + email, 'success');
+      } else {
+        alert('تم نسخ البريد الإلكتروني: ' + email);
+      }
+    }).catch(function() {
+      fallbackCopyFeedbackEmail(email);
+    });
+  } else {
+    fallbackCopyFeedbackEmail(email);
+  }
+}
+
+function fallbackCopyFeedbackEmail(text) {
+  var ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try {
+    document.execCommand('copy');
+    if (typeof showToast === 'function') {
+      showToast('تم نسخ البريد الإلكتروني بنجاح: ' + text, 'success');
+    } else {
+      alert('تم نسخ البريد الإلكتروني: ' + text);
+    }
+  } catch (err) {
+    prompt('عنوان البريد الإلكتروني (انسخه من هنا):', text);
+  }
+  document.body.removeChild(ta);
+}
+
+// ==========================================
+// التبديل بين شاشات قسم حول المنظومة الفرعية
+// ==========================================
+function switchAboutSubtab(subtabId) {
+  var subviews = ['aboutSubViewWaqf', 'aboutSubViewFeedback', 'aboutSubViewSysInfo', 'aboutSubViewFuture'];
+  subviews.forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+
+  var buttons = ['btnSubtabWaqf', 'btnSubtabFeedback', 'btnSubtabSysInfo', 'btnSubtabFuture'];
+  buttons.forEach(function(id) {
+    var btn = document.getElementById(id);
+    if (btn) btn.classList.remove('active');
+  });
+
+  var titleEl = document.getElementById('aboutMainTitle');
+  var descEl = document.getElementById('aboutMainDesc');
+
+  if (subtabId === 'waqf') {
+    var v = document.getElementById('aboutSubViewWaqf');
+    if (v) v.style.display = 'block';
+    var b = document.getElementById('btnSubtabWaqf');
+    if (b) b.classList.add('active');
+    if (titleEl) titleEl.textContent = 'حول المنظومة المباركة (وقفٌ للهِ تعالى)';
+    if (descEl) descEl.textContent = 'التعريف بمقرأة التبيان لعلوم القرآن، وإعلان الوقف الخالص لوجه الله لكل مسلم يتصدر لإقراء كتاب الله، وكلمة خادم القرآن الشيخ ابن عباس الفلسطيني.';
+  } else if (subtabId === 'feedback') {
+    var v = document.getElementById('aboutSubViewFeedback');
+    if (v) v.style.display = 'block';
+    var b = document.getElementById('btnSubtabFeedback');
+    if (b) b.classList.add('active');
+    if (titleEl) titleEl.textContent = 'رَجَاءٌ وَدَعْوَةٌ لِأَهْلِ الْقُرْآنِ (المقترحات والتواصل)';
+    if (descEl) descEl.textContent = 'باب الشورى والتناصح مفتوح لأهل القرآن الكريم لتقديم ملحوظاتهم ومقترحاتهم للارتقاء بهذا العمل الوقفي المبارك.';
+  } else if (subtabId === 'sysinfo') {
+    var v = document.getElementById('aboutSubViewSysInfo');
+    if (v) v.style.display = 'block';
+    var b = document.getElementById('btnSubtabSysInfo');
+    if (b) b.classList.add('active');
+    if (titleEl) titleEl.textContent = 'بيئة التشغيل المعتمدة والتوافق التقني';
+    if (descEl) descEl.textContent = 'المواصفات الفنية وبيئات التشغيل المعتمدة لمنظومة مقرأة التبيان لأنظمة ويندوز 10 و 11.';
+  } else if (subtabId === 'future') {
+    var v = document.getElementById('aboutSubViewFuture');
+    if (v) v.style.display = 'block';
+    var b = document.getElementById('btnSubtabFuture');
+    if (b) b.classList.add('active');
+    if (titleEl) titleEl.textContent = 'الآفاق والترقيات المستقبلية للمنظومة';
+    if (descEl) descEl.textContent = 'خارطة التطوير الهندسي: توثيق أسانيد الشيوخ بالسند المتصل وتحرير الإجازات القرآنية بنقرة زر واحدة.';
+  }
+}
+
+/* =========================================================
+   إدارة قائمة الإعدادات المنسدلة والتحديثات واستعادة قاعدة البيانات
+   ========================================================= */
+
+window.toggleNavSettingsMenu = function(event) {
+  if (event) event.stopPropagation();
+  const menu = document.getElementById('navSettingsMenu');
+  const btn = document.getElementById('btnNavSettings');
+  if (!menu) return;
+  const isHidden = menu.classList.contains('hidden') || menu.style.display === 'none';
+  if (isHidden) {
+    menu.classList.remove('hidden');
+    menu.style.display = 'block';
+    if (btn) btn.classList.add('open');
+  } else {
+    menu.classList.add('hidden');
+    menu.style.display = 'none';
+    if (btn) btn.classList.remove('open');
+  }
+};
+
+window.closeNavSettingsMenu = function() {
+  const menu = document.getElementById('navSettingsMenu');
+  const btn = document.getElementById('btnNavSettings');
+  if (menu) {
+    menu.classList.add('hidden');
+    menu.style.display = 'none';
+  }
+  if (btn) btn.classList.remove('open');
+};
+
+document.addEventListener('click', function(e) {
+  const wrap = document.getElementById('navSettingsDropdownWrap');
+  if (wrap && !wrap.contains(e.target)) {
+    closeNavSettingsMenu();
+  }
+});
+
+window.onNavAboutMenuItemClick = function() {
+  closeNavSettingsMenu();
+  if (typeof switchScreen === 'function') {
+    switchScreen('screen-about');
+  }
+};
+
+// ---------------------------------------------------------
+// منظومة التحديث التلقائي والترقية المباشرة
+// ---------------------------------------------------------
+
+appState.latestUpdateData = null;
+
+window.checkForAppUpdates = async function(isManual = false) {
+  try {
+    const res = await fetch(`/api/system/check-updates?force=${isManual ? 'true' : 'false'}`);
+    if (!res.ok) {
+      if (isManual && typeof showToast === 'function') {
+        showToast('تعذر الاتصال بخادم التحديثات حالياً', 'warning');
+      }
+      return;
+    }
+    const data = await res.json();
+    appState.latestUpdateData = data;
+
+    const badgeDot = document.getElementById('navUpdateBadgeDot');
+    const itemBadge = document.getElementById('settingsItemUpdateBadge');
+    const itemDesc = document.getElementById('settingsItemUpdateDesc');
+    const banner = document.getElementById('updateNotificationBanner');
+    const bannerVer = document.getElementById('updateBannerVersion');
+
+    if (data.has_update) {
+      if (badgeDot) badgeDot.classList.remove('hidden');
+      if (itemBadge) itemBadge.classList.remove('hidden');
+      if (itemDesc) itemDesc.textContent = `يتوفر الإصدار الجديد (v${data.latest_version}) 🚀`;
+      if (bannerVer) bannerVer.textContent = `v${data.latest_version}`;
+
+      const snoozed = sessionStorage.getItem('tibyan_update_snooze');
+      if (banner && !snoozed) {
+        banner.classList.remove('hidden');
+        banner.style.display = 'block';
+      }
+
+      if (isManual) {
+        openUpdateModal();
+      }
+    } else {
+      if (badgeDot) badgeDot.classList.add('hidden');
+      if (itemBadge) itemBadge.classList.add('hidden');
+      if (itemDesc) itemDesc.textContent = `أنت تستخدم أحدث إصدار (v${data.current_version})`;
+      if (banner) {
+        banner.classList.add('hidden');
+        banner.style.display = 'none';
+      }
+
+      if (isManual && typeof showToast === 'function') {
+        if (data.status === 'offline') {
+          showToast('أنت في وضع عدم الاتصال (لم يتم فحص GitHub)', 'info');
+        } else {
+          showToast(`أنت تستخدم أحدث إصدار للمقرأة بالفعل (v${data.current_version}) 🟢`, 'success');
+        }
+      }
+    }
+  } catch (err) {
+    if (isManual && typeof showToast === 'function') {
+      showToast('تعذر فحص التحديثات (وضع عدم الاتصال)', 'info');
+    }
+  }
+};
+
+window.onCheckUpdatesMenuItemClick = function() {
+  closeNavSettingsMenu();
+  checkForAppUpdates(true);
+};
+
+window.dismissUpdateBanner = function() {
+  const banner = document.getElementById('updateNotificationBanner');
+  if (banner) {
+    banner.classList.add('hidden');
+    banner.style.display = 'none';
+  }
+  sessionStorage.setItem('tibyan_update_snooze', 'true');
+};
+
+window.openUpdateModal = function() {
+  closeNavSettingsMenu();
+  const modal = document.getElementById('updateAppModal');
+  if (!modal) return;
+
+  const data = appState.latestUpdateData || {
+    current_version: '1.0.0',
+    latest_version: '1.0.0',
+    release_title: 'مقرأة التبيان لعلوم القرآن',
+    release_notes: 'لا توجد ملاحظات إصدار متاحة حالياً.',
+    html_url: 'https://github.com/ibnabbaspl-ship-it/Tibyan-Quran-Desktop-App/releases/latest',
+    download_url: 'https://github.com/ibnabbaspl-ship-it/Tibyan-Quran-Desktop-App/releases/latest',
+    asset_size_mb: 44.2
+  };
+
+  const curEl = document.getElementById('updateModalCurrentVer');
+  const latEl = document.getElementById('updateModalLatestVer');
+  const titleEl = document.getElementById('updateModalReleaseTitle');
+  const dateEl = document.getElementById('updateModalReleaseDate');
+  const notesEl = document.getElementById('updateModalNotesContent');
+  const dlBtn = document.getElementById('btnDownloadUpdateDirect');
+  const ghBtn = document.getElementById('btnOpenGitHubRelease');
+  const sizeEl = document.getElementById('updateModalAssetSize');
+
+  if (curEl) curEl.textContent = `v${data.current_version}`;
+  if (latEl) latEl.textContent = `v${data.latest_version}`;
+  if (titleEl) titleEl.textContent = data.release_title || `الإصدار v${data.latest_version}`;
+  if (dateEl) dateEl.textContent = data.published_at ? `تاريخ النشر: ${data.published_at.substring(0, 10)}` : '';
+  if (notesEl) notesEl.textContent = data.release_notes || 'تحسينات عامة على المنظومة واستقرار الواجهات.';
+  if (dlBtn) dlBtn.href = data.download_url || data.html_url;
+  if (ghBtn) ghBtn.href = data.html_url || 'https://github.com/ibnabbaspl-ship-it/Tibyan-Quran-Desktop-App/releases';
+  if (sizeEl && data.asset_size_mb) sizeEl.textContent = `(${data.asset_size_mb} MB)`;
+
+  modal.style.display = 'flex';
+};
+
+window.closeUpdateModal = function() {
+  const modal = document.getElementById('updateAppModal');
+  if (modal) modal.style.display = 'none';
+};
+
+// ---------------------------------------------------------
+// منظومة استعادة قاعدة البيانات والرجوع للنسخ السابقة
+// ---------------------------------------------------------
+
+let selectedRestoreBackup = null;
+
+window.openRestoreDatabaseModal = function() {
+  closeNavSettingsMenu();
+  const modal = document.getElementById('restoreDatabaseModal');
+  if (!modal) return;
+  modal.style.display = 'flex';
+  loadAvailableBackupsList();
+};
+
+window.closeRestoreDatabaseModal = function() {
+  const modal = document.getElementById('restoreDatabaseModal');
+  if (modal) modal.style.display = 'none';
+  selectedRestoreBackup = null;
+};
+
+window.loadAvailableBackupsList = async function() {
+  const listEl = document.getElementById('restoreBackupsList');
+  const btnConfirm = document.getElementById('btnConfirmRestore');
+  const summaryEl = document.getElementById('restoreSelectedSummary');
+  if (!listEl) return;
+
+  listEl.innerHTML = '<div style="text-align: center; padding: 2rem; color: #64748b;">جاري قراءة النسخ الاحتياطية المتوفرة...</div>';
+  if (btnConfirm) {
+    btnConfirm.disabled = true;
+    btnConfirm.style.opacity = '0.5';
+    btnConfirm.style.cursor = 'not-allowed';
+    btnConfirm.textContent = 'تأكيد استرجاع النسخة المحددة';
+  }
+  if (summaryEl) summaryEl.textContent = 'يرجى تحديد نقطة استرجاع من القائمة أعلاه';
+  selectedRestoreBackup = null;
+
+  try {
+    const res = await fetch('/api/system/backups');
+    if (!res.ok) throw new Error('فشل جلب النسخ الاحتياطية');
+    const data = await res.json();
+    const backups = data.backups || [];
+
+    if (backups.length === 0) {
+      listEl.innerHTML = '<div style="text-align: center; padding: 2rem; color: #64748b; background: #f8fafc; border-radius: 8px;">لا توجد نسخ احتياطية مسجلة بعد في مجلد auto_backups.</div>';
+      return;
+    }
+
+    let html = '';
+    backups.forEach((b, idx) => {
+      const isRec = b.is_recommended;
+      const recClass = isRec ? 'recommended' : '';
+      const recBadge = isRec ? '<span class="backup-card-badge-rec">⭐ موصى به (الأحدث)</span>' : '';
+      const preBadge = b.is_pre_restore ? '<span style="background: #e0e7ff; color: #3730a3; font-size: 0.72rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 999px;">نسخة أمان استرجاع سابق</span>' : '';
+      
+      const s = b.summary || { students: 0, sheikhs: 0, sessions: 0 };
+      const contentSummary = `${s.students} طلاب • ${s.sheikhs} مقرئين • ${s.sessions} جلسة مسجلة`;
+
+      html += `
+        <div class="backup-restore-card ${recClass}" id="backupCard_${idx}" onclick="selectBackupItem('${b.filename}', '${b.datetime_str}', ${idx})">
+          <div style="display: flex; align-items: flex-start; gap: 0.85rem; flex: 1;">
+            <input type="radio" name="selectedBackupRadio" id="radioBackup_${idx}" style="margin-top: 0.35rem; cursor: pointer; accent-color: #047857;">
+            <div>
+              <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem; flex-wrap: wrap;">
+                <strong style="color: #0f172a; font-size: 1rem;">${b.datetime_str}</strong>
+                ${recBadge}
+                ${preBadge}
+                <span style="font-size: 0.78rem; color: #94a3b8; font-family: monospace;">(${b.size_mb} MB)</span>
+              </div>
+              <div style="font-size: 0.84rem; color: #475569; display: flex; align-items: center; gap: 0.4rem;">
+                <span>📊 المحتوى المحفوظ:</span>
+                <span style="font-weight: 600; color: #047857;">${contentSummary}</span>
+              </div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-outline" style="font-size: 0.82rem; padding: 0.35rem 0.85rem; border-radius: 6px; white-space: nowrap;">
+            تحديد 👈
+          </button>
+        </div>
+      `;
+    });
+
+    listEl.innerHTML = html;
+
+    if (backups.length > 0) {
+      selectBackupItem(backups[0].filename, backups[0].datetime_str, 0);
+    }
+  } catch (err) {
+    listEl.innerHTML = `<div style="text-align: center; padding: 2rem; color: #dc2626;">تعذر تحميل قائمة النسخ الاحتياطية: ${err.message}</div>`;
+  }
+};
+
+window.selectBackupItem = function(filename, datetimeStr, index) {
+  selectedRestoreBackup = { filename, datetimeStr };
+  
+  document.querySelectorAll('.backup-restore-card').forEach(c => c.style.outline = 'none');
+  const card = document.getElementById(`backupCard_${index}`);
+  if (card) card.style.outline = '2px solid #047857';
+
+  const radio = document.getElementById(`radioBackup_${index}`);
+  if (radio) radio.checked = true;
+
+  const btnConfirm = document.getElementById('btnConfirmRestore');
+  const summaryEl = document.getElementById('restoreSelectedSummary');
+
+  if (btnConfirm) {
+    btnConfirm.disabled = false;
+    btnConfirm.style.opacity = '1';
+    btnConfirm.style.cursor = 'pointer';
+    btnConfirm.textContent = `تأكيد استرجاع نسخة (${datetimeStr})`;
+  }
+
+  if (summaryEl) {
+    summaryEl.innerHTML = `النسخة المختارة: <strong style="color: #047857;">${datetimeStr}</strong>`;
+  }
+};
+
+window.executeDatabaseRestore = async function() {
+  if (!selectedRestoreBackup || !selectedRestoreBackup.filename) {
+    if (typeof showToast === 'function') showToast('يرجى تحديد نقطة استرجاع أولاً', 'warning');
+    return;
+  }
+
+  const ok = confirm(`تأكيد نهائي لاستعادة قاعدة البيانات:\n\nسيتم استرجاع سجلات المقرأة إلى تاريخ: (${selectedRestoreBackup.datetimeStr}).\nأي جلسات أو بيانات سُجلت بعد هذا التاريخ لن تظهر في النسخة المستعادة.\n\n(ملاحظة أمان: سيقوم النظام بحفظ نسخة احتياطية من حالتك الحالية فوراً قبل الاسترجاع).\n\nهل تريد المتابعة وتأكيد الاسترجاع الآن؟`);
+  if (!ok) return;
+
+  const btnConfirm = document.getElementById('btnConfirmRestore');
+  if (btnConfirm) {
+    btnConfirm.disabled = true;
+    btnConfirm.textContent = 'جاري أخذ نسخة الأمان واسترجاع البيانات...';
+  }
+
+  try {
+    const res = await fetch('/api/system/restore-backup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filename: selectedRestoreBackup.filename })
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'فشلت عملية الاسترجاع');
+
+    if (typeof showToast === 'function') {
+      showToast('تمت استعادة قاعدة البيانات بنجاح تام وحفظ نسخة الأمان 🟢', 'success');
+    }
+
+    closeRestoreDatabaseModal();
+
+    setTimeout(() => {
+      window.location.reload();
+    }, 1200);
+
+  } catch (err) {
+    alert(`تعذر استرجاع قاعدة البيانات: ${err.message}`);
+    if (btnConfirm) {
+      btnConfirm.disabled = false;
+      btnConfirm.textContent = `تأكيد استرجاع نسخة (${selectedRestoreBackup.datetimeStr})`;
+    }
+  }
+};
+
+// فحص التحديثات التلقائي الهادئ عند الإقلاع
+setTimeout(() => {
+  if (typeof checkForAppUpdates === 'function') {
+    checkForAppUpdates(false);
+  }
+}, 3000);
+
+// فحص دوري كل 4 ساعات
+setInterval(() => {
+  if (typeof checkForAppUpdates === 'function') {
+    checkForAppUpdates(false);
+  }
+}, 4 * 60 * 60 * 1000);
+
+// ==========================================================================
+// نظام عزل تمرير عجلة الماوس وحماية النوافذ الخلفية (Scroll Chaining & Isolation)
+// ==========================================================================
+function initUniversalScrollIsolation() {
+  if (window._universalScrollIsolationInitialized) return;
+  window._universalScrollIsolationInitialized = true;
+
+  const overlaySelectors = [
+    '.modal.active',
+    '.modal-overlay.active',
+    '.modal-dialog.active',
+    '.albahes-modal.active',
+    '.swal2-container',
+    '[role="dialog"].active'
+  ].join(', ');
+
+  window.addEventListener('wheel', function(e) {
+    const overlay = e.target.closest(overlaySelectors);
+    if (!overlay) return;
+    if (overlay.offsetParent === null && window.getComputedStyle(overlay).display === 'none') return;
+
+    const deltaY = e.deltaY;
+    if (deltaY !== 0) {
+      let scrollableY = null;
+      let node = e.target;
+      while (node && node !== document.body && node !== document.documentElement) {
+        const style = window.getComputedStyle(node);
+        const canScrollY = (style.overflowY === 'auto' || style.overflowY === 'scroll') && (node.scrollHeight > node.clientHeight);
+        if (canScrollY) {
+          scrollableY = node;
+          break;
+        }
+        if (node === overlay) break;
+        node = node.parentElement;
+      }
+
+      if (!scrollableY) {
+        return;
+      }
+
+      const isAtTop = scrollableY.scrollTop <= 0;
+      const isAtBottom = Math.ceil(scrollableY.scrollTop + scrollableY.clientHeight) >= (scrollableY.scrollHeight - 1.5);
+
+      if ((deltaY < 0 && isAtTop) || (deltaY > 0 && isAtBottom)) {
+        e.preventDefault();
+      }
+    }
+  }, { passive: false });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initUniversalScrollIsolation);
+} else {
+  initUniversalScrollIsolation();
+}
+
+
+/* ==========================================================================
+   🌙☀️ نظام تبديل الوضع الداكن / الفاتح — المحطة الأولى
+   ========================================================================== */
+
+/**
+ * تبديل الوضع بين الداكن والفاتح
+ * يحفظ التفضيل في localStorage ويستعيده تلقائياً عند إعادة التحميل
+ */
+function toggleDarkMode() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+
+  // تفعيل انتقال سلس
+  html.classList.add('theme-transitioning');
+
+  if (isDark) {
+    html.removeAttribute('data-theme');
+    localStorage.setItem('tibyan-theme', 'light');
+  } else {
+    html.setAttribute('data-theme', 'dark');
+    localStorage.setItem('tibyan-theme', 'dark');
+  }
+
+  // إزالة صنف الانتقال بعد اكتمال الحركة
+  setTimeout(() => {
+    html.classList.remove('theme-transitioning');
+  }, 350);
+}
+
+/**
+ * تهيئة الوضع المحفوظ عند تحميل الصفحة
+ * يُنفّذ فوراً لمنع الوميض (FOUC)
+ */
+(function initTheme() {
+  const saved = localStorage.getItem('tibyan-theme');
+  if (saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+})();

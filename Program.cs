@@ -1,0 +1,286 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Management;
+using System.Net;
+using System.Net.Sockets;
+using System.Threading;
+
+namespace TibyanQuranDesktop
+{
+    static class Program
+    {
+        private static string logFile;
+        private static string serverLogFile;
+
+        private static void Log(string msg)
+        {
+            try
+            {
+                File.AppendAllText(logFile, string.Format("[{0:HH:mm:ss.fff}] {1}\r\n", DateTime.Now, msg));
+            }
+            catch { }
+        }
+
+        [STAThread]
+        static void Main(string[] args)
+        {
+            // Disable WPAD proxy lookup to prevent 15-20s latency on WebRequests
+            WebRequest.DefaultWebProxy = null;
+
+            string appDir = AppDomain.CurrentDomain.BaseDirectory;
+            Directory.SetCurrentDirectory(appDir);
+            logFile = Path.Combine(appDir, "launcher.log");
+            serverLogFile = Path.Combine(appDir, "data", "server.log");
+
+            try
+            {
+                string dataDir = Path.Combine(appDir, "data");
+                if (!Directory.Exists(dataDir)) Directory.CreateDirectory(dataDir);
+                File.WriteAllText(logFile, "=== Tibyan Quran Desktop App Starting ===\r\n");
+            }
+            catch { }
+
+            // 1. Single Instance Protection
+            bool isNewInstance;
+            using (Mutex mutex = new Mutex(true, "TibyanQuranDesktopApp_Unique_Mutex", out isNewInstance))
+            {
+                if (!isNewInstance)
+                {
+                    Log("Another instance is already running. Exiting silently.");
+                    return;
+                }
+
+                // 2. Discover available port (default 8000; skips if in use by QuranTajweedManager)
+                int port = FindAvailablePort(8000, 8030);
+                string targetUrl = "http://127.0.0.1:" + port;
+                Log("Discovered available port: " + port);
+
+                // 3. Start Python Backend Silently
+                string pythonExe = Path.Combine(appDir, "python_runtime", "python.exe");
+                if (!File.Exists(pythonExe))
+                {
+                    pythonExe = Path.Combine(appDir, "python_runtime", "pythonw.exe");
+                }
+                if (!File.Exists(pythonExe))
+                {
+                    pythonExe = "python.exe";
+                }
+                Log("Using Python executable: " + pythonExe);
+
+                ProcessStartInfo psiServer = new ProcessStartInfo
+                {
+                    FileName = pythonExe,
+                    Arguments = "app.py",
+                    WorkingDirectory = appDir,
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    WindowStyle = ProcessWindowStyle.Hidden,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
+                };
+                psiServer.EnvironmentVariables["TIBYAN_PORT"] = port.ToString();
+                psiServer.EnvironmentVariables["DESKTOP_LAUNCHER"] = "1";
+
+                Process serverProcess = new Process();
+                serverProcess.StartInfo = psiServer;
+
+                serverProcess.OutputDataReceived += (s, e) =>
+                {
+                    if (e.Data != null)
+                    {
+                        try { File.AppendAllText(serverLogFile, e.Data + "\r\n"); } catch { }
+                    }
+                };
+                serverProcess.ErrorDataReceived += (s, e) =>
+                {
+                    if (e.Data != null)
+                    {
+                        try { File.AppendAllText(serverLogFile, e.Data + "\r\n"); } catch { }
+                    }
+                };
+
+                try
+                {
+                    serverProcess.Start();
+                    serverProcess.BeginOutputReadLine();
+                    serverProcess.BeginErrorReadLine();
+                    Log("Started server process with PID: " + serverProcess.Id);
+                }
+                catch (Exception ex)
+                {
+                    Log("Error starting server: " + ex.Message);
+                }
+
+                // 4. Wait for server readiness via TCP socket (fast, zero proxy overhead)
+                Log("Waiting for server at " + targetUrl + " ...");
+                bool serverReady = WaitForServer(port, 15000);
+                Log("Server readiness status: " + serverReady);
+
+                // 5. Locate Edge for Dedicated Desktop App Mode
+                string edgePath = @"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe";
+                if (!File.Exists(edgePath))
+                {
+                    edgePath = @"C:\Program Files\Microsoft\Edge\Application\msedge.exe";
+                }
+                if (!File.Exists(edgePath))
+                {
+                    edgePath = "msedge.exe";
+                }
+                Log("Using Edge path: " + edgePath);
+
+                string userDataDir = Path.Combine(appDir, "data", ".app_profile");
+                string edgeArgs = string.Format(
+                    "--app=\"{0}\" --user-data-dir=\"{1}\" --window-size=1360,860 --app-id=\"TibyanQuranDesktopApp\" --disable-component-update --disable-features=TranslateUI,msEdgeEntityExtraction,msEdgeShopping,msEdgeWallet,msEdgeProvenanceData --disable-extensions --disable-background-mode --no-first-run --no-default-browser-check",
+                    targetUrl, userDataDir
+                );
+                Log("Launching Edge with args: " + edgeArgs);
+
+                ProcessStartInfo psiWindow = new ProcessStartInfo
+                {
+                    FileName = edgePath,
+                    Arguments = edgeArgs,
+                    UseShellExecute = false
+                };
+
+                Process windowProc = null;
+                try
+                {
+                    windowProc = Process.Start(psiWindow);
+                    Log("Edge process started with PID: " + (windowProc != null ? windowProc.Id.ToString() : "null"));
+                }
+                catch (Exception ex)
+                {
+                    Log("Error launching Edge: " + ex.Message);
+                    try { Process.Start(targetUrl); } catch { }
+                }
+
+                // 6. Give the window 3.5 seconds to establish its processes
+                Thread.Sleep(3500);
+                Log("Initial wait finished. Beginning monitoring loop...");
+
+                // 7. Monitor Window Lifecycle
+                int checks = 0;
+                while (true)
+                {
+                    Thread.Sleep(1000);
+                    checks++;
+                    bool isRunning = IsAppProfileRunning(userDataDir);
+                    if (!isRunning)
+                    {
+                        Log("App window closed by user after " + checks + " checks. Initiating shutdown.");
+                        break;
+                    }
+                }
+
+                // 8. Graceful Server Shutdown & Database Release
+                Log("Shutting down server gracefully...");
+                ShutdownServerGracefully(targetUrl, serverProcess);
+                Log("Desktop app shutdown complete.");
+            }
+        }
+
+        private static int FindAvailablePort(int startPort, int maxPort)
+        {
+            for (int p = startPort; p <= maxPort; p++)
+            {
+                if (IsPortAvailable(p))
+                {
+                    return p;
+                }
+            }
+            return startPort;
+        }
+
+        private static bool IsPortAvailable(int port)
+        {
+            try
+            {
+                TcpListener listener = new TcpListener(IPAddress.Loopback, port);
+                listener.Start();
+                listener.Stop();
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static bool WaitForServer(int port, int timeoutMs)
+        {
+            int elapsed = 0;
+            int interval = 80;
+            while (elapsed < timeoutMs)
+            {
+                try
+                {
+                    using (TcpClient client = new TcpClient())
+                    {
+                        IAsyncResult ar = client.BeginConnect("127.0.0.1", port, null, null);
+                        bool connected = ar.AsyncWaitHandle.WaitOne(TimeSpan.FromMilliseconds(150));
+                        if (connected && client.Connected)
+                        {
+                            client.EndConnect(ar);
+                            return true;
+                        }
+                    }
+                }
+                catch { }
+
+                Thread.Sleep(interval);
+                elapsed += interval;
+            }
+            return false;
+        }
+
+        private static bool IsAppProfileRunning(string profilePath)
+        {
+            try
+            {
+                using (ManagementObjectSearcher searcher = new ManagementObjectSearcher(
+                    "SELECT ProcessId, CommandLine FROM Win32_Process WHERE Name = 'msedge.exe'"))
+                {
+                    foreach (ManagementObject obj in searcher.Get())
+                    {
+                        string cmd = obj["CommandLine"] as string;
+                        if (!string.IsNullOrEmpty(cmd) && cmd.IndexOf(".app_profile", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                return Process.GetProcessesByName("msedge").Length > 0;
+            }
+            return false;
+        }
+
+        private static void ShutdownServerGracefully(string targetUrl, Process serverProcess)
+        {
+            try
+            {
+                HttpWebRequest req = (HttpWebRequest)WebRequest.Create(targetUrl + "/api/system/shutdown");
+                req.Method = "POST";
+                req.Timeout = 1500;
+                req.Proxy = null;
+                using (var resp = req.GetResponse()) { }
+            }
+            catch { }
+
+            if (serverProcess != null && !serverProcess.HasExited)
+            {
+                try
+                {
+                    if (!serverProcess.WaitForExit(2000))
+                    {
+                        serverProcess.Kill();
+                    }
+                }
+                catch { }
+            }
+        }
+    }
+}

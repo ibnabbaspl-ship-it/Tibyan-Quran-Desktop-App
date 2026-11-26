@@ -1,0 +1,2116 @@
+/* ==========================================================================
+   🌙☀️ نظام التصميم الموحد — المحطة الأولى: زر التبديل والوضع الداكن
+   ========================================================================== */
+
+/* ── زر تبديل الوضع ── */
+.btn-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  padding: 0;
+  flex-shrink: 0;
+}
+.btn-theme-toggle:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.4);
+  transform: scale(1.08);
+}
+.btn-theme-toggle:active {
+  transform: scale(0.95);
+}
+/* في الوضع الفاتح: أظهر القمر، أخفِ الشمس */
+.theme-icon-sun  { display: none; }
+.theme-icon-moon { display: block; }
+/* في الوضع الداكن: أظهر الشمس، أخفِ القمر */
+[data-theme="dark"] .theme-icon-sun  { display: block; }
+[data-theme="dark"] .theme-icon-moon { display: none; }
+
+[data-theme="dark"] .btn-theme-toggle {
+  border-color: rgba(251, 191, 36, 0.4);
+  background: rgba(251, 191, 36, 0.1);
+  color: #fbbf24;
+}
+[data-theme="dark"] .btn-theme-toggle:hover {
+  background: rgba(251, 191, 36, 0.2);
+  border-color: rgba(251, 191, 36, 0.6);
+}
+
+/* ── تعزيزات الوضع الداكن للعناصر ذات الألوان الصلبة ── */
+
+/* البطاقات */
+[data-theme="dark"] .card,
+[data-theme="dark"] .student-card,
+[data-theme="dark"] .session-card,
+[data-theme="dark"] .sheikh-card,
+[data-theme="dark"] .khatm-card,
+[data-theme="dark"] .pending-card {
+  background-color: var(--bg-card);
+  border-color: var(--border-default);
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .card-header,
+[data-theme="dark"] .card-title {
+  color: var(--text-primary);
+}
+
+/* الحقول والقوائم المنسدلة */
+[data-theme="dark"] .form-input,
+[data-theme="dark"] select.form-input,
+[data-theme="dark"] textarea.form-input,
+[data-theme="dark"] input[type="text"],
+[data-theme="dark"] input[type="number"],
+[data-theme="dark"] input[type="search"],
+[data-theme="dark"] input[type="date"],
+[data-theme="dark"] input[type="email"],
+[data-theme="dark"] input[type="tel"],
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+  background-color: var(--bg-input) !important;
+  border-color: var(--input-border) !important;
+  color: var(--text-primary) !important;
+}
+[data-theme="dark"] .form-input::placeholder,
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+  color: var(--input-placeholder) !important;
+}
+[data-theme="dark"] .form-input:focus,
+[data-theme="dark"] select.form-input:focus,
+[data-theme="dark"] textarea.form-input:focus {
+  border-color: var(--border-focus) !important;
+  box-shadow: 0 0 0 3px var(--input-focus-ring) !important;
+}
+
+/* التسميات */
+[data-theme="dark"] label,
+[data-theme="dark"] .form-label,
+[data-theme="dark"] .label {
+  color: var(--text-secondary);
+}
+
+/* النوافذ المنبثقة (Modals) */
+[data-theme="dark"] .modal-content,
+[data-theme="dark"] .modal-dialog,
+[data-theme="dark"] .modal-card,
+[data-theme="dark"] .swal2-popup {
+  background-color: var(--bg-card) !important;
+  border-color: var(--border-default) !important;
+  color: var(--text-primary) !important;
+}
+[data-theme="dark"] .swal2-title,
+[data-theme="dark"] .swal2-html-container {
+  color: var(--text-primary) !important;
+}
+
+/* الجداول */
+[data-theme="dark"] table,
+[data-theme="dark"] .data-table {
+  color: var(--text-primary);
+}
+[data-theme="dark"] th {
+  background-color: var(--bg-card-header) !important;
+  color: var(--text-secondary) !important;
+  border-color: var(--border-default) !important;
+}
+[data-theme="dark"] td {
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary);
+}
+[data-theme="dark"] tr:hover td {
+  background-color: var(--bg-hover) !important;
+}
+
+/* شريط ترويسة القسم */
+[data-theme="dark"] .screen-header h2,
+[data-theme="dark"] .section-title,
+[data-theme="dark"] h2, [data-theme="dark"] h3, [data-theme="dark"] h4 {
+  color: var(--text-primary);
+}
+
+/* الأزرار الثانوية والحيادية */
+[data-theme="dark"] .btn-secondary,
+[data-theme="dark"] .btn-outline {
+  background-color: var(--btn-secondary-bg);
+  color: var(--btn-secondary-text);
+  border-color: var(--border-default);
+}
+[data-theme="dark"] .btn-secondary:hover,
+[data-theme="dark"] .btn-outline:hover {
+  background-color: var(--btn-secondary-hover);
+}
+
+/* أزرار الخطر */
+[data-theme="dark"] .btn-danger-shutdown {
+  background-color: var(--btn-danger-bg) !important;
+  color: var(--btn-danger-text) !important;
+  border-color: var(--btn-danger-border) !important;
+}
+
+/* الشارات والتصنيفات */
+[data-theme="dark"] .badge,
+[data-theme="dark"] .tag,
+[data-theme="dark"] .chip {
+  border-color: var(--border-default);
+}
+
+/* الفاصل الأفقي */
+[data-theme="dark"] hr {
+  border-color: var(--border-subtle);
+}
+
+/* شريط الإحصائيات — يحتفظ بمظهره الليلي */
+[data-theme="dark"] .stat-pill {
+  background: var(--stat-pill-bg);
+}
+
+/* كتلة الكود */
+[data-theme="dark"] code, [data-theme="dark"] pre {
+  background-color: var(--bg-raised);
+  color: var(--text-primary);
+  border-color: var(--border-default);
+}
+
+/* نص الآيات القرآنية — تعزيز الوضوح */
+[data-theme="dark"] .quran-text,
+[data-theme="dark"] .verse-text,
+[data-theme="dark"] .ayah-text,
+[data-theme="dark"] .albahes-word-chip {
+  color: var(--text-quran) !important;
+}
+
+/* أقسام Accordion */
+[data-theme="dark"] .accordion-header,
+[data-theme="dark"] .collapsible-header {
+  background-color: var(--bg-card-header);
+  color: var(--text-primary);
+  border-color: var(--border-default);
+}
+[data-theme="dark"] .accordion-body,
+[data-theme="dark"] .collapsible-body {
+  background-color: var(--bg-card);
+  border-color: var(--border-default);
+}
+
+/* القوائم المنسدلة المخصصة */
+[data-theme="dark"] .dropdown-menu,
+[data-theme="dark"] .popover,
+[data-theme="dark"] .custom-select-dropdown {
+  background-color: var(--bg-card) !important;
+  border-color: var(--border-default) !important;
+  box-shadow: var(--shadow-popup) !important;
+}
+[data-theme="dark"] .dropdown-item:hover,
+[data-theme="dark"] .custom-select-option:hover {
+  background-color: var(--bg-hover) !important;
+}
+
+/* الحاوية الرئيسية */
+[data-theme="dark"] .main-container {
+  color: var(--text-primary);
+}
+
+/* شريط التقدم */
+[data-theme="dark"] .progress-bar-bg,
+[data-theme="dark"] .progress-track {
+  background-color: var(--border-default);
+}
+
+/* رسائل التنبيه */
+[data-theme="dark"] .alert-success { background-color: var(--success-bg); color: var(--success-text); border-color: var(--success-border); }
+[data-theme="dark"] .alert-warning { background-color: var(--warning-bg); color: var(--warning-text); border-color: var(--warning-border); }
+[data-theme="dark"] .alert-danger,
+[data-theme="dark"] .alert-error  { background-color: var(--error-bg);   color: var(--error-text);   border-color: var(--error-border); }
+[data-theme="dark"] .alert-info   { background-color: var(--info-bg);    color: var(--info-text);    border-color: var(--info-border); }
+
+/* خط فاصل ذهبي في الوضع الداكن */
+[data-theme="dark"] .app-header {
+  border-bottom-color: var(--header-border);
+}
+
+/* تحسين ظل البطاقات */
+[data-theme="dark"] .card,
+[data-theme="dark"] .student-card,
+[data-theme="dark"] .session-card {
+  box-shadow: var(--shadow-card);
+}
+
+/* الحالات الفارغة (Empty States) */
+[data-theme="dark"] .empty-state,
+[data-theme="dark"] .no-data {
+  color: var(--text-muted);
+}
+
+/* Tooltip */
+[data-theme="dark"] .tooltip,
+[data-theme="dark"] [data-tooltip]::after {
+  background-color: var(--bg-raised);
+  color: var(--text-primary);
+  border-color: var(--border-default);
+}
+
+
+/* ==========================================================================
+   🕌 المحطة الثانية: منظومة المقرئين وعارض سلاسل الأسانيد القرآنية الملكية
+   ========================================================================== */
+
+/* ── بطاقة المقرئ المعتمد والمميز ── */
+.sheikh-row-approved {
+  background: rgba(16, 185, 129, 0.06) !important;
+  border-inline-start: 4px solid var(--primary-base) !important;
+}
+
+[data-theme="dark"] .sheikh-row-approved {
+  background: rgba(16, 185, 129, 0.12) !important;
+  border-inline-start: 4px solid var(--primary-light) !important;
+}
+
+.badge-approved-sheikh {
+  background: linear-gradient(135deg, #047857 0%, #065f46 100%);
+  color: #ffffff;
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  box-shadow: 0 1px 3px rgba(4, 120, 87, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+[data-theme="dark"] .badge-approved-sheikh {
+  background: linear-gradient(135deg, #065f46 0%, #047857 100%);
+  box-shadow: 0 1px 4px rgba(16, 185, 129, 0.4);
+}
+
+/* ── نافذة استعراض السند القرآني الملكي ── */
+.sanad-royal-modal-dialog {
+  max-width: 860px;
+  width: 95vw;
+}
+
+.sanad-certificate-container {
+  background: var(--bg-card);
+  border: 2px solid var(--gold-accent);
+  border-radius: 12px;
+  padding: 2rem 2.25rem;
+  position: relative;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+  margin-bottom: 1.5rem;
+}
+
+[data-theme="dark"] .sanad-certificate-container {
+  background: var(--bg-card);
+  border-color: var(--gold-accent);
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.45);
+}
+
+/* إطار زخرفي داخلي */
+.sanad-certificate-inner-border {
+  border: 1px dashed rgba(217, 119, 6, 0.45);
+  border-radius: 8px;
+  padding: 1.5rem;
+  position: relative;
+}
+
+[data-theme="dark"] .sanad-certificate-inner-border {
+  border-color: rgba(251, 191, 36, 0.35);
+}
+
+.sanad-header-crest {
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+
+.sanad-header-title {
+  font-family: var(--font-arabic, 'Amiri', serif);
+  font-size: 1.75rem;
+  color: var(--primary-dark);
+  font-weight: 700;
+  margin: 0.4rem 0;
+  line-height: 1.4;
+}
+
+[data-theme="dark"] .sanad-header-title {
+  color: var(--gold-accent);
+}
+
+.sanad-header-subtitle {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.sanad-qiraat-badge-wrap {
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+  margin: 1rem 0;
+  flex-wrap: wrap;
+}
+
+.sanad-qiraat-pill {
+  background: var(--bg-active);
+  color: var(--primary-base);
+  border: 1px solid var(--border-default);
+  padding: 0.35rem 0.85rem;
+  border-radius: 6px;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+[data-theme="dark"] .sanad-qiraat-pill {
+  background: var(--bg-hover);
+  color: var(--primary-light);
+  border-color: var(--border-strong);
+}
+
+/* ── متن سلسلة السند الشريف ── */
+.sanad-chain-body {
+  font-family: var(--font-quran, 'Amiri Quran', 'Amiri', serif);
+  font-size: 1.18rem;
+  line-height: 2.3;
+  color: var(--text-primary);
+  text-align: justify;
+  background: var(--bg-base);
+  border-radius: 8px;
+  padding: 1.5rem 1.75rem;
+  border: 1px solid var(--border-subtle);
+  margin: 1.25rem 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+[data-theme="dark"] .sanad-chain-body {
+  background: rgba(11, 15, 26, 0.7);
+  color: var(--text-quran);
+  border-color: var(--border-default);
+}
+
+/* ── وصية الإسناد والمشايخ المباشرين ── */
+.sanad-wasiyyah-box {
+  background: rgba(254, 243, 199, 0.45);
+  border: 1px solid var(--warning-border);
+  border-radius: 8px;
+  padding: 1.1rem 1.4rem;
+  margin-top: 1.2rem;
+  font-size: 0.94rem;
+  line-height: 1.8;
+  color: var(--warning-text);
+}
+
+[data-theme="dark"] .sanad-wasiyyah-box {
+  background: rgba(66, 53, 14, 0.35);
+  border-color: rgba(251, 191, 36, 0.3);
+  color: var(--text-primary);
+}
+
+.sanad-direct-shuyookh-box {
+  background: var(--bg-active);
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.25rem;
+  font-size: 0.95rem;
+  line-height: 1.75;
+  color: var(--text-primary);
+}
+
+/* ── شريط إجراءات السند (عرض، طباعة، إغلاق) ── */
+.sanad-modal-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-default);
+}
+
+/* ── قواعد الطباعة القرآنية الرسمية للسند ── */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #sanadPrintArea, #sanadPrintArea * {
+    visibility: visible;
+  }
+  #sanadPrintArea {
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 1.5cm;
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: none !important;
+  }
+  .sanad-certificate-container {
+    border: 3px double #92400e !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    page-break-inside: avoid;
+  }
+  .sanad-chain-body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: none !important;
+    font-size: 14pt !important;
+    line-height: 2.2 !important;
+  }
+  .sanad-header-title {
+    color: #064e3b !important;
+  }
+  .sanad-modal-actions, .btn-close, .modal-overlay {
+    display: none !important;
+  }
+}
+
+
+/* ==========================================================================
+   🎓 المحطة الثالثة: منظومة الطلاب وسجلات الحلقات وملف الإنجاز الذكي
+   ========================================================================== */
+
+/* ── ترقية وتنسيق الرقم الأكاديمي الملكي ── */
+.academic-id-token {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--bg-active);
+  color: var(--primary-base);
+  border: 1px solid rgba(4, 120, 87, 0.25);
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-weight: 700;
+  font-size: 0.86rem;
+  letter-spacing: 0.5px;
+  padding: 0.18rem 0.55rem;
+  border-radius: var(--radius-sm);
+  direction: ltr;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+[data-theme="dark"] .academic-id-token {
+  background: rgba(16, 185, 129, 0.12);
+  color: var(--primary-light);
+  border-color: rgba(52, 211, 153, 0.3);
+}
+
+.academic-id-token:hover {
+  border-color: var(--gold-accent);
+  box-shadow: 0 1px 4px rgba(217, 119, 6, 0.2);
+}
+
+.academic-id-copy-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.academic-id-copy-btn:hover {
+  color: var(--gold-accent);
+  transform: scale(1.15);
+}
+
+/* ── شارات الأعذار الدائمة والمؤقتة بنظام التصميم الموحد ── */
+.badge-standing-permanent {
+  background: rgba(14, 165, 233, 0.1) !important;
+  color: #0284c7 !important;
+  border: 1px solid rgba(14, 165, 233, 0.3) !important;
+  font-size: 0.74rem;
+  font-weight: 700;
+  margin-inline-start: 6px;
+  vertical-align: middle;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+[data-theme="dark"] .badge-standing-permanent {
+  background: rgba(14, 165, 233, 0.18) !important;
+  color: #38bdf8 !important;
+  border-color: rgba(56, 189, 248, 0.35) !important;
+}
+
+.badge-standing-temporary {
+  background: var(--warning-bg) !important;
+  color: var(--warning-text) !important;
+  border: 1px solid var(--warning-border) !important;
+  font-size: 0.74rem;
+  font-weight: 700;
+  margin-inline-start: 6px;
+  vertical-align: middle;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+[data-theme="dark"] .badge-standing-temporary {
+  background: rgba(245, 158, 11, 0.18) !important;
+  color: #fbbf24 !important;
+  border-color: rgba(251, 191, 36, 0.35) !important;
+}
+
+/* ── ترقية بطاقات الإنجاز في ملف الطالب الشامل ── */
+.academic-master-header {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.5rem;
+  box-shadow: var(--shadow-card);
+}
+
+[data-theme="dark"] .academic-master-header {
+  background: var(--bg-card);
+  border-color: var(--border-default);
+}
+
+.academic-nav-switch {
+  background: var(--bg-base);
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  padding: 0.35rem;
+  display: inline-flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+[data-theme="dark"] .academic-nav-switch {
+  background: var(--bg-card-header);
+  border-color: var(--border-default);
+}
+
+.academic-tab-btn {
+  background: transparent;
+  color: var(--text-secondary);
+  border: none;
+  padding: 0.55rem 1rem;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  transition: all 0.2s ease;
+}
+
+.academic-tab-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.academic-tab-btn.active {
+  background: var(--primary-base);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(4, 120, 87, 0.25);
+}
+
+[data-theme="dark"] .academic-tab-btn.active {
+  background: var(--primary-base);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.35);
+}
+
+
+/* ==========================================================================
+   📖 المحطة الرابعة: محرك جلسات التسميع وعارض تقسيمات المصحف الشريف
+   ========================================================================== */
+
+/* ── شريط التقسيم القرآني المعياري الملكي ── */
+.recitation-division-row {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1rem;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.02);
+  transition: all 0.2s ease;
+}
+
+[data-theme="dark"] .recitation-division-row {
+  background: var(--bg-card-header);
+  border-color: var(--border-strong);
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+.recitation-division-row label {
+  color: var(--text-secondary);
+  font-weight: 700;
+  font-size: 0.82rem;
+}
+
+[data-theme="dark"] .recitation-division-row label {
+  color: var(--text-primary);
+}
+
+.recitation-division-row .form-input {
+  background: var(--bg-card) !important;
+  color: var(--text-primary) !important;
+  border: 1.5px solid var(--border-default) !important;
+  font-weight: 700;
+  border-radius: var(--radius-sm);
+  transition: all 0.2s ease;
+}
+
+[data-theme="dark"] .recitation-division-row .form-input {
+  background: var(--bg-input) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-strong) !important;
+}
+
+.recitation-division-row .form-input:focus {
+  border-color: var(--primary-base) !important;
+  box-shadow: 0 0 0 3px var(--input-focus-ring) !important;
+}
+
+/* ── بطاقات المشتركين العلوية في الجلسة ── */
+.top-participant-card {
+  background: var(--bg-card) !important;
+  border: 1.5px solid var(--border-default) !important;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  transition: all 0.2s ease;
+}
+
+[data-theme="dark"] .top-participant-card {
+  background: var(--bg-card) !important;
+  border-color: var(--border-default) !important;
+}
+
+.top-participant-card:hover {
+  border-color: var(--primary-base) !important;
+}
+
+.top-card-label {
+  color: var(--text-primary) !important;
+  font-weight: 700;
+}
+
+/* ── لوحة تحكم الشيخ وأزرار الحفظ وقائمة الانتظار ── */
+.btn-save-session-main {
+  background: linear-gradient(135deg, #047857 0%, #065f46 100%) !important;
+  color: #ffffff !important;
+  border: none !important;
+  box-shadow: 0 2px 6px rgba(4, 120, 87, 0.3) !important;
+  transition: all 0.25s ease !important;
+}
+
+.btn-save-session-main:hover {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(4, 120, 87, 0.4) !important;
+}
+
+.btn-warning-hold {
+  background: var(--warning-bg) !important;
+  color: var(--warning-text) !important;
+  border: 1.5px solid var(--warning-border) !important;
+  transition: all 0.25s ease !important;
+}
+
+[data-theme="dark"] .btn-warning-hold {
+  background: rgba(245, 158, 11, 0.16) !important;
+  color: #fbbf24 !important;
+  border-color: rgba(251, 191, 36, 0.35) !important;
+}
+
+.btn-warning-hold:hover {
+  background: rgba(245, 158, 11, 0.25) !important;
+  transform: translateY(-1px);
+}
+
+/* ── بطاقة قائمة الانتظار (الجلسات المعلقة) ── */
+.card-waiting-list-enhanced {
+  border-inline-start: 4px solid var(--warning-text) !important;
+}
+
+[data-theme="dark"] .card-waiting-list-enhanced {
+  border-inline-start: 4px solid var(--gold-accent) !important;
+}
+
+/* ==========================================================================
+   ⚖️ المحطة الخامسة: منظومة التجويد الذكية وميزان الإتقان والاستحقاق
+   ========================================================================== */
+
+/* ── منتقي التجويد الذكي في الوضع الداكن ── */
+[data-theme="dark"] .smart-tajweed-picker {
+  background: var(--bg-card) !important;
+  border-color: var(--border-default) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3) !important;
+}
+
+[data-theme="dark"] .picker-header-toggle {
+  background: var(--bg-hover) !important;
+}
+
+/* ── زر بوابة ميزان الإتقان والاستحقاق ── */
+.btn-mizan-gateway {
+  border-color: var(--gold-accent) !important;
+  box-shadow: 0 4px 12px rgba(212, 175, 55, 0.12) !important;
+}
+
+[data-theme="dark"] .btn-mizan-gateway {
+  background: linear-gradient(135deg, #090d16 0%, #151d30 50%, #090d16 100%) !important;
+  border-color: var(--gold-accent) !important;
+  box-shadow: 0 4px 16px rgba(212, 175, 55, 0.2) !important;
+}
+
+/* ── نافذة ميزان الإتقان والاستحقاق المنبثقة ── */
+[data-theme="dark"] .modal-dialog-mizan {
+  background: var(--bg-card) !important;
+  border-color: var(--border-strong) !important;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75) !important;
+}
+
+[data-theme="dark"] .mizan-modal-body {
+  background: var(--bg-base) !important;
+}
+
+[data-theme="dark"] .mizan-student-badge-card {
+  background: var(--bg-card) !important;
+  border-color: var(--border-default) !important;
+}
+
+[data-theme="dark"] .mizan-student-name {
+  color: var(--gold-accent) !important;
+}
+
+[data-theme="dark"] .mizan-student-status-badge {
+  background: rgba(212, 175, 55, 0.15) !important;
+  color: var(--gold-accent) !important;
+  border-color: rgba(212, 175, 55, 0.35) !important;
+}
+
+[data-theme="dark"] .mizan-start-surah-section {
+  background: var(--bg-card) !important;
+  border-color: var(--border-default) !important;
+}
+
+[data-theme="dark"] .mizan-modal-footer {
+  background: var(--bg-card) !important;
+  border-top-color: var(--border-default) !important;
+}
+
+/* ── تعزيز بطاقات القرار في الميزان ── */
+.mizan-decision-card {
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+.mizan-decision-card::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  background: linear-gradient(180deg, rgba(255,255,255,0.08) 0%, transparent 100%) !important;
+  pointer-events: none !important;
+}
+
+[data-theme="dark"] .btn-khatm-ijazah-main {
+  background: linear-gradient(135deg, #064e3b 0%, #047857 50%, #059669 100%) !important;
+  box-shadow: 0 4px 15px rgba(5, 150, 105, 0.35) !important;
+  border: 1.5px solid rgba(16, 185, 129, 0.4) !important;
+}
+
+[data-theme="dark"] .btn-khatm-no-ijazah-main {
+  background: linear-gradient(135deg, #111827 0%, #1e3a8a 50%, #1e293b 100%) !important;
+  box-shadow: 0 4px 15px rgba(30, 58, 138, 0.35) !important;
+  border: 1.5px solid rgba(59, 130, 246, 0.4) !important;
+}
+
+/* ── أشرطة الأخطاء التراكمية في ملف إنجاز الطالب ── */
+[data-theme="dark"] .error-bar-item .error-bar-header span:first-child {
+  color: var(--text-primary) !important;
+  font-weight: 600 !important;
+}
+
+[data-theme="dark"] .error-bar-item .error-bar-header span:last-child {
+  color: #fbbf24 !important;
+}
+
+[data-theme="dark"] .error-bar-track {
+  background: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* ==========================================================================
+   📖 المحطة السادسة: الباحث الموسوعي القرآني ومحرك التفسير والإعراب
+   ========================================================================== */
+
+/* ── شاشة الكتب والمراجع الموسوعية في الوضع الداكن ── */
+[data-theme="dark"] .books-hero-card {
+  background: linear-gradient(135deg, #063d2e 0%, #064e3b 60%, #0a251e 100%) !important;
+  border: 1px solid var(--border-default) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4) !important;
+}
+
+[data-theme="dark"] .category-badge {
+  background: rgba(16, 185, 129, 0.15) !important;
+  color: #34d399 !important;
+  border-color: rgba(16, 185, 129, 0.35) !important;
+}
+
+[data-theme="dark"] .book-card {
+  background: var(--bg-card) !important;
+  border-color: var(--border-default) !important;
+  box-shadow: var(--shadow-sm) !important;
+}
+
+[data-theme="dark"] .book-card:hover {
+  border-color: var(--gold-accent) !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45) !important;
+}
+
+[data-theme="dark"] .book-title {
+  color: var(--gold-accent) !important;
+}
+
+[data-theme="dark"] .book-author {
+  color: #34d399 !important;
+}
+
+[data-theme="dark"] .book-features {
+  border-top-color: var(--border-subtle) !important;
+}
+
+[data-theme="dark"] .tag-matn {
+  background: rgba(16, 185, 129, 0.15) !important;
+  color: #34d399 !important;
+  border-color: rgba(16, 185, 129, 0.35) !important;
+}
+
+[data-theme="dark"] .tag-qiraat {
+  background: rgba(212, 175, 55, 0.15) !important;
+  color: #fbbf24 !important;
+  border-color: rgba(212, 175, 55, 0.35) !important;
+}
+
+/* ── زر الجامع في التفسير بشاشة التسميع المباشرة ── */
+.btn-albahes-ayah {
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%) !important;
+  border: 1px solid #38bdf8 !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 5px rgba(2, 132, 199, 0.25) !important;
+  transition: all 0.2s ease !important;
+}
+
+.btn-albahes-ayah:hover {
+  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%) !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 4px 10px rgba(14, 165, 233, 0.35) !important;
+}
+
+[data-theme="dark"] .btn-albahes-ayah {
+  background: linear-gradient(135deg, #0369a1 0%, #0c4a6e 100%) !important;
+  border-color: rgba(56, 189, 248, 0.6) !important;
+  box-shadow: 0 2px 8px rgba(3, 105, 161, 0.4) !important;
+}
+
+/* ── نافذة موسوعة الباحث الكبرى ── */
+.albahes-modal-content {
+  background: var(--bg-card) !important;
+  border: 1.5px solid var(--border-strong) !important;
+}
+
+.albahes-modal-body {
+  background: var(--bg-base) !important;
+}
+
+[data-theme="dark"] .albahes-modal-content {
+  background: #0b1120 !important;
+  border-color: #334155 !important;
+  box-shadow: 0 25px 65px rgba(0, 0, 0, 0.85) !important;
+}
+
+[data-theme="dark"] .albahes-modal-body {
+  background: #060911 !important;
+}
+
+[data-theme="dark"] .albahes-modal-header {
+  background: linear-gradient(135deg, #060911 0%, #0f172a 50%, #02132e 100%) !important;
+  border-bottom: 2px solid var(--gold-accent) !important;
+}
+
+[data-theme="dark"] .albahes-badge-db {
+  border-color: var(--gold-accent) !important;
+  color: var(--gold-accent) !important;
+  background: rgba(212, 175, 55, 0.12) !important;
+}
+
+[data-theme="dark"] .albahes-select,
+[data-theme="dark"] .btn-albahes-tool,
+[data-theme="dark"] .albahes-search-box {
+  background: #0f172a !important;
+  border-color: #334155 !important;
+  color: #f8fafc !important;
+}
+
+[data-theme="dark"] .btn-albahes-tool:hover {
+  background: #1e293b !important;
+  border-color: var(--gold-accent) !important;
+  color: var(--gold-accent) !important;
+}
+
+/* ── صندوق الآية والكلمات التفاعلية ── */
+[data-theme="dark"] .albahes-verse-box {
+  background: linear-gradient(180deg, #060b18 0%, #0a1124 100%) !important;
+  border-color: #1e293b !important;
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.6) !important;
+}
+
+[data-theme="dark"] .albahes-word-chip {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #f1f5f9 !important;
+}
+
+[data-theme="dark"] .albahes-word-chip:hover {
+  background: rgba(56, 189, 248, 0.2) !important;
+  border-color: #38bdf8 !important;
+  color: #ffffff !important;
+}
+
+[data-theme="dark"] .albahes-word-chip.active {
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%) !important;
+  border-color: #38bdf8 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 20px rgba(56, 189, 248, 0.5) !important;
+}
+
+/* ── فاحص الكلمة المحددة ── */
+[data-theme="dark"] .albahes-word-inspector {
+  background: #080e1c !important;
+  border-color: #1e3a8a !important;
+}
+
+[data-theme="dark"] .albahes-detail-card:not(.albahes-section-maximized) {
+  background: rgba(15, 23, 42, 0.8) !important;
+  border-color: #1e293b !important;
+}
+
+/* ── الدرع العازل لمنع الشفافية وحجب المحتوى السفلي تماماً في وضع التكبير الشامل (Dark Mode) ── */
+[data-theme="dark"] .albahes-section-maximized,
+[data-theme="dark"] .albahes-detail-card.albahes-section-maximized {
+  background: #091326 !important;
+  background-color: #091326 !important;
+  border: 2px solid #3b82f6 !important;
+  color: #f8fafc !important;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.95) !important;
+  isolation: isolate !important;
+}
+
+[data-theme="dark"] .albahes-tajweed-box.albahes-section-maximized {
+  background: linear-gradient(135deg, #064e3b 0%, #065f46 100%) !important;
+  border: 2px solid #34d399 !important;
+  color: #ecfdf5 !important;
+  isolation: isolate !important;
+}
+
+[data-theme="dark"] .albahes-tafsir-section.albahes-section-maximized {
+  background: #0b1120 !important;
+  background-color: #0b1120 !important;
+  border: 2px solid #94a3b8 !important;
+  color: #f8fafc !important;
+  isolation: isolate !important;
+}
+
+[data-theme="dark"] .albahes-extra-box.albahes-section-maximized {
+  background: #0f172a !important;
+  background-color: #0f172a !important;
+  border: 2px solid #38bdf8 !important;
+  color: #f8fafc !important;
+  isolation: isolate !important;
+}
+
+[data-theme="dark"] .albahes-verse-box.albahes-section-maximized {
+  background: linear-gradient(135deg, #091326 0%, #0f172a 100%) !important;
+  border: 2px solid #3b82f6 !important;
+  color: #ffffff !important;
+  isolation: isolate !important;
+}
+
+[data-theme="dark"] .albahes-maximized-toolbar {
+  background: #0f172a !important;
+  backdrop-filter: none !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15) !important;
+}
+
+[data-theme="dark"] .albahes-detail-card.albahes-section-maximized .albahes-qeraat-row {
+  background: #050a16 !important;
+  border: 1px solid rgba(59, 130, 246, 0.25) !important;
+}
+
+/* ── عارض أمهات كتب التفسير الستة ── */
+[data-theme="dark"] .albahes-tafsir-section {
+  background: var(--bg-card) !important;
+  border-color: var(--border-default) !important;
+}
+
+[data-theme="dark"] .albahes-tafsir-header-bar {
+  background: var(--bg-elevated) !important;
+  border-bottom-color: var(--border-default) !important;
+}
+
+[data-theme="dark"] .albahes-tab-btn {
+  background: var(--bg-card) !important;
+  border-color: var(--border-strong) !important;
+  color: var(--text-secondary) !important;
+}
+
+[data-theme="dark"] .albahes-tab-btn:hover {
+  background: var(--bg-hover) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--gold-accent) !important;
+}
+
+[data-theme="dark"] .albahes-tab-btn.active {
+  background: linear-gradient(135deg, #047857 0%, #065f46 100%) !important;
+  color: #ffffff !important;
+  border-color: #10b981 !important;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3) !important;
+}
+
+[data-theme="dark"] .albahes-tafsir-source-bar {
+  background: var(--bg-base) !important;
+  border-top-color: var(--border-default) !important;
+}
+
+[data-theme="dark"] .btn-albahes-action {
+  background: var(--bg-card) !important;
+  border-color: var(--border-default) !important;
+  color: var(--text-primary) !important;
+}
+
+[data-theme="dark"] .btn-albahes-action:hover {
+  background: var(--bg-hover) !important;
+  border-color: var(--gold-accent) !important;
+  color: var(--gold-accent) !important;
+}
+
+/* ==========================================================================
+   👑 المحطة السابعة والأخيرة: محرك الإجازات القرآنية ووثائق الأسانيد الملكية
+   ========================================================================== */
+
+/* ── زر استعراض الشهادة الملكية في جدول الإجازات ── */
+.btn-ijazah-royal {
+  background: linear-gradient(135deg, #b45309 0%, #d97706 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid #f59e0b !important;
+  font-weight: 700 !important;
+  font-size: 0.8rem !important;
+  padding: 0.25rem 0.65rem !important;
+  border-radius: 6px !important;
+  box-shadow: 0 1px 3px rgba(180, 83, 9, 0.25) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.35rem !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+}
+
+.btn-ijazah-royal:hover {
+  background: linear-gradient(135deg, #d97706 0%, #b45309 100%) !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 4px 10px rgba(180, 83, 9, 0.35) !important;
+  color: #ffffff !important;
+}
+
+[data-theme="dark"] .btn-ijazah-royal {
+  background: linear-gradient(135deg, #92400e 0%, #78350f 100%) !important;
+  border-color: var(--gold-accent) !important;
+  color: #fef3c7 !important;
+  box-shadow: 0 2px 6px rgba(212, 175, 55, 0.2) !important;
+}
+
+/* ── قسم سجل الإجازات في الوضع الداكن ── */
+[data-theme="dark"] #paneAcademicIjazahs .screen-header h3 {
+  color: var(--text-primary) !important;
+}
+
+[data-theme="dark"] #paneAcademicIjazahs .section-desc {
+  color: var(--text-muted) !important;
+}
+
+/* ── نافذة تسجيل وتعديل الإجازة في الوضع الداكن ── */
+[data-theme="dark"] #ijazahModal .modal-dialog {
+  background: var(--bg-card) !important;
+  border-color: var(--border-strong) !important;
+}
+
+[data-theme="dark"] #ijazahModal .modal-header {
+  border-bottom-color: var(--border-default) !important;
+}
+
+[data-theme="dark"] #ijazahModal .modal-footer {
+  border-top-color: var(--border-default) !important;
+}
+
+/* ── أستوديو لوحة الإجازة الملكية ── */
+.modal-royal-studio {
+  background: rgba(15, 23, 42, 0.85) !important;
+  backdrop-filter: blur(8px) !important;
+}
+
+.royal-studio-window {
+  border: 2px solid var(--gold-accent) !important;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75) !important;
+}
+
+.royal-studio-header {
+  background: linear-gradient(135deg, #090d16 0%, #151d30 50%, #090d16 100%) !important;
+  border-bottom: 2px solid var(--gold-accent) !important;
+}
+
+.royal-studio-title {
+  color: var(--gold-accent) !important;
+}
+
+.royal-studio-canvas {
+  background: radial-gradient(circle at center, #111827 0%, #030712 100%) !important;
+}
+
+/* ── محرك الطباعة الملكي النقي ── */
+@media print {
+  body.printing-royal-ijazah > * {
+    display: none !important;
+  }
+  body.printing-royal-ijazah #royalIjazahStudioModal {
+    display: block !important;
+    visibility: visible !important;
+    position: static !important;
+    background: #ffffff !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  body.printing-royal-ijazah #royalIjazahStudioModal * {
+    visibility: visible !important;
+  }
+  body.printing-royal-ijazah .royal-studio-header,
+  body.printing-royal-ijazah .royal-studio-toolbar,
+  body.printing-royal-ijazah .toolbar-actions,
+  body.printing-royal-ijazah .btn-studio-close {
+    display: none !important;
+  }
+  body.printing-royal-ijazah .royal-studio-window {
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    width: 100% !important;
+    height: auto !important;
+    max-width: none !important;
+  }
+  body.printing-royal-ijazah .royal-studio-canvas {
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+  body.printing-royal-ijazah .royal-sheet-container {
+    filter: none !important;
+    box-shadow: none !important;
+  }
+  body.printing-royal-ijazah .royal-ijazah-sheet {
+    box-shadow: none !important;
+    margin: 0 auto !important;
+    page-break-inside: avoid !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
+/* =========================================================
+   ترقية الوضع الداكن الفاخر v1.0.1 (Royal Dark Mode Polish)
+   علاج البطاقات البيضاء الشاذة وضبط تباين الحاويات والنصوص
+   ========================================================= */
+
+[data-theme="dark"] .card-enrollment-banner {
+  background: linear-gradient(135deg, #0f172a 0%, #064e3b 100%) !important;
+  border: 1.5px solid rgba(16, 185, 129, 0.35) !important;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.35) !important;
+}
+
+[data-theme="dark"] .enrollment-compact-box,
+[data-theme="dark"] .enrollment-student-badge,
+[data-theme="dark"] .enrollment-date-box {
+  background: rgba(15, 23, 42, 0.85) !important;
+  border-color: rgba(51, 65, 85, 0.8) !important;
+}
+
+[data-theme="dark"] .enrollment-compact-label,
+[data-theme="dark"] .enrollment-student-badge .student-label,
+[data-theme="dark"] .enrollment-date-label {
+  color: #94a3b8 !important;
+}
+
+[data-theme="dark"] .enrollment-compact-val,
+[data-theme="dark"] .enrollment-student-badge strong,
+[data-theme="dark"] .enrollment-date-val {
+  color: #f1f5f9 !important;
+}
+
+[data-theme="dark"] .iqraa-header-card {
+  background: linear-gradient(135deg, #0b1523 0%, #062e24 50%, #0b1523 100%) !important;
+  border: 1.5px solid rgba(16, 185, 129, 0.35) !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4) !important;
+}
+
+[data-theme="dark"] .iqraa-header-card .reading-mode-section {
+  border-bottom: 1px dashed rgba(16, 185, 129, 0.35) !important;
+}
+
+[data-theme="dark"] .iqraa-header-card .mode-label-row label {
+  color: #34d399 !important;
+}
+
+[data-theme="dark"] .iqraa-header-card .mode-sub-hint {
+  color: #a7f3d0 !important;
+}
+
+[data-theme="dark"] .iqraa-header-card .reading-mode-pills .pill-btn {
+  background: var(--bg-card) !important;
+  color: var(--text-secondary) !important;
+  border-color: var(--border-default) !important;
+}
+
+[data-theme="dark"] .iqraa-header-card .reading-mode-pills .radio-pill input:checked + .pill-btn {
+  background: linear-gradient(135deg, rgba(5, 150, 105, 0.35) 0%, rgba(4, 120, 87, 0.5) 100%) !important;
+  border-color: #10b981 !important;
+  color: #6ee7b7 !important;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25) !important;
+}
+
+[data-theme="dark"] .iqraa-header-card .qiraat-path-title-row label {
+  color: #38bdf8 !important;
+}
+
+[data-theme="dark"] .iqraa-header-card .qiraat-badge-preview {
+  background: rgba(6, 78, 59, 0.45) !important;
+  border-color: #10b981 !important;
+  color: #6ee7b7 !important;
+}
+
+[data-theme="dark"] .selected-qiraat-summary-box {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(6, 78, 59, 0.25) 100%) !important;
+  border: 1.5px solid rgba(16, 185, 129, 0.35) !important;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.35) !important;
+}
+
+[data-theme="dark"] .selected-qiraat-summary-box .summary-box-title {
+  color: #6ee7b7 !important;
+}
+
+[data-theme="dark"] .selected-qiraat-summary-box .summary-box-count-badge {
+  background: rgba(6, 78, 59, 0.6) !important;
+  color: #a7f3d0 !important;
+  border-color: rgba(16, 185, 129, 0.4) !important;
+}
+
+[data-theme="dark"] .card-recent-sessions {
+  background-color: var(--bg-card) !important;
+  border-color: var(--border-default) !important;
+}
+
+[data-theme="dark"] .recent-session-card {
+  background-color: var(--bg-card) !important;
+  border-color: var(--border-default) !important;
+}
+
+[data-theme="dark"] .recent-session-card:hover {
+  background-color: var(--bg-hover) !important;
+  border-color: #10b981 !important;
+}
+
+[data-theme="dark"] .recent-session-absence-footer.excused-footer {
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.18) 0%, rgba(146, 64, 14, 0.26) 100%) !important;
+  border-top: 1px solid rgba(245, 158, 11, 0.35) !important;
+}
+
+[data-theme="dark"] .recent-session-absence-footer.excused-footer .absence-footer-label {
+  color: #fde68a !important;
+}
+
+[data-theme="dark"] .recent-session-absence-footer.excused-footer .absence-footer-value {
+  background: rgba(15, 23, 42, 0.8) !important;
+  color: #fbbf24 !important;
+  border: 1px solid rgba(245, 158, 11, 0.3) !important;
+}
+
+[data-theme="dark"] .recent-session-absence-footer.excused-footer .absence-footer-context {
+  color: #fef3c7 !important;
+}
+
+[data-theme="dark"] .sheikh-sanad-card {
+  background: var(--bg-card) !important;
+  border-color: var(--border-default) !important;
+}
+
+[data-theme="dark"] .sheikh-sanad-card:hover {
+  border-color: #d4af37 !important;
+}
+
+[data-theme="dark"] .qari-check-label {
+  background: var(--bg-card) !important;
+  border-color: var(--border-default) !important;
+  color: var(--text-primary) !important;
+}
+
+[data-theme="dark"] .qari-check-label.active {
+  background: rgba(6, 78, 59, 0.35) !important;
+  border-color: #10b981 !important;
+  color: #a7f3d0 !important;
+}
+
+/* --- ترقية المظهر الداكن الملكي للإصدار v1.0.1 (الصور 7 و 8 و 9 و 10 و 11) --- */
+
+/* 1. لافتة نظام التلاوة والإقراء وخيارات الجمع (الصورة 7) */
+[data-theme="dark"] .recitation-section-banner {
+  background: linear-gradient(135deg, #0b1523 0%, #062e24 100%) !important;
+  border-color: rgba(16, 185, 129, 0.3) !important;
+  border-right-color: #10b981 !important;
+}
+
+[data-theme="dark"] .recitation-section-banner.qiraat-mode-selection-banner {
+  background: linear-gradient(135deg, #0b1523 0%, #062e24 50%, #0b1523 100%) !important;
+  border-color: rgba(16, 185, 129, 0.35) !important;
+  border-right-color: #10b981 !important;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.35) !important;
+}
+
+[data-theme="dark"] .recitation-banner-title {
+  color: #34d399 !important;
+}
+
+[data-theme="dark"] .recitation-banner-hint {
+  color: #a7f3d0 !important;
+}
+
+/* 2. القوائم المنسدلة والحقول المعطلة عند قفل الجمع (الصورة 8) */
+[data-theme="dark"] .form-input:disabled,
+[data-theme="dark"] select:disabled,
+[data-theme="dark"] .top-select:disabled,
+[data-theme="dark"] input:disabled {
+  background: rgba(30, 41, 59, 0.85) !important;
+  color: #94a3b8 !important;
+  border-color: rgba(51, 65, 85, 0.8) !important;
+  cursor: not-allowed !important;
+  opacity: 0.85;
+}
+
+/* 3. شريط وبيانات آخر جلسة مسجلة للطالب (الصور 8 و 9) */
+[data-theme="dark"] .last-session-preview-panel {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(6, 78, 59, 0.3) 100%) !important;
+  border-color: rgba(16, 185, 129, 0.35) !important;
+  border-right-color: #10b981 !important;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3) !important;
+}
+
+[data-theme="dark"] .last-session-banner {
+  border-bottom-color: rgba(16, 185, 129, 0.25) !important;
+}
+
+[data-theme="dark"] .last-session-title {
+  color: #a7f3d0 !important;
+}
+
+[data-theme="dark"] .banner-title-text strong {
+  color: #34d399 !important;
+}
+
+[data-theme="dark"] .last-sess-badge {
+  background: rgba(6, 78, 59, 0.6) !important;
+  color: #a7f3d0 !important;
+  border-color: rgba(16, 185, 129, 0.4) !important;
+}
+
+[data-theme="dark"] .readonly-box {
+  background: rgba(15, 23, 42, 0.8) !important;
+  color: #f1f5f9 !important;
+  border-color: rgba(51, 65, 85, 0.8) !important;
+}
+
+[data-theme="dark"] .last-session-grid label {
+  color: #94a3b8 !important;
+}
+
+/* 4. لافتة إجراء اعتذار الشيخ والغياب الجماعي في إدارة الطلاب (الصورة 10) */
+[data-theme="dark"] .sheikh-apology-banner {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(13, 148, 136, 0.25) 100%) !important;
+  border-color: rgba(20, 184, 166, 0.35) !important;
+  border-right-color: #14b8a6 !important;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3) !important;
+}
+
+[data-theme="dark"] .sheikh-banner-icon-ring {
+  background: rgba(15, 23, 42, 0.9) !important;
+  border-color: #14b8a6 !important;
+  color: #2dd4bf !important;
+}
+
+[data-theme="dark"] .sheikh-banner-title {
+  color: #2dd4bf !important;
+}
+
+[data-theme="dark"] .sheikh-banner-pill {
+  background: #0f766e !important;
+  color: #ccfbf1 !important;
+}
+
+[data-theme="dark"] .sheikh-banner-desc {
+  color: #cbd5e1 !important;
+}
+
+/* 5. بطاقات وتذييل الغياب التلقائي في سجل آخر الجلسات (الصور 9 و 11) */
+[data-theme="dark"] .recent-session-absence-footer {
+  background: linear-gradient(135deg, rgba(225, 29, 72, 0.15) 0%, rgba(159, 18, 57, 0.22) 100%) !important;
+  border-top: 1px solid rgba(225, 29, 72, 0.3) !important;
+  color: #fda4af !important;
+}
+
+[data-theme="dark"] .recent-session-absence-footer .absence-footer-label {
+  color: #fda4af !important;
+}
+
+[data-theme="dark"] .recent-session-absence-footer .absence-footer-value {
+  background: rgba(15, 23, 42, 0.8) !important;
+  color: #fb7185 !important;
+  border: 1px solid rgba(225, 29, 72, 0.35) !important;
+}
+
+[data-theme="dark"] .recent-session-absence-footer .absence-footer-context {
+  color: #fecdd3 !important;
+}
+
+[data-theme="dark"] .absent-pill .pill-btn {
+  background-color: rgba(225, 29, 72, 0.12) !important;
+  border-color: rgba(225, 29, 72, 0.3) !important;
+  color: #fda4af !important;
+}
+
+[data-theme="dark"] .absent-pill .pill-btn:hover {
+  background-color: rgba(225, 29, 72, 0.22) !important;
+  border-color: #f43f5e !important;
+}
+
+[data-theme="dark"] .absent-pill input:checked + .pill-btn {
+  background-color: rgba(225, 29, 72, 0.28) !important;
+  border-color: #e11d48 !important;
+  color: #ffe4e6 !important;
+}
+
+[data-theme="dark"] .count-absent {
+  background: rgba(225, 29, 72, 0.25) !important;
+  color: #fda4af !important;
+}
+
+[data-theme="dark"] .recent-filter-pill.active[data-filter="absent"] {
+  color: #fda4af !important;
+  border-color: rgba(225, 29, 72, 0.4) !important;
+}
+
+/* ==========================================================================
+   إصلاح ومعالجة التباين اللوني للوضع الداكن (Dark Mode Contrast Overrides)
+   مستوحى من التصميم الليلي الملكي الفاخر (الصورة 1) ومعالجة المشاكل (الصور 2 و 3)
+   ========================================================================== */
+
+/* 1. عارض الآية القرآنية المباشر (Quran Verse Display Card) */
+[data-theme="dark"] .live-ayah-viewer {
+  background: linear-gradient(135deg, #1a202c 0%, #171923 100%) !important;
+  border: 1.5px solid rgba(217, 119, 6, 0.45) !important;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.55) !important;
+}
+
+[data-theme="dark"] .live-ayah-viewer::before {
+  background: linear-gradient(90deg, #10b981, #f59e0b, #10b981) !important;
+  opacity: 0.85;
+}
+
+[data-theme="dark"] .live-ayah-header {
+  border-bottom: 1px dashed rgba(245, 158, 11, 0.25) !important;
+}
+
+[data-theme="dark"] .ayah-badge-info {
+  color: #fde68a !important;
+}
+
+[data-theme="dark"] .page-pill {
+  background: rgba(245, 158, 11, 0.16) !important;
+  color: #fde68a !important;
+  border: 1px solid rgba(245, 158, 11, 0.35) !important;
+}
+
+[data-theme="dark"] .live-ayah-content .quran-text {
+  color: #f8fafc !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7) !important;
+}
+
+[data-theme="dark"] .btn-nav-ayah {
+  background: #242b35 !important;
+  color: #f1f5f9 !important;
+  border-color: #334155 !important;
+}
+
+[data-theme="dark"] .btn-nav-ayah:hover {
+  background: #2d3748 !important;
+  color: #ffffff !important;
+  border-color: #475569 !important;
+}
+
+[data-theme="dark"] .btn-copy-ayah {
+  background: #242b35 !important;
+  color: #cbd5e1 !important;
+  border-color: #334155 !important;
+}
+
+[data-theme="dark"] .btn-copy-ayah:hover {
+  background: #2d3748 !important;
+  color: #ffffff !important;
+}
+
+[data-theme="dark"] .btn-albahes-ayah {
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%) !important;
+  color: #ffffff !important;
+  border-color: #0284c7 !important;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.35) !important;
+}
+
+[data-theme="dark"] .btn-albahes-ayah:hover {
+  background: linear-gradient(135deg, #0369a1 0%, #075985 100%) !important;
+}
+
+/* 2. بطاقة التقسيم القرآني الدقيق (Top Quranic Division Card) */
+[data-theme="dark"] .quran-division-indicator-box {
+  background: linear-gradient(135deg, #1a202c 0%, #1e2633 100%) !important;
+  border: 1.5px solid rgba(16, 185, 129, 0.35) !important;
+  border-right: 4px solid #10b981 !important;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4) !important;
+}
+
+[data-theme="dark"] .quran-div-title {
+  color: #34d399 !important;
+}
+
+[data-theme="dark"] .quran-div-pill {
+  background: rgba(16, 185, 129, 0.18) !important;
+  color: #6ee7b7 !important;
+  border-color: rgba(16, 185, 129, 0.35) !important;
+}
+
+[data-theme="dark"] .quran-div-pill.pill-hizb {
+  background: rgba(14, 165, 233, 0.18) !important;
+  color: #7dd3fc !important;
+  border-color: rgba(14, 165, 233, 0.35) !important;
+}
+
+[data-theme="dark"] .quran-div-pill.pill-rub {
+  background: rgba(245, 158, 11, 0.18) !important;
+  color: #fde68a !important;
+  border-color: rgba(245, 158, 11, 0.35) !important;
+}
+
+[data-theme="dark"] .quran-div-pill.pill-juz-rub {
+  background: rgba(139, 92, 246, 0.18) !important;
+  color: #c4b5fd !important;
+  border-color: rgba(139, 92, 246, 0.35) !important;
+}
+
+[data-theme="dark"] .quran-div-pill.pill-all {
+  background: #242b35 !important;
+  color: #cbd5e1 !important;
+  border-color: #334155 !important;
+}
+
+[data-theme="dark"] .division-indicator-body {
+  border-top-color: rgba(255, 255, 255, 0.1) !important;
+  color: #e2e8f0 !important;
+}
+
+[data-theme="dark"] .div-start-label {
+  color: #34d399 !important;
+}
+
+[data-theme="dark"] .div-start-text {
+  color: #f8fafc !important;
+}
+
+[data-theme="dark"] .div-start-loc {
+  color: #94a3b8 !important;
+}
+
+/* 3. بطاقات الجلسات بالشريط الجانبي (Sidebar Session Cards) */
+[data-theme="dark"] .recent-session-card {
+  background: #1e2533 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25) !important;
+}
+
+[data-theme="dark"] .recent-session-card:hover {
+  background: #252e3e !important;
+  border-color: rgba(52, 211, 153, 0.4) !important;
+}
+
+[data-theme="dark"] .recent-session-student {
+  color: #f8fafc !important;
+  font-weight: 700 !important;
+}
+
+[data-theme="dark"] .recent-session-surah-title {
+  color: #e2e8f0 !important;
+  font-weight: 600 !important;
+}
+
+[data-theme="dark"] .recent-session-current-date {
+  color: #94a3b8 !important;
+}
+
+[data-theme="dark"] .btn-edit-session-card {
+  background: #242b35 !important;
+  border-color: rgba(52, 211, 153, 0.35) !important;
+  color: #34d399 !important;
+}
+
+[data-theme="dark"] .btn-edit-session-card:hover {
+  background: #1a2e28 !important;
+  border-color: #10b981 !important;
+  color: #6ee7b7 !important;
+}
+
+/* الشارات الداخلية لبطاقات الجلسات (Inner Badges) */
+[data-theme="dark"] .badge-reading-mode {
+  background: #242b35 !important;
+  color: #e2e8f0 !important;
+  border-color: #334155 !important;
+}
+
+[data-theme="dark"] .badge-rawi {
+  background: rgba(37, 99, 235, 0.2) !important;
+  color: #93c5fd !important;
+  border-color: rgba(59, 130, 246, 0.35) !important;
+}
+
+[data-theme="dark"] .badge-sheikh {
+  background: rgba(99, 102, 241, 0.2) !important;
+  color: #c7d2fe !important;
+  border-color: rgba(99, 102, 241, 0.35) !important;
+}
+
+[data-theme="dark"] .recent-session-card .badge-neutral {
+  background: #242b35 !important;
+  color: #cbd5e1 !important;
+  border-color: #334155 !important;
+}
+
+[data-theme="dark"] .recent-session-card .badge-juz {
+  background: rgba(16, 185, 129, 0.18) !important;
+  color: #6ee7b7 !important;
+  border-color: rgba(16, 185, 129, 0.35) !important;
+}
+
+[data-theme="dark"] .recent-session-card .badge-hizb {
+  background: rgba(14, 165, 233, 0.18) !important;
+  color: #7dd3fc !important;
+  border-color: rgba(14, 165, 233, 0.35) !important;
+}
+
+[data-theme="dark"] .recent-session-card .badge-rub {
+  background: rgba(245, 158, 11, 0.18) !important;
+  color: #fde68a !important;
+  border-color: rgba(245, 158, 11, 0.35) !important;
+}
+
+[data-theme="dark"] .badge-passage-status.passed {
+  background: rgba(16, 185, 129, 0.2) !important;
+  color: #6ee7b7 !important;
+  border-color: rgba(16, 185, 129, 0.4) !important;
+}
+
+[data-theme="dark"] .badge-passage-status.corrected {
+  background: rgba(234, 179, 8, 0.2) !important;
+  color: #fde047 !important;
+  border-color: rgba(234, 179, 8, 0.4) !important;
+}
+
+[data-theme="dark"] .badge-passage-status.repeat,
+[data-theme="dark"] .badge-passage-status.failed {
+  background: rgba(239, 68, 68, 0.2) !important;
+  color: #fca5a5 !important;
+  border-color: rgba(239, 68, 68, 0.4) !important;
+}
+
+/* بطاقات الملاحظات وموضع الإعادة الليلة الهادئة (Night-Softer Note Boxes) */
+[data-theme="dark"] .recent-session-errors {
+  background: rgba(245, 158, 11, 0.16) !important;
+  color: #fde68a !important;
+  border: 1px solid rgba(245, 158, 11, 0.35) !important;
+  border-right: 3px solid #f59e0b !important;
+  border-radius: 6px !important;
+}
+
+[data-theme="dark"] .recent-session-revisit-box {
+  background: rgba(225, 29, 72, 0.16) !important;
+  color: #fda4af !important;
+  border: 1px solid rgba(225, 29, 72, 0.35) !important;
+  border-right: 3px solid #ef4444 !important;
+  border-radius: 6px !important;
+}
+
+[data-theme="dark"] .session-timing-strip {
+  background: rgba(6, 78, 59, 0.22) !important;
+  border: 1px solid rgba(16, 185, 129, 0.28) !important;
+  color: #e2e8f0 !important;
+}
+
+[data-theme="dark"] .session-timing-strip .timing-time-val {
+  color: #f1f5f9 !important;
+}
+
+[data-theme="dark"] .session-timing-strip .timing-arrow {
+  color: #34d399 !important;
+}
+
+[data-theme="dark"] .session-timing-strip .timing-strip-pipe {
+  color: rgba(148, 163, 184, 0.45) !important;
+}
+
+[data-theme="dark"] .session-timing-strip .timing-dur-pill {
+  background: rgba(30, 41, 59, 0.85) !important;
+  border-color: rgba(148, 163, 184, 0.25) !important;
+}
+
+[data-theme="dark"] .session-timing-strip .timing-dur-val {
+  color: #cbd5e1 !important;
+}
+
+/* 4. أزرار تصفية الجلسات («الكل» والحالات الأخرى) */
+[data-theme="dark"] .recent-filter-pill {
+  color: #94a3b8 !important;
+}
+
+[data-theme="dark"] .recent-filter-pill:hover {
+  color: #f1f5f9 !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+
+[data-theme="dark"] .recent-filter-pill.active {
+  background: #242b35 !important;
+  color: #f8fafc !important;
+  border-color: rgba(148, 163, 184, 0.35) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3) !important;
+}
+
+[data-theme="dark"] .recent-filter-pill.active[data-filter="all"] {
+  color: #f8fafc !important;
+  border-color: rgba(148, 163, 184, 0.5) !important;
+}
+
+[data-theme="dark"] .recent-filter-pill.active[data-filter="present"] {
+  color: #34d399 !important;
+  border-color: rgba(16, 185, 129, 0.45) !important;
+}
+
+[data-theme="dark"] .recent-filter-pill.active[data-filter="excused"] {
+  color: #fbbf24 !important;
+  border-color: rgba(245, 158, 11, 0.45) !important;
+}
+
+[data-theme="dark"] .recent-filter-pill.active[data-filter="absent"] {
+  color: #fda4af !important;
+  border-color: rgba(225, 29, 72, 0.45) !important;
+}
+
+[data-theme="dark"] .filter-count {
+  background: rgba(15, 23, 42, 0.6) !important;
+}
+
+[data-theme="dark"] .recent-date-switch-badge {
+  background: #242b35 !important;
+  color: #cbd5e1 !important;
+  border-color: #334155 !important;
+}
+
+/* ==========================================================================
+   المسار الأول: العزل المعماري الحاسم للوثائق والشهادات الورقية المطبوعة
+   (Document Scope Isolation Architecture - Authentic Paper & Calligraphy Shield)
+   حماية مطلقة لكافة الوثائق المطبوعة من تسرب ألوان الوضع الداكن البيضاء
+   ========================================================================== */
+
+/* 1. وثيقة الإجازة القرآنية الملكية (استوديو الإجازات والطباعة) */
+[data-theme="dark"] .royal-ijazah-sheet,
+.royal-ijazah-sheet {
+  color: #1e293b !important;
+  background-color: #faf8f2 !important;
+}
+
+[data-theme="dark"] .royal-ijazah-sheet * {
+  text-shadow: none !important;
+}
+
+[data-theme="dark"] .royal-ijazah-sheet .royal-bismillah {
+  color: #064e3b !important;
+}
+
+[data-theme="dark"] .royal-ijazah-sheet .royal-shamsah-divider {
+  color: #d4af37 !important;
+}
+
+[data-theme="dark"] .royal-ijazah-sheet .royal-main-title {
+  color: #854d0e !important;
+}
+
+[data-theme="dark"] .royal-ijazah-sheet .royal-riwayah-badge {
+  background: linear-gradient(135deg, #064e3b 0%, #047857 100%) !important;
+  color: #fef3c7 !important;
+  border-color: #d4af37 !important;
+}
+
+[data-theme="dark"] .royal-ijazah-sheet .royal-hamd-box {
+  color: #1e293b !important;
+  background: rgba(254, 243, 199, 0.45) !important;
+  border-right-color: #d4af37 !important;
+}
+
+[data-theme="dark"] .royal-ijazah-sheet .royal-ayah-box,
+[data-theme="dark"] .royal-ijazah-sheet .quran-text,
+[data-theme="dark"] .royal-ijazah-sheet .verse-text,
+[data-theme="dark"] .royal-ijazah-sheet .ayah-text {
+  color: #064e3b !important;
+}
+
+[data-theme="dark"] .royal-ijazah-sheet .royal-prose-block {
+  color: #1e293b !important;
+}
+
+[data-theme="dark"] .royal-ijazah-sheet .royal-highlight-sheikh {
+  color: #064e3b !important;
+  border-bottom: 1.5px solid #10b981 !important;
+}
+
+[data-theme="dark"] .royal-ijazah-sheet .royal-highlight-student {
+  color: #92400e !important;
+  border-bottom: 2px solid #d4af37 !important;
+}
+
+[data-theme="dark"] .royal-ijazah-sheet .royal-mode-highlight {
+  color: #1e3a8a !important;
+  background: #eff6ff !important;
+}
+
+[data-theme="dark"] .royal-ijazah-sheet .royal-ijazah-decree {
+  color: #78350f !important;
+  background: #fffbeb !important;
+}
+
+[data-theme="dark"] .royal-ijazah-sheet .royal-sanad-wrapper {
+  background: rgba(253, 251, 247, 0.95) !important;
+  border: 1px solid rgba(6, 78, 59, 0.25) !important;
+}
+
+[data-theme="dark"] .royal-ijazah-sheet .royal-sanad-title {
+  color: #064e3b !important;
+}
+
+[data-theme="dark"] .royal-ijazah-sheet .royal-sanad-text {
+  color: #1e293b !important;
+}
+
+[data-theme="dark"] .royal-ijazah-sheet .royal-wasiyyah-wrapper {
+  background: #fdfaf3 !important;
+  border: 1px solid rgba(180, 83, 9, 0.25) !important;
+}
+
+[data-theme="dark"] .royal-ijazah-sheet .royal-wasiyyah-title {
+  color: #92400e !important;
+}
+
+[data-theme="dark"] .royal-ijazah-sheet .royal-wasiyyah-text {
+  color: #1e293b !important;
+}
+
+[data-theme="dark"] .royal-ijazah-sheet .royal-sig-role {
+  color: #64748b !important;
+}
+
+[data-theme="dark"] .royal-ijazah-sheet .royal-sig-name {
+  color: #064e3b !important;
+}
+
+[data-theme="dark"] .royal-ijazah-sheet .royal-official-seal {
+  color: #92400e !important;
+  background: radial-gradient(circle, #fffbeb 0%, #fef3c7 100%) !important;
+}
+
+[data-theme="dark"] .royal-ijazah-sheet .royal-meta-footer {
+  color: #64748b !important;
+}
+
+[data-theme="dark"] .royal-ijazah-sheet [contenteditable="true"] {
+  color: inherit !important;
+}
+
+/* 2. شهادة السند المتصل وعارض الأسانيد (Sanad Certificate Canvas) */
+[data-theme="dark"] .sanad-certificate-container {
+  background: #1a202c !important;
+  border-color: rgba(212, 175, 55, 0.45) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5) !important;
+}
+
+[data-theme="dark"] .sanad-certificate-container .sanad-header-title {
+  color: #f59e0b !important;
+}
+
+[data-theme="dark"] .sanad-certificate-container .sanad-header-subtitle {
+  color: #cbd5e1 !important;
+}
+
+[data-theme="dark"] .sanad-certificate-container .sanad-chain-body {
+  background: rgba(15, 23, 42, 0.75) !important;
+  color: #f8fafc !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+[data-theme="dark"] .sanad-certificate-container .sanad-wasiyyah-box {
+  background: rgba(180, 83, 9, 0.2) !important;
+  color: #fde68a !important;
+  border-color: rgba(245, 158, 11, 0.35) !important;
+}
+
+[data-theme="dark"] .sanad-certificate-container .sanad-direct-shuyookh-box {
+  background: rgba(6, 78, 59, 0.25) !important;
+  color: #a7f3d0 !important;
+  border-color: rgba(16, 185, 129, 0.35) !important;
+}
+
+[data-theme="dark"] .sanad-record-card.is-primary {
+  background: #1e2533 !important;
+  border-color: rgba(16, 185, 129, 0.4) !important;
+}
+
+/* ==========================================================================
+   المسار الثاني: الكنس الجذري للأسطح الفاتحة الصلبة في واجهات التطبيق الرقمية
+   (Digital App UI Surface Standardization - Dark Slate & Charcoal Harmony)
+   ========================================================================== */
+
+/* 1. بطاقات التاريخ والوقت المدمجة في أعلى الشاشة */
+[data-theme="dark"] .datetime-merged-card {
+  background: linear-gradient(135deg, #1a202c 0%, #1e2533 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.35) !important;
+}
+
+[data-theme="dark"] .datetime-merged-card .datetime-val {
+  color: #34d399 !important;
+}
+
+[data-theme="dark"] .datetime-merged-card .datetime-hijri-val {
+  color: #fbbf24 !important;
+}
+
+[data-theme="dark"] .datetime-hijri-card {
+  background: linear-gradient(135deg, #1a202c 0%, #262118 100%) !important;
+  border: 1px solid rgba(245, 158, 11, 0.25) !important;
+}
+
+[data-theme="dark"] .datetime-hijri-card .datetime-hijri-val {
+  color: #fbbf24 !important;
+}
+
+/* 2. صندوق دعاء ختم القرآن الكريم المبارك في نافذة الختم والميزان */
+[data-theme="dark"] .khatm-duaa-box {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(66, 53, 14, 0.3) 100%) !important;
+  border: 1.5px solid rgba(245, 158, 11, 0.35) !important;
+  color: #fde68a !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4) !important;
+}
+
+[data-theme="dark"] .khatm-duaa-box .duaa-text,
+[data-theme="dark"] .khatm-duaa-box p {
+  color: #f8fafc !important;
+}
+
+/* 3. بطاقات توجيه القراءات في الباحث الموسوعي */
+[data-theme="dark"] .tawjeeh-card-item {
+  background: #1e2533 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #f1f5f9 !important;
+}
+
+[data-theme="dark"] .tawjeeh-card-item:hover {
+  background: #252e3e !important;
+  border-color: rgba(245, 158, 11, 0.4) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* 4. شاشات وبطاقات حول المقرأة */
+[data-theme="dark"] .about-ayah-box {
+  background: rgba(15, 23, 42, 0.85) !important;
+  border: 1px solid rgba(245, 158, 11, 0.3) !important;
+  color: #fde68a !important;
+}
+
+/* 5. شارات أيام العطل الرسمية وقائمة الانتظار في شاشات المواعيد */
+[data-theme="dark"] .weekday-pill.is-offday {
+  background: rgba(180, 83, 9, 0.2) !important;
+  color: #fde68a !important;
+  border-color: rgba(245, 158, 11, 0.35) !important;
+}
+
+[data-theme="dark"] .weekday-pill.is-offday:hover {
+  background: rgba(180, 83, 9, 0.3) !important;
+  border-color: #f59e0b !important;
+}
+
+[data-theme="dark"] .weekday-pill.is-offday .day-status {
+  background: rgba(180, 83, 9, 0.35) !important;
+  color: #fbbf24 !important;
+}
+
+[data-theme="dark"] .waiting-item-timing {
+  background: rgba(180, 83, 9, 0.2) !important;
+  color: #fde68a !important;
+  border: 1px solid rgba(245, 158, 11, 0.35) !important;
+}
+
+[data-theme="dark"] .session-live-timer-badge.is-paused {
+  background: rgba(180, 83, 9, 0.25) !important;
+  color: #fde68a !important;
+  border-color: rgba(245, 158, 11, 0.4) !important;
+}
+
+[data-theme="dark"] .stat-card-excuse {
+  background: rgba(30, 58, 138, 0.2) !important;
+  border: 1px solid rgba(59, 130, 246, 0.3) !important;
+}
+
+[data-theme="dark"] .stat-card-excuse .stat-number {
+  color: #93c5fd !important;
+}
+
+[data-theme="dark"] .stat-card-excuse .stat-title {
+  color: #bfdbfe !important;
+}
+
+
+
+
+

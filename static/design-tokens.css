@@ -1,0 +1,275 @@
+/* =================================================================
+   مقرأة التبيان لعلوم القرآن — نظام التصميم الموحد (Design Tokens)
+   الإصدار 1.0 — المحطة الأولى: التأسيس البصري
+
+   📋 هذا الملف هو المرجع المركزي الوحيد لكل الألوان والخطوط
+      والأبعاد. أي تغيير يتم هنا ينعكس تلقائياً على كامل المنظومة.
+   ================================================================= */
+
+/* ─────────────────────────────────────────────────────────────────
+   ☀️ الوضع الفاتح (الافتراضي)
+   ───────────────────────────────────────────────────────────────── */
+:root {
+
+  /* ══ الخلفيات الدلالية ══ */
+  --bg-base:         #f8fafc;
+  --bg-raised:       #ffffff;
+  --bg-card:         #ffffff;
+  --bg-card-header:  #f8fafc;
+  --bg-input:        #ffffff;
+  --bg-hover:        #f1f5f9;
+  --bg-active:       #ecfdf5;
+  --bg-overlay:      rgba(0, 0, 0, 0.45);
+
+  /* ══ النصوص الدلالية ══ */
+  --text-primary:    #1e293b;
+  --text-secondary:  #475569;
+  --text-muted:      #64748b;
+  --text-inverse:    #ffffff;
+  --text-quran:      #1e293b;
+  --text-link:       #047857;
+
+  /* ══ الحدود الدلالية ══ */
+  --border-default:  #e2e8f0;
+  --border-subtle:   #f1f5f9;
+  --border-strong:   #cbd5e1;
+  --border-focus:    #047857;
+
+  /* ══ الظلال الدلالية ══ */
+  --shadow-card:     0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.08);
+  --shadow-elevated: 0 10px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.08);
+  --shadow-popup:    0 20px 40px -8px rgb(0 0 0 / 0.15);
+
+  /* ══ الترويسة ══ */
+  --header-gradient:   linear-gradient(135deg, #022c22 0%, #064e3b 65%, #065f46 100%);
+  --header-text:       #ffffff;
+  --header-border:     #d97706;
+
+  /* ══ شريط التبويبات ══ */
+  --nav-bg:            #ffffff;
+  --nav-border:        #e2e8f0;
+  --nav-tab-text:      #64748b;
+  --nav-tab-hover-bg:  #f1f5f9;
+  --nav-tab-active-bg: #ecfdf5;
+  --nav-tab-active-text: #047857;
+  --nav-tab-active-border: #047857;
+
+  /* ══ الأزرار ══ */
+  --btn-primary-bg:      #047857;
+  --btn-primary-text:    #ffffff;
+  --btn-primary-hover:   #065f46;
+  --btn-secondary-bg:    #f1f5f9;
+  --btn-secondary-text:  #334155;
+  --btn-secondary-hover: #e2e8f0;
+  --btn-danger-bg:       #fee2e2;
+  --btn-danger-text:     #dc2626;
+  --btn-danger-border:   #ef4444;
+
+  /* ══ حقول الإدخال ══ */
+  --input-border:       #d1d5db;
+  --input-focus-ring:   rgba(4, 120, 87, 0.15);
+  --input-placeholder:  #94a3b8;
+
+  /* ══ الألوان الوظيفية (الحالات) ══ */
+  --success-bg:     #dcfce7;
+  --success-text:   #15803d;
+  --success-border: #bbf7d0;
+  --warning-bg:     #fef3c7;
+  --warning-text:   #92400e;
+  --warning-border: #fde68a;
+  --error-bg:       #fee2e2;
+  --error-text:     #991b1b;
+  --error-border:   #fecaca;
+  --info-bg:        #dbeafe;
+  --info-text:      #1e40af;
+  --info-border:    #bfdbfe;
+
+  /* ══ الذهبي الملكي ══ */
+  --gold-accent:       #d97706;
+  --gold-accent-hover: #b45309;
+  --gold-accent-light: #fef3c7;
+  --gold-accent-glow:  rgba(217, 119, 6, 0.15);
+
+  /* ══ شريط الإحصائيات ══ */
+  --stat-pill-bg:   rgba(255, 255, 255, 0.12);
+  --stat-pill-text: #ffffff;
+
+  /* ══ الخطوط ══ */
+  --font-ui:        'Cairo', system-ui, -apple-system, sans-serif;
+  --font-quran:     'Amiri Quran', 'Amiri', serif;
+  --font-arabic:    'Amiri', 'Traditional Arabic', serif;
+  --font-heading:   'Cairo', system-ui, sans-serif;
+  --font-mono:      'Consolas', 'Courier New', monospace;
+
+  /* ══ أحجام الخطوط المرجعية ══ */
+  --fs-quran:       1.65rem;
+  --fs-quran-lg:    2rem;
+  --fs-heading:     1.1rem;
+  --fs-body:        0.95rem;
+  --fs-small:       0.84rem;
+  --fs-tiny:        0.75rem;
+
+  /* ══ ارتفاعات الأسطر ══ */
+  --lh-quran:       2.0;
+  --lh-body:        1.6;
+  --lh-heading:     1.3;
+
+  /* ══ نقاط القطع المرجعية ══ */
+  /* تُستخدم كمرجع توثيقي، تُطبّق في @media مباشرة */
+  /* --bp-desktop: 1280px; */
+  /* --bp-tablet:  768px;  */
+  /* --bp-mobile:  375px;  */
+
+  /* ══ الزوايا والأبعاد (موجودة أصلاً، مُكرّرة للتوثيق) ══ */
+  /* --radius-sm: 6px;  --radius-md: 10px;  --radius-lg: 14px; */
+}
+
+
+/* ─────────────────────────────────────────────────────────────────
+   🌙 الوضع الداكن الملكي (Deep Royal Dark Mode)
+   ───────────────────────────────────────────────────────────────── */
+[data-theme="dark"] {
+
+  /* ══ تبديل باليتة Slate (يُفعّل تلقائياً كل CSS يستخدم var) ══ */
+  --slate-50:  #0b0f1a;
+  --slate-100: #111827;
+  --slate-200: #1e293b;
+  --slate-500: #94a3b8;
+  --slate-600: #94a3b8;
+  --slate-700: #cbd5e1;
+  --slate-800: #e2e8f0;
+  --slate-900: #f1f5f9;
+
+  /* ══ تبديل باليتة Primary ══ */
+  --primary-bg:    #0d2818;
+  --primary-dark:  #34d399;
+  --primary-base:  #10b981;
+  --primary-light: #059669;
+
+  /* ══ تبديل باليتة Red ══ */
+  --red-dark:  #f87171;
+  --red-light: #3b1515;
+
+  /* ══ تبديل باليتة Gold ══ */
+  --gold-dark:  #fbbf24;
+  --gold-base:  #f59e0b;
+  --gold-light: #42350e;
+
+  /* ══ الخلفيات الدلالية ══ */
+  --bg-base:         #0b0f1a;
+  --bg-raised:       #111827;
+  --bg-card:         #1a1f2e;
+  --bg-card-header:  #151a28;
+  --bg-input:        #1e2536;
+  --bg-hover:        #252b3b;
+  --bg-active:       #1a2e28;
+  --bg-overlay:      rgba(0, 0, 0, 0.7);
+
+  /* ══ النصوص الدلالية ══ */
+  --text-primary:    #f1f5f9;
+  --text-secondary:  #94a3b8;
+  --text-muted:      #64748b;
+  --text-inverse:    #0b0f1a;
+  --text-quran:      #fefce8;
+  --text-link:       #34d399;
+
+  /* ══ الحدود الدلالية ══ */
+  --border-default:  #2a2f3e;
+  --border-subtle:   #1e293b;
+  --border-strong:   #374151;
+  --border-focus:    #10b981;
+
+  /* ══ الظلال الدلالية ══ */
+  --shadow-card:     0 1px 3px 0 rgb(0 0 0 / 0.3), 0 1px 2px -1px rgb(0 0 0 / 0.3);
+  --shadow-elevated: 0 10px 25px -5px rgb(0 0 0 / 0.5), 0 8px 10px -6px rgb(0 0 0 / 0.4);
+  --shadow-popup:    0 20px 40px -8px rgb(0 0 0 / 0.6);
+
+  /* ══ الترويسة ══ */
+  --header-gradient:   linear-gradient(135deg, #060a14 0%, #0b1329 65%, #111827 100%);
+  --header-text:       #f1f5f9;
+  --header-border:     #fbbf24;
+
+  /* ══ شريط التبويبات ══ */
+  --nav-bg:            #111827;
+  --nav-border:        #2a2f3e;
+  --nav-tab-text:      #94a3b8;
+  --nav-tab-hover-bg:  #1e293b;
+  --nav-tab-active-bg: #1a2e28;
+  --nav-tab-active-text: #34d399;
+  --nav-tab-active-border: #10b981;
+
+  /* ══ الأزرار ══ */
+  --btn-primary-bg:      #059669;
+  --btn-primary-text:    #ffffff;
+  --btn-primary-hover:   #047857;
+  --btn-secondary-bg:    #1e293b;
+  --btn-secondary-text:  #e2e8f0;
+  --btn-secondary-hover: #2a2f3e;
+  --btn-danger-bg:       #3b1515;
+  --btn-danger-text:     #f87171;
+  --btn-danger-border:   #7f1d1d;
+
+  /* ══ حقول الإدخال ══ */
+  --input-border:       #374151;
+  --input-focus-ring:   rgba(16, 185, 129, 0.2);
+  --input-placeholder:  #6b7280;
+
+  /* ══ الألوان الوظيفية (الحالات) ══ */
+  --success-bg:     #0d2818;
+  --success-text:   #34d399;
+  --success-border: #166534;
+  --warning-bg:     #42350e;
+  --warning-text:   #fbbf24;
+  --warning-border: #854d0e;
+  --error-bg:       #3b1515;
+  --error-text:     #f87171;
+  --error-border:   #7f1d1d;
+  --info-bg:        #172554;
+  --info-text:      #60a5fa;
+  --info-border:    #1e40af;
+
+  /* ══ الذهبي الملكي ══ */
+  --gold-accent:       #fbbf24;
+  --gold-accent-hover: #f59e0b;
+  --gold-accent-light: #42350e;
+  --gold-accent-glow:  rgba(251, 191, 36, 0.2);
+
+  /* ══ شريط الإحصائيات ══ */
+  --stat-pill-bg:   rgba(255, 255, 255, 0.08);
+  --stat-pill-text: #e2e8f0;
+
+  /* ══ الظلال المعياريّة (تبديل) ══ */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.2);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.3), 0 2px 4px -2px rgb(0 0 0 / 0.25);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.4), 0 4px 6px -4px rgb(0 0 0 / 0.3);
+
+  /* ══ تلوين شريط التمرير ══ */
+  color-scheme: dark;
+}
+
+/* ─── شريط التمرير المخصص (الوضع الداكن) ─── */
+[data-theme="dark"] ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+[data-theme="dark"] ::-webkit-scrollbar-track {
+  background: #111827;
+}
+[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: #374151;
+  border-radius: 4px;
+}
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: #4b5563;
+}
+
+/* ─── انتقال سلس بين الوضعين ─── */
+html.theme-transitioning,
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition: background-color 0.3s ease,
+              color 0.3s ease,
+              border-color 0.3s ease,
+              box-shadow 0.3s ease !important;
+}

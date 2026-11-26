@@ -1,0 +1,655 @@
+  <!-- نافذة إدارة وتوثيق أسانيد المشايخ والمقرئين المتصلة -->
+
+  <!-- نافذة إدارة وتخصيص مستطيلات الأحكام التجويدية السريعة -->
+
+  <div class="modal-overlay" id="manageQuickChipsModal" style="display: none; z-index: 10400;">
+
+    <div class="modal-dialog modal-dialog-lg" style="max-width: 780px; width: 95%; max-height: 90vh; display: flex; flex-direction: column;">
+
+      <div class="modal-header" style="background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%); color: #fff; padding: 1rem 1.4rem; display: flex; justify-content: space-between; align-items: center;">
+
+        <div style="display: flex; align-items: center; gap: 0.6rem;">
+
+          <span style="font-size: 1.4rem;">🏷️</span>
+
+          <div>
+
+            <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700; color: #fff;" id="quickChipsModalTitle">إدارة مستطيلات الأحكام والأخطاء التجويدية السريعة</h3>
+
+            <span style="font-size: 0.8rem; color: #ccfbf1;">إضافة مستطيلات جديدة، تعديل نصوصها أو حذفها بنقرة زر</span>
+
+          </div>
+
+        </div>
+
+        <button type="button" class="btn-close" onclick="closeManageQuickChipsModal()" style="color: #fff; font-size: 1.5rem; background: none; border: none; cursor: pointer;">&times;</button>
+
+      </div>
+
+      <div class="modal-body" style="padding: 1.25rem; overflow-y: auto; flex: 1; background: #f8fafc;">
+
+        <!-- نموذج الإضافة والتعديل -->
+
+        <div class="card p-3 mb-3" style="background: #ffffff; border: 1.5px solid #0d9488; border-radius: 10px; box-shadow: 0 2px 8px rgba(13,148,136,0.08);">
+
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.5rem;">
+
+            <strong style="color: #0f766e; font-size: 0.98rem;" id="quickChipFormHeading">➕ إضافة مستطيل حكم / خطأ تجويدي جديد:</strong>
+
+            <button type="button" class="btn btn-sm btn-outline" id="btnCancelQuickChipEdit" onclick="cancelQuickChipEdit()" style="display: none; font-size: 0.78rem; padding: 0.2rem 0.6rem;">إلغاء التعديل</button>
+
+          </div>
+
+          <form id="quickChipForm" onsubmit="saveQuickChip(event)">
+
+            <input type="hidden" id="quickChipEditId" value="">
+
+            <div class="form-row" style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+
+              <div class="form-group flex-1" style="min-width: 200px;">
+
+                <label for="quickChipDisplayName" style="font-size: 0.86rem; font-weight: 600; color: #334155;">الاسم الظاهر على المستطيل:</label>
+
+                <input type="text" id="quickChipDisplayName" class="form-input" placeholder="مثال: إدغام بغير غنة، تفخيم اللام..." required>
+
+                <small style="color: #64748b; font-size: 0.76rem;">الاسم المختصر الذي يظهر داخل الزر</small>
+
+              </div>
+
+              <div class="form-group flex-2" style="min-width: 280px;">
+
+                <label for="quickChipRuleText" style="font-size: 0.86rem; font-weight: 600; color: #334155;">النص المدرج في الملاحظات:</label>
+
+                <input type="text" id="quickChipRuleText" class="form-input" placeholder="مثال: إدغام بغير غنة (ل، ر)، تفخيم لام لفظ الجلالة..." required>
+
+                <small style="color: #64748b; font-size: 0.76rem;">النص الكامل الذي يُكتب في حقل ملاحظات التجويد عند النقر</small>
+
+              </div>
+
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; margin-top: 0.75rem; gap: 0.5rem;">
+
+              <button type="submit" class="btn btn-primary" id="btnSaveQuickChip" style="background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);">
+
+                <span id="btnSaveQuickChipText">➕ حفظ وإضافة المستطيل</span>
+
+              </button>
+
+            </div>
+
+          </form>
+
+        </div>
+
+        <!-- قائمة المستطيلات الحالية -->
+
+        <div class="card p-3" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px;">
+
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; padding-bottom: 0.5rem; border-bottom: 1px solid #f1f5f9;">
+
+            <strong style="color: #1e293b; font-size: 0.95rem;">📋 المستطيلات الحالية في شريط الأحكام السريعة (<span id="quickChipsCountBadge">0</span>):</strong>
+
+            <button type="button" class="btn btn-sm btn-outline" style="color: #dc2626; border-color: #fca5a5; font-size: 0.78rem; padding: 0.25rem 0.6rem;" onclick="resetQuickChips()" title="استعادة المستطيلات العشرة الأصلية الافتراضية">
+
+              <span>🔄 استعادة الأحكام الافتراضية</span>
+
+            </button>
+
+          </div>
+
+          <div id="quickChipsModalList" style="display: flex; flex-direction: column; gap: 0.5rem;">
+
+            <!-- يتم تعبئتها عبر الجافاسكربت -->
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <div class="modal-footer" style="background: #f1f5f9; padding: 0.8rem 1.4rem; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #e2e8f0;">
+
+        <span style="font-size: 0.82rem; color: #64748b;">💡 أي تعديل أو حذف ينعكس فوراً على شريط الأحكام السريعة في واجهة تسجيل الجلسات.</span>
+
+        <button type="button" class="btn btn-outline" onclick="closeManageQuickChipsModal()">إغلاق النافذة</button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- حاوية التنبيهات (Toast Notifications) -->
+
+  
+
+  <!-- ========================================================= -->
+
+  <!-- نافذة إعراب وتوجيه الآية القرآنية الكريمة وجذورها الصرفية -->
+
+  <!-- ========================================================= -->
+
+  <div id="ayahIrabModal" class="modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 10050; align-items: center; justify-content: center;">
+
+    <div class="modal-backdrop" onclick="closeAyahIrabModal()" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px);"></div>
+
+    <div class="modal-content" style="position: relative; z-index: 10051; max-width: 950px; width: 95%; max-height: 90vh; display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; background: #ffffff; box-shadow: 0 25px 60px rgba(0,0,0,0.5);">
+
+      
+
+      <!-- رأس النافذة -->
+
+      <div class="modal-header" style="background: linear-gradient(135deg, #0f766e 0%, #064e3b 100%); color: #ffffff; padding: 1.1rem 1.5rem; display: flex; align-items: center; justify-content: space-between;">
+
+        <div style="display: flex; align-items: center; gap: 10px;">
+
+          <span style="font-size: 1.5rem;"><img class="app-icon app-icon-lg app-icon-pure" src="/static/assets/icons/scale.png" alt="إعراب"></span>
+
+          <div>
+
+            <h3 style="margin: 0; font-size: 1.25rem; font-weight: 800; color: #fef08a;">إعراب وتوجيه الآية القرآنية الكريمة</h3>
+
+            <p style="margin: 0; font-size: 0.8rem; color: #cbd5e1;" id="modalAyahSubMeta">سورة الفاتحة - الآية 1 (صفحة 1)</p>
+
+          </div>
+
+        </div>
+
+        <button type="button" class="modal-close" onclick="closeAyahIrabModal()" style="color: #ffffff; font-size: 1.8rem; background: none; border: none; cursor: pointer;">&times;</button>
+
+      </div>
+
+      <!-- بطاقة نص الآية الشريفة بالرسم العثماني المصحفي -->
+      <div class="ayah-mushaf-display-card">
+        <div id="modalAyahQuranText" class="font-quran ayah-mushaf-text">
+          جاري تحميل نص الآية...
+        </div>
+        <div class="ayah-mushaf-meta-bar">
+          <span class="mushaf-pill mushaf-pill-page" id="modalAyahPageBadge">📖 صفحة: 1</span>
+          <span class="mushaf-pill mushaf-pill-juz" id="modalAyahJuzBadge">۞ الجزء: 1</span>
+          <span class="mushaf-pill mushaf-pill-hizb" id="modalAyahHizbBadge">⚡ الحزب: 1</span>
+        </div>
+      </div>
+
+      <!-- شريط التبويبات الثلاثة المطور والظاهر بالكامل دون أي حجب -->
+      <div class="irab-tabs-header-wrap">
+        <button type="button" class="irab-tab-btn active" id="tabBtnIrab" onclick="switchIrabModalTab('irab')">
+          <span class="tab-icon"><img class="app-icon app-icon-pure" src="/static/assets/icons/scroll.png" alt="إعراب"></span>
+          <span>إعراب المفردات والجمل</span>
+        </button>
+        <button type="button" class="irab-tab-btn" id="tabBtnTawjeeh" onclick="switchIrabModalTab('tawjeeh')">
+          <span class="tab-icon">📚</span>
+          <span>توجيه القراءات وعللها</span>
+          <span class="tab-count-badge" id="modalTawjeehCount">0</span>
+        </button>
+        <button type="button" class="irab-tab-btn" id="tabBtnRoots" onclick="switchIrabModalTab('roots')">
+          <span class="tab-icon">🌿</span>
+          <span>جذور الكلمات واشتقاقاتها</span>
+          <span class="tab-count-badge" id="modalRootsCount">0</span>
+        </button>
+      </div>
+
+      <!-- محتوى التبويبات -->
+
+      <div class="modal-body" style="padding: 1.4rem; overflow-y: auto; flex: 1; background: #ffffff;">
+
+        
+
+        <!-- التبويب 1: إعراب المفردات والجمل -->
+
+        <div id="irabTabContent" class="irab-tab-pane">
+
+          <!-- ملخص الجمل -->
+
+          <div id="modalSentencesBox" style="display: none; background: #eff6ff; border: 1px solid #bfdbfe; border-right: 4px solid #3b82f6; border-radius: 8px; padding: 10px 14px; margin-bottom: 16px;">
+
+            <strong style="color: #1e40af; font-size: 0.88rem; display: block; margin-bottom: 4px;">🔹 إعراب الجمل وأشباه الجمل:</strong>
+
+            <p id="modalSentencesText" style="margin: 0; color: #1e293b; font-size: 0.92rem; line-height: 1.6;"></p>
+
+          </div>
+
+          <!-- جدول إعراب الكلمات -->
+
+          <div style="margin-bottom: 16px;">
+
+            <strong style="color: #0f766e; font-size: 0.95rem; display: block; margin-bottom: 8px;">🔸 إعراب الكلمات مفصلة:</strong>
+
+            <div id="modalWordsIrabContainer" style="display: flex; flex-direction: column; gap: 8px;">
+
+              <!-- تعبأ ديناميكياً -->
+
+            </div>
+
+          </div>
+
+          <!-- النص الإعرابي التراثي الكامل القابل للفتح والطي -->
+
+          <details style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 14px;">
+
+            <summary style="font-weight: 700; color: #475569; cursor: pointer; font-size: 0.88rem;">
+
+              📖 عرض الشرح والبيان النحوي التراثي الكامل للآية
+
+            </summary>
+
+            <div id="modalFullIrabText" style="margin-top: 10px; font-size: 0.92rem; line-height: 1.8; color: #334155; white-space: pre-line; border-top: 1px dashed #cbd5e1; padding-top: 8px;">
+
+            </div>
+
+          </details>
+
+        </div>
+
+        <!-- التبويب 2: توجيه القراءات -->
+
+        <div id="tawjeehTabContent" class="irab-tab-pane" style="display: none;">
+
+          <div id="modalTawjeehList" style="display: flex; flex-direction: column; gap: 12px;">
+
+            <!-- تعبأ ديناميكياً -->
+
+          </div>
+
+          <div id="modalNoTawjeehBox" style="display: none; text-align: center; padding: 30px; color: #10b981; background: #ecfdf5; border-radius: 10px; border: 1px dashed #a7f3d0;">
+
+            <span style="font-size: 1.6rem; display: block; margin-bottom: 6px;">✨</span>
+
+            <strong>آية متفق عليها:</strong> لا خلاف بين أئمة القراءات العشر في فرش هذه الآية.
+
+          </div>
+
+        </div>
+
+        <!-- التبويب 3: الجذور الصرفية -->
+
+        <div id="rootsTabContent" class="irab-tab-pane" style="display: none;">
+
+          <div id="modalRootsSummaryBox" style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 10px 14px; margin-bottom: 14px;">
+
+            <strong style="color: #166534; font-size: 0.88rem;">جذور هذه الآية:</strong>
+
+            <span id="modalRootsSummaryText" style="color: #15803d; font-weight: 700; margin-right: 6px;"></span>
+
+          </div>
+
+          <div id="modalWordsRootsContainer" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px;">
+
+            <!-- تعبأ ديناميكياً -->
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- أسفل النافذة -->
+
+      <div class="modal-footer" style="background: #f8fafc; padding: 0.9rem 1.4rem; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #e2e8f0;">
+
+        <span style="font-size: 0.8rem; color: #64748b;">قاعدة بيانات إعراب القرآن وتوجيه القراءات - تعمل محلياً 100% دون إنترنت</span>
+
+        <button type="button" class="btn btn-outline" onclick="closeAyahIrabModal()">إغلاق النافذة</button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- ========================================================= -->
+
+  <!-- نافذة موسوعة الباحث القرآني الكبرى (quran_albahes.db) -->
+
+  <!-- ========================================================= -->
+
+  <div id="albahesExplorerModal" class="modal albahes-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 10060; align-items: center; justify-content: center;">
+
+    <div class="modal-backdrop" onclick="closeAlbahesModal()" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.75); backdrop-filter: blur(5px);"></div>
+
+    <div class="modal-content albahes-modal-content" style="position: relative; z-index: 10061; max-width: 1100px; width: 95%; max-height: 92vh; display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; box-shadow: 0 25px 65px rgba(0,0,0,0.55);">
+
+      
+
+      <!-- رأس النافذة -->
+
+      <div class="albahes-modal-header">
+
+        <div class="albahes-header-title-wrap">
+
+          <span class="albahes-header-icon">📖</span>
+
+          <div>
+
+            <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+
+              <h3 class="albahes-header-title">الجامع في التفسير وعلوم الآية وغريب القرآن</h3>
+
+              <span class="albahes-badge-db">موسوعة الباحث (223 MB)</span>
+
+            </div>
+
+            <p class="albahes-header-meta" id="albahesVerseMetaDisplay">
+
+              سورة الفاتحة (مكية) • ترتيب النزول: 5 • الآية 5 من 7 • ص 1
+
+            </p>
+
+          </div>
+
+        </div>
+
+        <div class="albahes-header-nav-wrap">
+
+          <div class="albahes-nav-selectors">
+
+            <select id="albahesSurahSelect" class="albahes-select" onchange="onAlbahesSurahChange(this.value)" title="اختيار السورة">
+
+              <!-- تعبأ ديناميكياً بجميع السور -->
+
+            </select>
+
+            <select id="albahesAyahSelect" class="albahes-select" onchange="onAlbahesAyahChange(this.value)" title="اختيار رقم الآية">
+
+              <!-- تعبأ ديناميكياً -->
+
+            </select>
+
+          </div>
+
+          <div class="albahes-nav-btns">
+
+            <button type="button" class="btn-albahes-tool" onclick="stepAlbahesVerse(-1)" title="الآية السابقة">◀ السابق</button>
+
+            <button type="button" class="btn-albahes-tool" onclick="stepAlbahesVerse(1)" title="الآية التالية">التالي ▶</button>
+
+          </div>
+
+          <div class="albahes-search-box">
+
+            <input type="text" id="albahesSearchInput" placeholder="🔍 بحث في الآيات..." onkeydown="if(event.key==='Enter') executeAlbahesSearch()">
+
+            <button type="button" class="btn-albahes-search" onclick="executeAlbahesSearch()" title="بحث">بحث</button>
+
+          </div>
+
+          <button type="button" class="albahes-modal-close" onclick="closeAlbahesModal()" title="إغلاق">&times;</button>
+
+        </div>
+
+      </div>
+
+      <!-- شريط نتائج البحث اللحظي -->
+
+      <div id="albahesSearchResultsContainer" class="albahes-search-results" style="display: none;"></div>
+
+      <!-- جسم النافذة -->
+
+      <div class="albahes-modal-body" style="overflow-y: auto; padding: 1.25rem 1.5rem; flex: 1;">
+
+        
+
+        <!-- 1. صندوق نص الآية والكلمات التفاعلية -->
+
+        <div class="albahes-verse-box">
+
+          <div class="albahes-verse-hint">
+
+            💡 انقر على أي كلمة لعرض تحليلها الصرفي المعتمد (كتاب تحليل كلمات الكتاب)، قراءاتها العشر، جذرها، وإحصاءاتها:
+
+          </div>
+
+          <div class="albahes-words-wrap font-quran" id="albahesWordsContainer">
+
+            <!-- تعبأ الكلمات كبطاقات تفاعلية -->
+
+          </div>
+
+        </div>
+
+        <!-- 2. شريط أحكام التجويد التطبيقية للآية الكريمة (تنبيهات الأداء والتلاوة) -->
+
+        <div class="albahes-tajweed-box" id="albahesTajweedBox" style="display: none;">
+
+          <div class="albahes-tajweed-title">
+
+            <span class="albahes-tajweed-icon">🎙️</span>
+
+            <strong>أحكام التجويد التطبيقية للآية (تنبيهات التلاوة والأداء العملي للمقرئ):</strong>
+
+          </div>
+
+          <div class="albahes-tajweed-content font-quran-read" id="albahesTajweedContent"></div>
+
+        </div>
+
+        <!-- 3. بطاقة تفاصيل الكلمة المحددة الشاملة (Word Inspector) -->
+
+        <div class="albahes-word-inspector" id="albahesWordInspector">
+
+          <div class="albahes-word-header">
+
+            <div class="albahes-word-lead">
+
+              <span class="albahes-word-current" id="albahesSelectedWordText">نَسْتَعِينُ</span>
+
+              <span class="albahes-root-pill" id="albahesSelectedWordRoot">جذر: عون</span>
+
+              <span class="albahes-stats-pill" id="albahesSelectedWordStatsPill" title="إحصاءات ورود الكلمة والجذر في القرآن الكريم">تكرار اللفظ: 1 • تكرار الجذر: 11</span>
+
+              <span class="albahes-location-pill" id="albahesSelectedWordLocPill" style="display: none;"></span>
+
+            </div>
+
+            <div class="albahes-word-meaning" id="albahesSelectedWordMeaning">
+
+              طلب العون على الأمور منك، والاستعانة: الاعتماد على الله تعالى في جلب المنافع...
+
+            </div>
+
+          </div>
+
+          <div class="albahes-word-details-grid">
+
+            <!-- كرت التحليل الصرفي (كتاب تحليل كلمات الكتاب) -->
+
+            <div class="albahes-detail-card albahes-card-sarf">
+
+              <div class="albahes-card-title">
+
+                <span>🔬</span>
+
+                <strong>تحليل الكلمة وصرفها (كتاب تحليل كلمات الكتاب)</strong>
+
+              </div>
+
+              <div class="albahes-card-content font-quran-read" id="albahesSelectedWordSarf">
+
+                --
+
+              </div>
+
+            </div>
+
+            <!-- كرت القراءات العشر المتواترة للفظة -->
+
+            <div class="albahes-detail-card albahes-card-qeraat">
+
+              <div class="albahes-card-title">
+
+                <span>🎙️</span>
+
+                <strong>القراءات القرآنية العشر للفظة (qeraat_info)</strong>
+
+              </div>
+
+              <div class="albahes-card-content font-quran-read" id="albahesSelectedWordQeraat">
+
+                --
+
+              </div>
+
+            </div>
+
+            <!-- كرت الإعراب المشكّل -->
+
+            <div class="albahes-detail-card albahes-card-irab">
+
+              <div class="albahes-card-title">
+
+                <span>⚖️</span>
+
+                <strong>الإعراب المشكّل للكلمة</strong>
+
+              </div>
+
+              <div class="albahes-card-content font-quran-read" id="albahesSelectedWordIrab">
+
+                --
+
+              </div>
+
+            </div>
+
+            <!-- كرت إحصاء الجذر والمواضع البيانية -->
+
+            <div class="albahes-detail-card albahes-card-stats">
+
+              <div class="albahes-card-title">
+
+                <span>📊</span>
+
+                <strong>إحصاء الجذر والتكرارات والنظائر</strong>
+
+              </div>
+
+              <div class="albahes-card-content font-quran-read" id="albahesSelectedWordFreq">
+
+                --
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- 3. مكتبة أمهات كتب التفسير الستة -->
+
+        <div class="albahes-tafsir-section">
+
+          <div class="albahes-tafsir-header-bar">
+
+            <div class="albahes-tafsir-tabs">
+
+              <button type="button" class="albahes-tab-btn active" data-tafsir="mukhtasar" onclick="switchAlbahesTafsir('mukhtasar')">المختصر في التفسير</button>
+
+              <button type="button" class="albahes-tab-btn" data-tafsir="saadi" onclick="switchAlbahesTafsir('saadi')">تفسير السعدي</button>
+
+              <button type="button" class="albahes-tab-btn" data-tafsir="katheer" onclick="switchAlbahesTafsir('katheer')">تفسير ابن كثير</button>
+
+              <button type="button" class="albahes-tab-btn" data-tafsir="tabary" onclick="switchAlbahesTafsir('tabary')">تفسير الطبري</button>
+
+              <button type="button" class="albahes-tab-btn" data-tafsir="baghawy" onclick="switchAlbahesTafsir('baghawy')">تفسير البغوي</button>
+
+              <button type="button" class="albahes-tab-btn" data-tafsir="moyassar" onclick="switchAlbahesTafsir('moyassar')">التفسير الميسر</button>
+
+            </div>
+
+            <div class="albahes-tafsir-actions">
+              <!-- يُحقن زر التكبير ⛶ فقط في هذه الواجهة العامة -->
+            </div>
+
+          </div>
+
+          <!-- سطر مصدر التفسير وإجراءات التفسير (تظهر في وضع التكبير فقط) -->
+          <div class="albahes-tafsir-source-bar">
+            <div class="albahes-tafsir-source-info" id="albahesTafsirSourceInfo">
+              مركز تفسير للدراسات القرآنية
+            </div>
+            <div class="albahes-tafsir-source-actions">
+              <button type="button" class="btn-albahes-action btn-insert-notes" onclick="insertAlbahesTafsirIntoNotes()" title="إدراج نص التفسير الحالي في خانة ملاحظات الجلسة">
+                📋 إدراج في الملاحظات
+              </button>
+              <button type="button" class="btn-albahes-action" onclick="copyAlbahesTafsir()" title="نسخ نص التفسير للحافظة">
+                📑 نسخ
+              </button>
+            </div>
+          </div>
+
+          <div class="albahes-tafsir-body font-quran-read" id="albahesTafsirText">
+
+            <!-- نص التفسير -->
+
+          </div>
+
+        </div>
+
+        <!-- 5. إضافات الآية وعلوم السورة (إعراب عام، أسباب نزول، لطائف تدبرية، مقاصد وإحصاءات السورة) -->
+
+        <div class="albahes-extras-grid">
+
+          <div class="albahes-extra-box" id="albahesExtraIrabBox" style="display: none;">
+
+            <div class="albahes-extra-title">📐 إعراب الآية الإجمالي والجمل</div>
+
+            <div class="albahes-extra-content font-quran-read" id="albahesExtraIrabContent"></div>
+
+          </div>
+
+          <div class="albahes-extra-box" id="albahesExtraNozoolBox" style="display: none;">
+
+            <div class="albahes-extra-title">📜 أسباب النزول المأثورة</div>
+
+            <div class="albahes-extra-content font-quran-read" id="albahesExtraNozoolContent"></div>
+
+          </div>
+
+          <div class="albahes-extra-box" id="albahesExtraFawaedBox" style="display: none;">
+
+            <div class="albahes-extra-title">💡 لطائف وفوائد تدبرية (المختصر)</div>
+
+            <div class="albahes-extra-content font-quran-read" id="albahesExtraFawaedContent"></div>
+
+          </div>
+
+          <div class="albahes-extra-box" id="albahesExtraNameInfoBox" style="display: none;">
+
+            <div class="albahes-extra-title">🏷️ أسماء السورة ودلالات التسمية</div>
+
+            <div class="albahes-extra-content font-quran-read" id="albahesExtraNameInfoContent"></div>
+
+          </div>
+
+          <div class="albahes-extra-box" id="albahesExtraSurahStatsBox">
+
+            <div class="albahes-extra-title">📊 إحصاءات السورة البيانية الرقمية</div>
+
+            <div class="albahes-extra-content" id="albahesExtraSurahStatsContent"></div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- تذييل النافذة -->
+
+      <div class="albahes-modal-footer">
+
+        <div class="albahes-footer-info">
+
+          <span>موسوعة التفسير واللغة القرآنية • قاعدة بيانات الباحث • تعمل محلياً 100% دون إنترنت</span>
+
+        </div>
+
+        <button type="button" class="btn btn-outline" onclick="closeAlbahesModal()">إغلاق الموسوعة</button>
+
+      </div>
+
+    </div>
+
+  </div>
+
