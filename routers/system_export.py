@@ -227,3 +227,67 @@ def restore_system_backup(req: RestoreBackupRequest, request: Request):
         raise HTTPException(status_code=404, detail="الملف المحدد غير موجود")
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"فشلت عملية الاسترجاع: {str(e)}")
+
+
+class VaultSecretRequest(BaseModel):
+    passphrase: str
+
+
+try:
+    VaultSecretRequest.model_rebuild()
+except Exception:
+    pass
+
+
+@router.get("/api/system/encryption/status")
+def get_encryption_status():
+    """التحقق من حالة التشفير الاختياري لقاعدة البيانات المحلية (AES-256-GCM)"""
+    import encryption_utils as enc
+    return enc.get_vault_status()
+
+
+@router.post("/api/system/encryption/enable")
+def enable_optional_encryption(req: VaultSecretRequest, request: Request):
+    """تفعيل التشفير الاختياري لحقول الطلاب الحساسة مع أخذ نسخة احتياطية مسبقة"""
+    verify_local_request(request)
+    import encryption_utils as enc
+    try:
+        recovery_key = enc.enable_vault_encryption(req.passphrase)
+        return {
+            "status": "enabled",
+            "algorithm": "AES-256-GCM",
+            "recovery_key": recovery_key,
+            "message": "تم تفعيل التشفير الاختياري بنجاح وحفظ نسخة احتياطية وقائية.",
+        }
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"تعذر تفعيل التشفير: {str(e)}")
+
+
+@router.post("/api/system/encryption/unlock")
+def unlock_optional_encryption(req: VaultSecretRequest, request: Request):
+    """فتح قفل التشفير الاختياري باستخدام كلمة المرور أو مفتاح الاسترداد"""
+    verify_local_request(request)
+    import encryption_utils as enc
+    try:
+        enc.unlock_vault_encryption(req.passphrase)
+        return {"status": "unlocked", **enc.get_vault_status()}
+    except ValueError as e:
+        raise HTTPException(status_code=403, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/api/system/encryption/disable")
+def disable_optional_encryption(req: VaultSecretRequest, request: Request):
+    """إيقاف التشفير الاختياري وإعادة البيانات إلى حالتها العادية"""
+    verify_local_request(request)
+    import encryption_utils as enc
+    try:
+        enc.disable_vault_encryption(req.passphrase)
+        return {"status": "disabled", **enc.get_vault_status()}
+    except ValueError as e:
+        raise HTTPException(status_code=403, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))

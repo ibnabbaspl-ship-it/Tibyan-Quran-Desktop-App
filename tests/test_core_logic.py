@@ -268,6 +268,26 @@ class TestCoreLogicAndEndpoints(unittest.TestCase):
             finally:
                 conn.close()
 
+    def test_aes256_gcm_bundle_and_vault_status(self):
+        """التحقق من تشفير حزم المزامنة بـ AES-256-GCM وكشف العبث أو كلمة المرور الخاطئة"""
+        import encryption_utils as enc
+
+        sample = {"students": [{"name": "طالب تجريبي"}], "sessions": [{"id": 1}]}
+        encrypted = enc.encrypt_bundle(sample, "StrongSecret123!")
+        self.assertTrue(encrypted.get("tibyan_encrypted"))
+        self.assertEqual(encrypted.get("alg"), "AES-256-GCM")
+        self.assertNotIn("طالب تجريبي", str(encrypted))
+
+        decrypted = enc.decrypt_bundle(encrypted, "StrongSecret123!")
+        self.assertEqual(decrypted, sample)
+
+        with self.assertRaises(Exception):
+            enc.decrypt_bundle(encrypted, "WrongPassphrase")
+
+        res_status = self.client.get("/api/system/encryption/status")
+        self.assertEqual(res_status.status_code, 200)
+        self.assertEqual(res_status.json().get("algorithm"), "AES-256-GCM")
+
 
 if __name__ == "__main__":
     unittest.main()

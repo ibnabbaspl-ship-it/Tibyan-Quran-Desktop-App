@@ -1,0 +1,244 @@
+# -*- coding: utf-8 -*-
+"""
+وحدة التشفير الاختياري عالي الجودة لمنظومة مقرأة التبيان (AES-256-GCM + PBKDF2-HMAC-SHA256)
+توفّر:
+1. تشفير حزم المزامنة والنسخ الاحتياطية السحابية (encrypt_bundle / decrypt_bundle).
+2. التشفير الاختياري للبيانات الحساسة داخل قاعدة البيانات المحلية مع مفتاح استرداد احتياطي (Recovery Key).
+"""
+
+import base64
+import json
+import os
+import secrets
+from typing import Any, Dict, Optional
+
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+
+PBKDF2_ITERATIONS = 310_000
+ENC_PREFIX = "ENC:v1:"
+SENSITIVE_STUDENT_COLS = ("name", "nickname", "phone", "address", "notes")
+
+_active_dek: Optional[bytes] = None
+
+
+def _derive_key(passphrase: str, salt: bytes, iterations: int = PBKDF2_ITERATIONS) -> bytes:
+    """اشتقاق مفتاح تشفير 256-بت من كلمة المرور باستخدام PBKDF2-HMAC-SHA256."""
+    if not passphrase or not isinstance(passphrase, str):
+        raise ValueError("كلمة مرور التشفير مطلوبة")
+    kdf = PBKDF2HMAC(
+        algorithm=hashes.SHA256(),
+        length=32,
+        salt=salt,
+        iterations=iterations,
+    )
+    return kdf.derive(passphrase.encode("utf-8"))
+
+
+def _encrypt_bytes_with_key(plaintext: bytes, key: bytes) -> Dict[str, str]:
+    nonce = secrets.token_bytes(12)
+    aesgcm = AESGCM(key)
+    ct = aesgcm.encrypt(nonce, plaintext, None)
+    return {
+        "nonce": base64.b64encode(nonce).decode("ascii"),
+        "ciphertext": base64.b64encode(ct).decode("ascii"),
+    }
+
+
+def _decrypt_bytes_with_key(nonce_b64: str, ciphertext_b64: str, key: bytes) -> bytes:
+    nonce = base64.b64decode(nonce_b64)
+    ct = base64.b64decode(ciphertext_b64)
+    return AESGCM(key).decrypt(nonce, ct, None)
+
+
+def encrypt_bundle(payload: Dict[str, Any], passphrase: str) -> Dict[str, Any]:
+    """تشفير حزمة المزامنة أو النسخة الاحتياطية باستخدام AES-256-GCM."""
+    salt = secrets.token_bytes(16)
+    key = _derive_key(passphrase, salt, PBKDF2_ITERATIONS)
+    raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    enc = _encrypt_bytes_with_key(raw, key)
+    return {
+        "tibyan_encrypted": True,
+        "alg": "AES-256-GCM",
+        "kdf": "PBKDF2-HMAC-SHA256",
+        "iterations": PBKDF2_ITERATIONS,
+        "salt": base64.b64encode(salt).decode("ascii"),
+        "nonce": enc["nonce"],
+        "ciphertext": enc["ciphertext"],
+    }
+
+
+def decrypt_bundle(envelope: Dict[str, Any], passphrase: str) -> Dict[str, Any]:
+    """فك تشفير حزمة المزامنة والتحقق من سلامتها ضد أي عبث."""
+    if not isinstance(envelope, dict) or not envelope.get("tibyan_encrypted"):
+        return envelope
+    salt = base64.b64decode(envelope["salt"])
+    iterations = int(envelope.get("iterations", PBKDF2_ITERATIONS))
+    key = _derive_key(passphrase, salt, iterations)
+    raw = _decrypt_bytes_with_key(envelope["nonce"], envelope["ciphertext"], key)
+    return json.loads(raw.decode("utf-8"))
+
+
+def _get_vault_meta_path() -> str:
+    from repositories.core import DB_DIR
+    os.makedirs(DB_DIR, exist_ok=True)
+    return os.path.join(DB_DIR, "vault_meta.json")
+
+
+def is_vault_enabled() -> bool:
+    return os.path.exists(_get_vault_meta_path())
+
+
+def is_vault_unlocked() -> bool:
+    return (not is_vault_enabled()) or (_active_dek is not None)
+
+
+def get_vault_status() -> Dict[str, Any]:
+    enabled = is_vault_enabled()
+    return {
+        "enabled": enabled,
+        "locked": enabled and (_active_dek is None),
+        "algorithm": "AES-256-GCM",
+        "kdf": "PBKDF2-HMAC-SHA256",
+        "iterations": PBKDF2_ITERATIONS,
+    }
+
+
+def encrypt_field_value(value: Optional[str]) -> Optional[str]:
+    """تشفير حقل نصي مفرد عند تفعيل الخزنة وفك قفلها."""
+    if value is None or value == "" or _active_dek is None:
+        return value
+    s = str(value)
+    if s.startswith(ENC_PREFIX):
+        return s
+    nonce = secrets.token_bytes(12)
+    ct = AESGCM(_active_dek).encrypt(nonce, s.encode("utf-8"), None)
+    packed = base64.b64encode(nonce + ct).decode("ascii")
+    return f"{ENC_PREFIX}{packed}"
+
+
+def decrypt_field_value(value: Optional[str]) -> Optional[str]:
+    """فك تشفير حقل نصي مشفّر بالخزنة عند توفر المفتاح."""
+    if value is None or not isinstance(value, str):
+        return value
+    if not value.startswith(ENC_PREFIX) or _active_dek is None:
+        return value
+    try:
+        raw = base64.b64decode(value[len(ENC_PREFIX):])
+        nonce, ct = raw[:12], raw[12:]
+        return AESGCM(_active_dek).decrypt(nonce, ct, None).decode("utf-8")
+    except Exception:
+        return value
+
+
+def _generate_recovery_key() -> str:
+    parts = [secrets.token_hex(2).upper() for _ in range(4)]
+    return "TIBYAN-" + "-".join(parts)
+
+
+def enable_vault_encryption(passphrase: str) -> str:
+    """تفعيل التشفير الاختياري، توليد مفتاح الاسترداد، وتشفير حقول الطلاب الحساسة."""
+    global _active_dek
+    if len(passphrase.strip()) < 6:
+        raise ValueError("يجب أن لا تقل كلمة مرور التشفير عن 6 أحرف أو أرقام")
+    if is_vault_enabled():
+        raise ValueError("التشفير الاختياري مفعّل بالفعل")
+
+    dek = AESGCM.generate_key(bit_length=256)
+    recovery_key = _generate_recovery_key()
+
+    pass_salt = secrets.token_bytes(16)
+    rec_salt = secrets.token_bytes(16)
+    pass_kek = _derive_key(passphrase, pass_salt, PBKDF2_ITERATIONS)
+    rec_kek = _derive_key(recovery_key, rec_salt, PBKDF2_ITERATIONS)
+
+    wrapped_pass = _encrypt_bytes_with_key(dek, pass_kek)
+    wrapped_rec = _encrypt_bytes_with_key(dek, rec_kek)
+
+    meta = {
+        "version": 1,
+        "alg": "AES-256-GCM",
+        "kdf": "PBKDF2-HMAC-SHA256",
+        "iterations": PBKDF2_ITERATIONS,
+        "pass_salt": base64.b64encode(pass_salt).decode("ascii"),
+        "wrapped_by_pass": wrapped_pass,
+        "rec_salt": base64.b64encode(rec_salt).decode("ascii"),
+        "wrapped_by_recovery": wrapped_rec,
+    }
+
+    from repositories.core import create_automatic_startup_backup, get_connection
+    create_automatic_startup_backup()
+
+    _active_dek = dek
+    conn = get_connection()
+    try:
+        cur = conn.cursor()
+        cur.execute(f"SELECT id, {', '.join(SENSITIVE_STUDENT_COLS)} FROM students")
+        rows = cur.fetchall()
+        for row in rows:
+            vals = [encrypt_field_value(row[col]) for col in SENSITIVE_STUDENT_COLS]
+            cur.execute(
+                f"UPDATE students SET {', '.join(f'{c} = ?' for c in SENSITIVE_STUDENT_COLS)} WHERE id = ?",
+                (*vals, row["id"]),
+            )
+        conn.commit()
+    except Exception:
+        _active_dek = None
+        raise
+    finally:
+        conn.close()
+
+    with open(_get_vault_meta_path(), "w", encoding="utf-8") as mf:
+        json.dump(meta, mf, ensure_ascii=False, indent=2)
+
+    return recovery_key
+
+
+def unlock_vault_encryption(secret: str) -> bool:
+    """فتح قفل التشفير باستخدام كلمة المرور أو مفتاح الاسترداد الاحتياطي."""
+    global _active_dek
+    if not is_vault_enabled():
+        return True
+    with open(_get_vault_meta_path(), "r", encoding="utf-8") as mf:
+        meta = json.load(mf)
+    iterations = int(meta.get("iterations", PBKDF2_ITERATIONS))
+
+    for salt_key, wrap_key in (("pass_salt", "wrapped_by_pass"), ("rec_salt", "wrapped_by_recovery")):
+        try:
+            salt = base64.b64decode(meta[salt_key])
+            kek = _derive_key(secret, salt, iterations)
+            wrap = meta[wrap_key]
+            _active_dek = _decrypt_bytes_with_key(wrap["nonce"], wrap["ciphertext"], kek)
+            return True
+        except Exception:
+            continue
+    raise ValueError("كلمة المرور أو مفتاح الاسترداد غير صحيح")
+
+
+def disable_vault_encryption(secret: str) -> None:
+    """فك تشفير الحقول الحساسة في القاعدة وإيقاف التشفير الاختياري."""
+    global _active_dek
+    if not is_vault_enabled():
+        return
+    unlock_vault_encryption(secret)
+    from repositories.core import create_automatic_startup_backup, get_connection
+    create_automatic_startup_backup()
+
+    conn = get_connection()
+    try:
+        cur = conn.cursor()
+        cur.execute(f"SELECT id, {', '.join(SENSITIVE_STUDENT_COLS)} FROM students")
+        rows = cur.fetchall()
+        for row in rows:
+            vals = [decrypt_field_value(row[col]) for col in SENSITIVE_STUDENT_COLS]
+            cur.execute(
+                f"UPDATE students SET {', '.join(f'{c} = ?' for c in SENSITIVE_STUDENT_COLS)} WHERE id = ?",
+                (*vals, row["id"]),
+            )
+        conn.commit()
+    finally:
+        conn.close()
+
+    os.remove(_get_vault_meta_path())
+    _active_dek = None

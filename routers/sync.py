@@ -10,6 +10,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 
 import database as db
+import encryption_utils as enc
 from security_utils import verify_local_request
 
 router = APIRouter()
@@ -18,6 +19,7 @@ router = APIRouter()
 class LanSyncRequest(BaseModel):
     peer_url: str
     sheikh_id: Optional[int] = None
+    passphrase: Optional[str] = None
 
 
 try:
@@ -27,19 +29,35 @@ except Exception:
 
 
 @router.get("/api/sync/export")
-def api_export_sync_bundle(sheikh_id: Optional[int] = Query(None)):
-    """تصدير حزمة المزامنة الذكية للمقرأة بصيغة JSON"""
+def api_export_sync_bundle(
+    sheikh_id: Optional[int] = Query(None),
+    passphrase: Optional[str] = Query(None),
+):
+    """تصدير حزمة المزامنة الذكية للمقرأة بصيغة JSON (مع دعم التشفير الاختياري AES-256-GCM)"""
     try:
-        return db.export_sync_bundle(sheikh_id=sheikh_id)
+        bundle = db.export_sync_bundle(sheikh_id=sheikh_id)
+        if passphrase and passphrase.strip():
+            return enc.encrypt_bundle(bundle, passphrase.strip())
+        return bundle
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"تعذر تصدير حزمة المزامنة: {str(e)}")
 
 
 @router.post("/api/sync/merge")
-def api_merge_sync_bundle(bundle: Dict[str, Any]):
+def api_merge_sync_bundle(bundle: Dict[str, Any], request: Request):
     """استقبال ودمج حزمة مزامنة قادمة من جهاز آخر داخل معاملة ذرية مع نسخة احتياطية مسبقة"""
     try:
+        if isinstance(bundle, dict) and bundle.get("tibyan_encrypted"):
+            secret = request.headers.get("X-Sync-Passphrase") or bundle.get("passphrase")
+            if not secret:
+                raise HTTPException(status_code=422, detail="هذه الحزمة مشفرة بـ AES-256-GCM؛ يرجى إدخال كلمة مرور التشفير.")
+            try:
+                bundle = enc.decrypt_bundle(bundle, str(secret))
+            except Exception:
+                raise HTTPException(status_code=403, detail="كلمة مرور فك التشفير غير صحيحة أو تم العبث بالملف.")
         return db.merge_sync_bundle(bundle)
+    except HTTPException:
+        raise
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:

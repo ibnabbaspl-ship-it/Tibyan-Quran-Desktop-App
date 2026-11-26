@@ -466,9 +466,19 @@ def get_all_students(search: str = "", sheikh_id: Optional[int] = None) -> List[
         cursor.execute(query, (sheikh_id,))
 
     rows = cursor.fetchall()
-    result = [dict(row) for row in rows]
+    result = [_decrypt_student_dict(dict(row)) for row in rows]
     conn.close()
     return result
+
+
+def _decrypt_student_dict(d: Dict[str, Any]) -> Dict[str, Any]:
+    """فك تشفير حقول الطالب الحساسة عند تفعيل الخزنة وفتح قفلها."""
+    import encryption_utils as enc
+    if enc.is_vault_enabled() and enc.is_vault_unlocked():
+        for col in enc.SENSITIVE_STUDENT_COLS:
+            if col in d and isinstance(d[col], str):
+                d[col] = enc.decrypt_field_value(d[col])
+    return d
 
 
 def get_deleted_students(sheikh_id: Optional[int] = None) -> List[Dict[str, Any]]:
@@ -495,7 +505,7 @@ def get_deleted_students(sheikh_id: Optional[int] = None) -> List[Dict[str, Any]
     """
     cursor.execute(query, (sheikh_id,))
     rows = cursor.fetchall()
-    result = [dict(row) for row in rows]
+    result = [_decrypt_student_dict(dict(row)) for row in rows]
     conn.close()
     return result
 

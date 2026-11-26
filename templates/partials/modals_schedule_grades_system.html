@@ -766,6 +766,48 @@
     </div>
   </div>
 
+  <!-- نافذة الأمان وتشفير البيانات الاختياري (AES-256-GCM) -->
+  <div class="modal-overlay" id="vaultEncryptionModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72); z-index: 99994; align-items: center; justify-content: center; backdrop-filter: blur(4px);">
+    <div class="modal-dialog" style="max-width: 560px; width: 94%; max-height: 90vh; display: flex; flex-direction: column; border-radius: 16px; overflow: hidden;">
+      <div class="modal-header" style="background: linear-gradient(135deg, #065f46 0%, #047857 100%); color: #ffffff; padding: 1.15rem 1.5rem; display: flex; align-items: center; justify-content: space-between;">
+        <div style="display: flex; align-items: center; gap: 0.65rem;">
+          <span style="font-size: 1.5rem;">🔐</span>
+          <div>
+            <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #ffffff;">الأمان وتشفير البيانات (اختياري)</h3>
+            <span style="font-size: 0.8rem; color: #d1fae5;">تشفير AES-256-GCM + PBKDF2 لحماية بيانات الطلاب عند فقدان الملف</span>
+          </div>
+        </div>
+        <button type="button" class="btn-close-modal" onclick="closeVaultEncryptionModal()" style="background: rgba(255,255,255,0.2); border: none; color: #ffffff; width: 32px; height: 32px; border-radius: 50%; cursor: pointer;">✕</button>
+      </div>
+      <div class="modal-body" style="padding: 1.25rem 1.4rem; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 0.9rem;">
+        <div id="vaultStatusBanner" style="padding: 0.75rem 1rem; border-radius: 10px; border: 1px solid #cbd5e1; font-size: 0.88rem; font-weight: 600;">
+          جارٍ التحقق من حالة التشفير...
+        </div>
+        <div id="vaultEnableForm" style="display: none; flex-direction: column; gap: 0.65rem;">
+          <label style="font-size: 0.85rem; font-weight: 700;">كلمة مرور التشفير (6 أحرف فأكثر):</label>
+          <input type="password" id="vaultPassphraseInput" class="form-input" placeholder="أدخل كلمة مرور قوية لحماية البيانات">
+          <input type="password" id="vaultPassphraseConfirm" class="form-input" placeholder="أعد إدخال كلمة المرور للتأكيد">
+          <button type="button" class="btn btn-primary" onclick="submitEnableVaultEncryption()" style="background: #059669; border-color: #047857;">🛡️ تفعيل التشفير الاختياري الآن</button>
+        </div>
+        <div id="vaultRecoveryBox" style="display: none; padding: 0.85rem; border-radius: 10px; background: #fffbeb; border: 1.5px solid #f59e0b; color: #92400e; font-size: 0.86rem;">
+          <strong>⚠️ مفتاح الاسترداد الاحتياطي (احفظه في مكان آمن):</strong>
+          <div id="vaultRecoveryKeyText" dir="ltr" style="margin-top: 0.4rem; font-family: monospace; font-size: 1rem; font-weight: 800; letter-spacing: 1px;"></div>
+        </div>
+        <div id="vaultManageForm" style="display: none; flex-direction: column; gap: 0.65rem;">
+          <label style="font-size: 0.85rem; font-weight: 700;">كلمة المرور أو مفتاح الاسترداد:</label>
+          <input type="password" id="vaultUnlockSecretInput" class="form-input" placeholder="أدخل كلمة المرور أو مفتاح الاسترداد (TIBYAN-...)">
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <button type="button" id="btnVaultUnlock" class="btn btn-primary" onclick="submitUnlockVaultEncryption()">🔓 فتح القفل لهذه الجلسة</button>
+            <button type="button" class="btn btn-outline" onclick="submitDisableVaultEncryption()" style="border-color: #dc2626; color: #dc2626;">إلغاء التشفير وإعادة البيانات</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="padding: 0.85rem 1.4rem; display: flex; justify-content: flex-end;">
+        <button type="button" class="btn btn-outline" onclick="closeVaultEncryptionModal()">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
   <!-- نافذة اختيار لغة المنظومة (عند التشغيل الأول ومن الإعدادات) -->
   <div class="modal-overlay" id="languagePickerModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72); z-index: 99995; align-items: center; justify-content: center; backdrop-filter: blur(4px);">
     <div class="modal-dialog lang-picker-dialog" style="max-width: 680px; width: 94%; max-height: 90vh; display: flex; flex-direction: column; border-radius: 16px; overflow: hidden;">

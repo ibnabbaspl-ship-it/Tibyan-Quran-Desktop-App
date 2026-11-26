@@ -4484,3 +4484,127 @@ function toggleDarkMode() {
     document.documentElement.setAttribute('data-theme', 'dark');
   }
 })();
+
+// ---------------------------------------------------------
+// إدارة التشفير الاختياري عالي الجودة (AES-256-GCM)
+// ---------------------------------------------------------
+window.refreshVaultEncryptionStatus = async function () {
+  try {
+    const res = await fetch('/api/system/encryption/status');
+    if (!res.ok) return null;
+    const st = await res.json();
+    const pill = document.getElementById('settingsVaultStatusBadge');
+    if (pill) {
+      pill.textContent = st.enabled ? (st.locked ? 'مقفل 🔒' : 'مفعّل 🛡️') : 'اختياري';
+    }
+    const banner = document.getElementById('vaultStatusBanner');
+    const enableForm = document.getElementById('vaultEnableForm');
+    const manageForm = document.getElementById('vaultManageForm');
+    const unlockBtn = document.getElementById('btnVaultUnlock');
+    if (banner) {
+      if (!st.enabled) {
+        banner.textContent = '🔓 التشفير الاختياري غير مفعّل حالياً (البيانات تعمل بالوضع القياسي السريع).';
+      } else if (st.locked) {
+        banner.textContent = '🔒 الخزنة المشفّرة مفعّلة ومقفلة — أدخل كلمة المرور لفتح بيانات الطلاب.';
+      } else {
+        banner.textContent = '🛡️ التشفير الاختياري (AES-256-GCM) مفعّل ومفتوح لهذه الجلسة.';
+      }
+    }
+    if (enableForm) enableForm.style.display = st.enabled ? 'none' : 'flex';
+    if (manageForm) manageForm.style.display = st.enabled ? 'flex' : 'none';
+    if (unlockBtn) unlockBtn.style.display = st.locked ? 'inline-flex' : 'none';
+    return st;
+  } catch (e) {
+    return null;
+  }
+};
+
+window.openVaultEncryptionModal = async function () {
+  if (typeof closeNavSettingsMenu === 'function') closeNavSettingsMenu();
+  const modal = document.getElementById('vaultEncryptionModal');
+  if (!modal) return;
+  const recBox = document.getElementById('vaultRecoveryBox');
+  if (recBox) recBox.style.display = 'none';
+  modal.style.display = 'flex';
+  await window.refreshVaultEncryptionStatus();
+};
+
+window.closeVaultEncryptionModal = function () {
+  const modal = document.getElementById('vaultEncryptionModal');
+  if (modal) modal.style.display = 'none';
+};
+
+window.submitEnableVaultEncryption = async function () {
+  const p1 = (document.getElementById('vaultPassphraseInput')?.value || '').trim();
+  const p2 = (document.getElementById('vaultPassphraseConfirm')?.value || '').trim();
+  if (p1.length < 6) {
+    if (typeof showToast === 'function') showToast('كلمة المرور يجب أن لا تقل عن 6 أحرف', 'warning');
+    return;
+  }
+  if (p1 !== p2) {
+    if (typeof showToast === 'function') showToast('كلمتا المرور غير متطابقتين', 'warning');
+    return;
+  }
+  const res = await fetch('/api/system/encryption/enable', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ passphrase: p1 }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    if (typeof showToast === 'function') showToast(data.detail || 'تعذر تفعيل التشفير', 'error');
+    return;
+  }
+  const recBox = document.getElementById('vaultRecoveryBox');
+  const recTxt = document.getElementById('vaultRecoveryKeyText');
+  if (recBox && recTxt && data.recovery_key) {
+    recTxt.textContent = data.recovery_key;
+    recBox.style.display = 'block';
+  }
+  if (typeof showToast === 'function') showToast('تم تفعيل التشفير الاختياري بنجاح 🛡️', 'success');
+  await window.refreshVaultEncryptionStatus();
+};
+
+window.submitUnlockVaultEncryption = async function () {
+  const secret = (document.getElementById('vaultUnlockSecretInput')?.value || '').trim();
+  if (!secret) return;
+  const res = await fetch('/api/system/encryption/unlock', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ passphrase: secret }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    if (typeof showToast === 'function') showToast(data.detail || 'كلمة المرور غير صحيحة', 'error');
+    return;
+  }
+  if (typeof showToast === 'function') showToast('تم فتح قفل البيانات بنجاح 🔓', 'success');
+  window.closeVaultEncryptionModal();
+  if (typeof loadStudents === 'function') loadStudents();
+};
+
+window.submitDisableVaultEncryption = async function () {
+  const secret = (document.getElementById('vaultUnlockSecretInput')?.value || '').trim();
+  if (!secret) {
+    if (typeof showToast === 'function') showToast('أدخل كلمة المرور أو مفتاح الاسترداد لإلغاء التشفير', 'warning');
+    return;
+  }
+  const res = await fetch('/api/system/encryption/disable', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ passphrase: secret }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    if (typeof showToast === 'function') showToast(data.detail || 'تعذر إلغاء التشفير', 'error');
+    return;
+  }
+  if (typeof showToast === 'function') showToast('تم إيقاف التشفير الاختياري وإعادة البيانات بنجاح', 'success');
+  await window.refreshVaultEncryptionStatus();
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (typeof window.refreshVaultEncryptionStatus === 'function') {
+    window.refreshVaultEncryptionStatus();
+  }
+});
