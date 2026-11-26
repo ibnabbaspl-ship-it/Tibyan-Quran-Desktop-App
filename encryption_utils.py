@@ -12,9 +12,16 @@ import os
 import secrets
 from typing import Any, Dict, Optional
 
-from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+try:
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+    HAS_CRYPTOGRAPHY = True
+except ImportError:
+    hashes = None
+    AESGCM = None
+    PBKDF2HMAC = None
+    HAS_CRYPTOGRAPHY = False
 
 PBKDF2_ITERATIONS = 310_000
 ENC_PREFIX = "ENC:v1:"
@@ -23,8 +30,14 @@ SENSITIVE_STUDENT_COLS = ("name", "nickname", "phone", "address", "notes")
 _active_dek: Optional[bytes] = None
 
 
+def _require_crypto() -> None:
+    if not HAS_CRYPTOGRAPHY:
+        raise ValueError("مكتبة التشفير (cryptography) غير مثبتة في بيئة التشغيل الحالية")
+
+
 def _derive_key(passphrase: str, salt: bytes, iterations: int = PBKDF2_ITERATIONS) -> bytes:
     """اشتقاق مفتاح تشفير 256-بت من كلمة المرور باستخدام PBKDF2-HMAC-SHA256."""
+    _require_crypto()
     if not passphrase or not isinstance(passphrase, str):
         raise ValueError("كلمة مرور التشفير مطلوبة")
     kdf = PBKDF2HMAC(
