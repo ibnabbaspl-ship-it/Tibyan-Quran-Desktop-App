@@ -34,7 +34,6 @@ jobs:
       - name: Initialize Database for Tests
         run: |
           python -c "import os, sqlite3; os.makedirs('data', exist_ok=True); sqlite3.connect('data/quran_albahes.db').close()"
-          python populate_quran_divisions.py
 
       - name: Run Automated Test Suite
         run: python -m unittest discover -s tests -v
