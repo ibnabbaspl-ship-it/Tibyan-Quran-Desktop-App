@@ -38,7 +38,7 @@ namespace TibyanQuranUpdater
 
         private void InitializeComponent()
         {
-            this.Text = "مقرأة التبيان لعلوم القرآن — أداة التحديث الآمن (v1.0.4)";
+            this.Text = "مقرأة التبيان لعلوم القرآن — أداة التحديث الآمن (v1.0.5)";
             this.Size = new Size(620, 480);
             this.StartPosition = FormStartPosition.CenterScreen;
             this.FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -73,7 +73,7 @@ namespace TibyanQuranUpdater
             headerPanel.Controls.Add(lblAppTitle);
 
             Label lblSubtitle = new Label();
-            lblSubtitle.Text = "أداة التحديث التلقائي إلى الإصدار v1.0.4 مع الحفاظ الكامل على البيانات";
+            lblSubtitle.Text = "أداة التحديث التلقائي إلى الإصدار v1.0.5 مع الحفاظ الكامل على البيانات";
             lblSubtitle.Font = new Font("Segoe UI", 9.5f, FontStyle.Regular);
             lblSubtitle.ForeColor = Color.FromArgb(209, 250, 229);
             lblSubtitle.AutoSize = true;
@@ -149,7 +149,7 @@ namespace TibyanQuranUpdater
 
             // Footer
             Label lblFooter = new Label();
-            lblFooter.Text = "منظومة مقرأة التبيان لعلوم القرآن — التحديث المعتمد v1.0.4";
+            lblFooter.Text = "منظومة مقرأة التبيان لعلوم القرآن — التحديث المعتمد v1.0.5";
             lblFooter.Font = new Font("Segoe UI", 8f);
             lblFooter.ForeColor = Color.FromArgb(148, 163, 184);
             lblFooter.Dock = DockStyle.Bottom;
@@ -266,7 +266,22 @@ namespace TibyanQuranUpdater
 
             try
             {
-                // 1. Double Safety Backup
+                // 0. Ensure TibyanQuranDesktopApp is not currently running (check Mutex)
+                bool createdNew;
+                using (var appMutex = new System.Threading.Mutex(false, "TibyanQuranDesktopApp_Unique_Mutex", out createdNew))
+                {
+                    if (!createdNew)
+                    {
+                        MessageBox.Show("يرجى إغلاق برنامج مقرأة التبيان أولاً قبل بدء التحديث لضمان سلامة قاعدة البيانات والملفات.", "البرنامج قيد التشغيل", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        btnAction.Enabled = true;
+                        btnBrowse.Enabled = true;
+                        txtPath.Enabled = true;
+                        progressBar.Style = ProgressBarStyle.Blocks;
+                        return;
+                    }
+                }
+
+                // 1. Double Safety Backup (including WAL/SHM if present)
                 lblStatus.Text = "جاري تأمين وحفظ نسخة احتياطية من قاعدة بياناتك...";
                 Application.DoEvents();
 
@@ -275,14 +290,23 @@ namespace TibyanQuranUpdater
                 {
                     string backupDir = Path.Combine(targetDir, "backups", "auto_backups");
                     if (!Directory.Exists(backupDir)) Directory.CreateDirectory(backupDir);
-                    string backupFile = Path.Combine(backupDir, string.Format("quran_tajweed_pre_update_v104_{0:yyyyMMdd_HHmmss}.db", DateTime.Now));
+                    string stamp = string.Format("{0:yyyyMMdd_HHmmss}", DateTime.Now);
+                    string backupFile = Path.Combine(backupDir, string.Format("quran_tajweed_pre_update_v105_{0}.db", stamp));
                     File.Copy(dataDb, backupFile, true);
+                    foreach (string ext in new[] { "-wal", "-shm" })
+                    {
+                        if (File.Exists(dataDb + ext))
+                        {
+                            File.Copy(dataDb + ext, backupFile + ext, true);
+                        }
+                    }
                 }
 
-                // 2. Extract Embedded Payload
-                lblStatus.Text = "جاري استخراج وتحديث ملفات الإصدار الجديد v1.0.4...";
+                // 2. Extract Embedded Payload (with Zip Slip protection)
+                lblStatus.Text = "جاري استخراج وتحديث ملفات الإصدار الجديد v1.0.5...";
                 Application.DoEvents();
 
+                string fullTargetDir = Path.GetFullPath(targetDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
                 Assembly asm = Assembly.GetExecutingAssembly();
                 using (Stream stream = asm.GetManifestResourceStream("update_payload.zip"))
                 {
@@ -295,11 +319,16 @@ namespace TibyanQuranUpdater
                     {
                         foreach (ZipArchiveEntry entry in archive.Entries)
                         {
+                            string outPath = Path.GetFullPath(Path.Combine(targetDir, entry.FullName));
+                            if (!outPath.StartsWith(fullTargetDir, StringComparison.OrdinalIgnoreCase))
+                            {
+                                throw new Exception("مسار غير آمن داخل حزمة التحديث (Zip Slip Blocked): " + entry.FullName);
+                            }
+
                             if (string.IsNullOrEmpty(entry.Name))
                             {
                                 // Directory entry
-                                string dirPath = Path.Combine(targetDir, entry.FullName);
-                                if (!Directory.Exists(dirPath)) Directory.CreateDirectory(dirPath);
+                                if (!Directory.Exists(outPath)) Directory.CreateDirectory(outPath);
                                 continue;
                             }
 
@@ -310,7 +339,6 @@ namespace TibyanQuranUpdater
                                 continue;
                             }
 
-                            string outPath = Path.Combine(targetDir, entry.FullName);
                             string parentDir = Path.GetDirectoryName(outPath);
                             if (!Directory.Exists(parentDir)) Directory.CreateDirectory(parentDir);
 
@@ -323,7 +351,7 @@ namespace TibyanQuranUpdater
                 lblStatus.Text = "جاري إنشاء اختصار التشغيل المحدث على سطح المكتب...";
                 Application.DoEvents();
 
-                targetExecutable = Path.Combine(targetDir, "TibyanQuran_v1.0.4.exe");
+                targetExecutable = Path.Combine(targetDir, "TibyanQuran_v1.0.5.exe");
                 if (!File.Exists(targetExecutable))
                 {
                     targetExecutable = Path.Combine(targetDir, "TibyanQuranApp.exe");
@@ -338,13 +366,13 @@ namespace TibyanQuranUpdater
                 lblStatus.ForeColor = Color.FromArgb(4, 120, 87);
                 lblStatus.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
 
-                btnAction.Text = "▶️ تشغيل مقرأة التبيان v1.0.4 الآن";
+                btnAction.Text = "▶️ تشغيل مقرأة التبيان v1.0.5 الآن";
                 btnAction.BackColor = Color.FromArgb(16, 185, 129);
                 btnAction.Enabled = true;
                 isFinished = true;
 
                 MessageBox.Show(
-                    "تهانينا!\n\nتم تحديث منظومة مقرأة التبيان بنجاح إلى الإصدار v1.0.4.\n\n" +
+                    "تهانينا!\n\nتم تحديث منظومة مقرأة التبيان بنجاح إلى الإصدار v1.0.5.\n\n" +
                     "• تم الحفاظ الكامل على كافة بيانات الطلاب وجلسات التسميع دون أي مساس بها.\n" +
                     "• تم وضع أيقونة اختصار جديدة على سطح المكتب لتشغيل الإصدار المحدث مباشرة.\n" +
                     "• تم أخذ نسخة احتياطية إضافية وقائية في مجلد backups.",

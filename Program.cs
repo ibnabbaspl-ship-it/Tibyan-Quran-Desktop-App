@@ -244,7 +244,7 @@ namespace TibyanQuranDesktop
                     foreach (ManagementObject obj in searcher.Get())
                     {
                         string cmd = obj["CommandLine"] as string;
-                        if (!string.IsNullOrEmpty(cmd) && cmd.IndexOf(".app_profile", StringComparison.OrdinalIgnoreCase) >= 0)
+                        if (!string.IsNullOrEmpty(cmd) && cmd.IndexOf(profilePath, StringComparison.OrdinalIgnoreCase) >= 0)
                         {
                             return true;
                         }
@@ -253,7 +253,7 @@ namespace TibyanQuranDesktop
             }
             catch
             {
-                return Process.GetProcessesByName("msedge").Length > 0;
+                return false;
             }
             return false;
         }
@@ -264,7 +264,7 @@ namespace TibyanQuranDesktop
             {
                 HttpWebRequest req = (HttpWebRequest)WebRequest.Create(targetUrl + "/api/system/shutdown");
                 req.Method = "POST";
-                req.Timeout = 1500;
+                req.Timeout = 3000;
                 req.Proxy = null;
                 using (var resp = req.GetResponse()) { }
             }
@@ -274,7 +274,7 @@ namespace TibyanQuranDesktop
             {
                 try
                 {
-                    if (!serverProcess.WaitForExit(2000))
+                    if (!serverProcess.WaitForExit(5000))
                     {
                         serverProcess.Kill();
                     }

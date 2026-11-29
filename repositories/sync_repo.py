@@ -5,11 +5,12 @@
 """
 
 import datetime
+import os
 import sqlite3
 import uuid
 from typing import Any, Dict, List, Optional
 
-from repositories.core import create_automatic_startup_backup, get_connection
+from repositories.core import DB_PATH, create_automatic_startup_backup, get_connection
 from repositories.migrations import run_migrations
 
 
@@ -87,9 +88,13 @@ def merge_sync_bundle(bundle: Dict[str, Any]) -> Dict[str, Any]:
     if not isinstance(bundle, dict) or "students" not in bundle or "sessions" not in bundle:
         raise ValueError("صيغة حزمة المزامنة غير صالحة")
 
+    db_path = os.environ.get("QURAN_DB_PATH", DB_PATH)
     backup_path = create_automatic_startup_backup()
+    if os.path.exists(db_path) and os.path.getsize(db_path) > 0 and not backup_path:
+        raise RuntimeError("تعذر أخذ نسخة احتياطية أمانية قبل الدمج؛ تم إيقاف المزامنة لحماية البيانات.")
 
     conn = get_connection()
+    _ensure_sync_uuids(conn)
     stats = {
         "status": "success",
         "backup_created": bool(backup_path),
@@ -102,7 +107,6 @@ def merge_sync_bundle(bundle: Dict[str, Any]) -> Dict[str, Any]:
     }
 
     try:
-        _ensure_sync_uuids(conn)
         cur = conn.cursor()
 
         def table_cols(tbl: str) -> List[str]:

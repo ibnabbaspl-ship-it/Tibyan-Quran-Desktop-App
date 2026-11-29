@@ -22,7 +22,7 @@ def _m002_performance_indexes(cursor: sqlite3.Cursor) -> None:
     """إضافة فهارس تسريع الاستعلامات الحرجة دون المساس ببنية الجداول أو البيانات"""
     indexes = [
         "CREATE INDEX IF NOT EXISTS idx_students_sheikh_deleted ON students(assigned_sheikh_id, is_deleted);",
-        "CREATE INDEX IF NOT EXISTS idx_sessions_student_date ON sessions(student_id, session_date);",
+        "CREATE INDEX IF NOT EXISTS idx_sessions_student_date ON sessions(student_id, session_date DESC);",
         "CREATE INDEX IF NOT EXISTS idx_sessions_sheikh ON sessions(sheikh_id);",
         "CREATE INDEX IF NOT EXISTS idx_appointments_date_student ON reading_appointments(appointment_date, student_id);",
     ]

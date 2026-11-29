@@ -11,7 +11,7 @@ from pydantic import BaseModel
 
 import database as db
 import encryption_utils as enc
-from security_utils import verify_local_request
+from security_utils import validate_lan_peer_url, verify_local_request
 
 router = APIRouter()
 
@@ -28,12 +28,19 @@ except Exception:
     pass
 
 
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(newurl, code, "Redirect blocked for security", headers, fp)
+
+
 @router.get("/api/sync/export")
 def api_export_sync_bundle(
+    request: Request,
     sheikh_id: Optional[int] = Query(None),
     passphrase: Optional[str] = Query(None),
 ):
     """تصدير حزمة المزامنة الذكية للمقرأة بصيغة JSON (مع دعم التشفير الاختياري AES-256-GCM)"""
+    verify_local_request(request)
     try:
         bundle = db.export_sync_bundle(sheikh_id=sheikh_id)
         if passphrase and passphrase.strip():
@@ -46,6 +53,7 @@ def api_export_sync_bundle(
 @router.post("/api/sync/merge")
 def api_merge_sync_bundle(bundle: Dict[str, Any], request: Request):
     """استقبال ودمج حزمة مزامنة قادمة من جهاز آخر داخل معاملة ذرية مع نسخة احتياطية مسبقة"""
+    verify_local_request(request)
     try:
         if isinstance(bundle, dict) and bundle.get("tibyan_encrypted"):
             secret = request.headers.get("X-Sync-Passphrase") or bundle.get("passphrase")
@@ -68,14 +76,13 @@ def api_merge_sync_bundle(bundle: Dict[str, Any], request: Request):
 def api_lan_bidirectional_sync(payload: LanSyncRequest, request: Request):
     """مزامنة ثنائية الاتجاه عبر الشبكة المحلية (LAN) مع التعامل الهادئ عند انقطاع الاتصال"""
     verify_local_request(request)
-    peer = str(payload.peer_url or "").strip().rstrip("/")
-    if not peer.startswith(("http://", "https://")):
-        raise HTTPException(status_code=400, detail="يرجى إدخال عنوان شبكة صحيح يبدأ بـ http://")
+    peer = validate_lan_peer_url(payload.peer_url)
+    opener = urllib.request.build_opener(_NoRedirectHandler())
 
     try:
         # 1. سحب حزمة الجهاز الآخر ودمجها محلياً
         req_pull = urllib.request.Request(f"{peer}/api/sync/export", headers={"Accept": "application/json"})
-        with urllib.request.urlopen(req_pull, timeout=5.0) as resp:
+        with opener.open(req_pull, timeout=5.0) as resp:
             remote_bundle = json.loads(resp.read().decode("utf-8"))
         local_merge_stats = db.merge_sync_bundle(remote_bundle)
 
@@ -88,7 +95,7 @@ def api_lan_bidirectional_sync(payload: LanSyncRequest, request: Request):
             headers={"Content-Type": "application/json", "Accept": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req_push, timeout=8.0) as resp2:
+        with opener.open(req_push, timeout=8.0) as resp2:
             remote_merge_stats = json.loads(resp2.read().decode("utf-8"))
 
         return {
@@ -154,8 +161,10 @@ def api_cloud_sync_push(payload: CloudSyncRequest, request: Request):
     if is_encrypted:
         bundle = enc.encrypt_bundle(bundle, payload.passphrase.strip())
 
-    with open(target_file, "w", encoding="utf-8") as cf:
+    tmp_file = target_file + ".tmp"
+    with open(tmp_file, "w", encoding="utf-8") as cf:
         json.dump(bundle, cf, ensure_ascii=False)
+    os.replace(tmp_file, target_file)
     return {
         "status": "pushed",
         "encrypted": is_encrypted,

@@ -88,6 +88,7 @@ def create_ijazah(data: Dict[str, Any]) -> int:
     
     # توثيق إتمام الختمة تلقائياً في سجل ختمات الطالب مع تفاصيل الفترات والبدء في الختمة التالية
     try:
+        from repositories.students_repo import analyze_student_khatmah_reading_modes
         stu_id_val = int(data["student_id"])
         cursor.execute("SELECT COALESCE(current_khatmah_number, 1) FROM students WHERE id = ?", (stu_id_val,))
         curr_k_row = cursor.fetchone()
@@ -97,7 +98,7 @@ def create_ijazah(data: Dict[str, Any]) -> int:
         breakdown_json = json.dumps(breakdown_data, ensure_ascii=False)
         
         q_type = "جمع بالقراءات" if data.get("tareeq") == "جمع" else "رواية مفردة"
-        comp_date = data.get("date_obtained") or datetime.now().strftime("%Y-%m-%d")
+        comp_date = data.get("date_obtained") or datetime.datetime.now().strftime("%Y-%m-%d")
         status_text = f"إتمام ختمة تلاوة وعرض مع منح إجازة بالسند المتصل ({data.get('ijazah_type', '').strip()})"
         
         cursor.execute("""
@@ -142,9 +143,10 @@ def create_ijazah(data: Dict[str, Any]) -> int:
     conn.close()
 
     try:
-        refresh_student_academic_number(stu_id_val)
-    except Exception:
-        pass
+        from repositories.students_repo import refresh_student_academic_number
+        refresh_student_academic_number(int(data["student_id"]))
+    except Exception as e:
+        print(f"Notice: Refresh academic number on ijazah creation: {e}")
 
     return ijazah_id
 

@@ -711,38 +711,44 @@ def restore_database_from_backup(filename: str) -> Dict[str, Any]:
 
 
 _active_connections = set()
+_connections_lock = threading.Lock()
+_wal_initialized_paths = set()
 
 
 class TrackedConnection(sqlite3.Connection):
     """اتصال مخصص يتعقب نفسه لضمان تحرير كافة أقفال ويندوز ومنع تسريب الموارد"""
     def close(self):
-        try:
+        with _connections_lock:
             _active_connections.discard(self)
-        except Exception:
-            pass
         super().close()
 
 
 def close_all_active_connections():
     """إغلاق جبري لكافة الاتصالات المفتوحة وتحرير أقفال ملفات ويندوز"""
     global _active_connections
-    for c in list(_active_connections):
+    with _connections_lock:
+        conns = list(_active_connections)
+        _active_connections.clear()
+    for c in conns:
         try:
             c.close()
         except Exception:
             pass
-    _active_connections.clear()
 
 
 def get_connection() -> sqlite3.Connection:
     """الحصول على اتصال بقاعدة البيانات مع تفعيل المفاتيح الأجنبية وقواميس الصفوف ووضع WAL التزامني لمنع الإقفال"""
     os.makedirs(DB_DIR, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH, timeout=60.0, factory=TrackedConnection)
-    conn.execute("PRAGMA journal_mode = WAL;")
+    db_path = os.environ.get("QURAN_DB_PATH", DB_PATH)
+    conn = sqlite3.connect(db_path, timeout=60.0, factory=TrackedConnection)
+    with _connections_lock:
+        if db_path not in _wal_initialized_paths:
+            conn.execute("PRAGMA journal_mode = WAL;")
+            _wal_initialized_paths.add(db_path)
+        _active_connections.add(conn)
     conn.execute("PRAGMA busy_timeout = 60000;")
     conn.execute("PRAGMA foreign_keys = ON;")
     conn.row_factory = sqlite3.Row
-    _active_connections.add(conn)
     return conn
 
 

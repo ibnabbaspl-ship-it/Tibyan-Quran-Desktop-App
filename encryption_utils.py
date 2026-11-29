@@ -94,9 +94,10 @@ def decrypt_bundle(envelope: Dict[str, Any], passphrase: str) -> Dict[str, Any]:
 
 
 def _get_vault_meta_path() -> str:
-    from repositories.core import DB_DIR
-    os.makedirs(DB_DIR, exist_ok=True)
-    return os.path.join(DB_DIR, "vault_meta.json")
+    from repositories.core import DB_DIR, DB_PATH
+    db_dir = os.path.dirname(os.path.abspath(os.environ.get("QURAN_DB_PATH", DB_PATH))) or DB_DIR
+    os.makedirs(db_dir, exist_ok=True)
+    return os.path.join(db_dir, "vault_meta.json")
 
 
 def is_vault_enabled() -> bool:
@@ -184,6 +185,12 @@ def enable_vault_encryption(passphrase: str) -> str:
     create_automatic_startup_backup()
 
     _active_dek = dek
+    meta_path = _get_vault_meta_path()
+    tmp_meta_path = meta_path + ".tmp"
+    with open(tmp_meta_path, "w", encoding="utf-8") as mf:
+        json.dump(meta, mf, ensure_ascii=False, indent=2)
+    os.replace(tmp_meta_path, meta_path)
+
     conn = get_connection()
     try:
         cur = conn.cursor()
@@ -198,12 +205,14 @@ def enable_vault_encryption(passphrase: str) -> str:
         conn.commit()
     except Exception:
         _active_dek = None
+        if os.path.exists(meta_path):
+            try:
+                os.remove(meta_path)
+            except Exception:
+                pass
         raise
     finally:
         conn.close()
-
-    with open(_get_vault_meta_path(), "w", encoding="utf-8") as mf:
-        json.dump(meta, mf, ensure_ascii=False, indent=2)
 
     return recovery_key
 

@@ -24,11 +24,11 @@ except Exception:
     pass
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 import database as db
-from security_utils import APP_VERSION
+from security_utils import APP_VERSION, verify_sheikh_session
 from routers import (
     quran_albahes,
     system_export,
@@ -50,17 +50,24 @@ async def lifespan(app: FastAPI):
     # 2. تهيئة وتحديث الجداول تلقائياً (Self-Migrating Schema)
     db.init_db()
 
-    # مزامنة الغيابات التلقائية في خيط خلفي بتأخير زمني لمنح الأولوية القصوى لأول حزمة طلبات للواجهة
+    # مزامنة الغيابات التلقائية في خيط خلفي بتأخير زمني قابل للإلغاء عند الإغلاق
+    stop_event = threading.Event()
+
     def delayed_absence_sync():
-        time.sleep(5)
+        if stop_event.wait(5):
+            return
         try:
             db.sync_all_active_weekday_absences(limit_days=30)
         except Exception as e:
             print(f"[تحذير] خطأ في مزامنة الغيابات الخلفية: {e}")
 
-    threading.Thread(target=delayed_absence_sync, daemon=True).start()
+    bg_thread = threading.Thread(target=delayed_absence_sync, daemon=True)
+    bg_thread.start()
 
     yield
+    stop_event.set()
+    if bg_thread.is_alive():
+        bg_thread.join(timeout=2.0)
     print("جاري إغلاق الخادم وتحرير كافة ملفات وقواعد بيانات ويندوز...")
     db.checkpoint_and_close_all_databases()
     print("تم تحرير كافة الملفات بنجاح 100%.")
@@ -86,6 +93,27 @@ async def tenant_sheikh_scope_middleware(request: Request, call_next):
             sheikh_id = int(raw_sh)
         except (ValueError, TypeError):
             sheikh_id = None
+
+    # التحقق من جلسة المقرئ المُوقّعة إذا كان المقرئ محمياً برمز سري (PIN)
+    path = request.url.path
+    is_exempt = (
+        path.startswith("/static/")
+        or path in ("/", "/favicon.ico", "/api/health", "/api/sheikhs")
+        or path.endswith("/verify-pin")
+    )
+    if sheikh_id is not None and not is_exempt:
+        try:
+            sh_obj = db.get_sheikh_by_id(sheikh_id)
+            if sh_obj and sh_obj.get("has_pin"):
+                sess_tok = request.cookies.get("tibyan_sheikh_session") or request.headers.get("X-Sheikh-Token") or ""
+                if not verify_sheikh_session(sess_tok, sheikh_id):
+                    return JSONResponse(
+                        {"detail": "مطلوب التحقق من الرمز السري للمقرئ للوصول إلى بياناته"},
+                        status_code=401,
+                    )
+        except Exception:
+            pass
+
     token = db.set_current_sheikh_id(sheikh_id)
     try:
         return await call_next(request)
@@ -172,14 +200,14 @@ def serve_index():
     return {"message": "منصة التبيان - الواجهة قيد التهيئة"}
 
 
-def launch_browser():
-    """التحقق الفعلي فائق السرعة من جاهزية خادم Uvicorn على المنفذ 8000 وفتح المتصفح فوراً"""
+def launch_browser(port: int = 8000):
+    """التحقق الفعلي فائق السرعة من جاهزية خادم Uvicorn على المنفذ المحدد وفتح المتصفح فوراً"""
     import socket
-    target_url = "http://127.0.0.1:8000"
+    target_url = f"http://127.0.0.1:{port}"
     start_time = time.time()
     while time.time() - start_time < 15:
         try:
-            with socket.create_connection(("127.0.0.1", 8000), timeout=0.1):
+            with socket.create_connection(("127.0.0.1", port), timeout=0.1):
                 time.sleep(0.05)
                 webbrowser.open(target_url)
                 return
@@ -230,7 +258,7 @@ if __name__ == "__main__":
         except Exception:
             pass
         free_port(port)
-        threading.Thread(target=launch_browser, daemon=True).start()
+        threading.Thread(target=launch_browser, args=(port,), daemon=True).start()
 
     print("=" * 60)
     print("مقرأة التبيان لعلوم القرآن - Al-Tibyan Platform")

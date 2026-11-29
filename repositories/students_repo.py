@@ -398,77 +398,88 @@ def get_all_students(search: str = "", sheikh_id: Optional[int] = None) -> List[
         pass
 
     conn = get_connection()
-    cursor = conn.cursor()
+    try:
+        cursor = conn.cursor()
+        import encryption_utils as enc
+        vault_active = enc.is_vault_enabled() and enc.is_vault_unlocked()
 
-    if search:
-        query = """
-        SELECT s.*, 
-               sh.name AS assigned_sheikh_name,
-               sh.title_kunya AS assigned_sheikh_title,
-               p.qari AS primary_qari,
-               p.rawi AS primary_rawi,
-               p.tareeq AS primary_tareeq,
-               p.path_display AS primary_path_display,
-               p.notes AS primary_path_notes,
-               (SELECT COUNT(*) FROM sessions WHERE student_id = s.id) AS total_sessions,
-               (SELECT COUNT(*) FROM sessions WHERE student_id = s.id AND attendance_status = 'present') AS present_count,
-               (SELECT COUNT(*) FROM ijazahs WHERE student_id = s.id) AS ijazah_count
-        FROM students s
-        LEFT JOIN sheikhs sh ON s.assigned_sheikh_id = sh.id
-        LEFT JOIN (
-            SELECT student_id, qari, rawi, tareeq, path_display, notes
-            FROM student_reading_paths
-            WHERE is_primary = 1
-            GROUP BY student_id
-        ) p ON s.id = p.student_id
-        WHERE (s.is_deleted = 0 OR s.is_deleted IS NULL)
-          AND s.assigned_sheikh_id = ?
-          AND (s.name LIKE ? OR s.nickname LIKE ? OR s.nationality LIKE ? OR s.student_number LIKE ? OR s.country LIKE ? OR s.address LIKE ? OR s.enrollment_date LIKE ? OR s.gender LIKE ?)
-        GROUP BY s.id
-        ORDER BY 
-            CASE WHEN s.gender IN ('ذكر', 'طالب', 'شيخ') THEN 0 ELSE 1 END ASC,
-            present_count DESC,
-            total_sessions DESC,
-            s.name ASC
-        """
-        p = f"%{search}%"
-        cursor.execute(query, (sheikh_id, p, p, p, p, p, p, p, p))
-    else:
-        query = """
-        SELECT s.*, 
-               sh.name AS assigned_sheikh_name,
-               sh.title_kunya AS assigned_sheikh_title,
-               p.qari AS primary_qari,
-               p.rawi AS primary_rawi,
-               p.tareeq AS primary_tareeq,
-               p.path_display AS primary_path_display,
-               p.notes AS primary_path_notes,
-               (SELECT COUNT(*) FROM sessions WHERE student_id = s.id) AS total_sessions,
-               (SELECT COUNT(*) FROM sessions WHERE student_id = s.id AND attendance_status = 'present') AS present_count,
-               (SELECT COUNT(*) FROM ijazahs WHERE student_id = s.id) AS ijazah_count
-        FROM students s
-        LEFT JOIN sheikhs sh ON s.assigned_sheikh_id = sh.id
-        LEFT JOIN (
-            SELECT student_id, qari, rawi, tareeq, path_display, notes
-            FROM student_reading_paths
-            WHERE is_primary = 1
-            GROUP BY student_id
-        ) p ON s.id = p.student_id
-        WHERE (s.is_deleted = 0 OR s.is_deleted IS NULL)
-          AND s.assigned_sheikh_id = ?
-        GROUP BY s.id
-        ORDER BY 
-            CASE WHEN s.gender IN ('ذكر', 'طالب', 'شيخ') THEN 0 ELSE 1 END ASC,
-            present_count DESC,
-            total_sessions DESC,
-            s.name ASC
-        """
-        cursor.execute(query, (sheikh_id,))
+        if search and not vault_active:
+            query = """
+            SELECT s.*, 
+                   sh.name AS assigned_sheikh_name,
+                   sh.title_kunya AS assigned_sheikh_title,
+                   p.qari AS primary_qari,
+                   p.rawi AS primary_rawi,
+                   p.tareeq AS primary_tareeq,
+                   p.path_display AS primary_path_display,
+                   p.notes AS primary_path_notes,
+                   (SELECT COUNT(*) FROM sessions WHERE student_id = s.id) AS total_sessions,
+                   (SELECT COUNT(*) FROM sessions WHERE student_id = s.id AND attendance_status = 'present') AS present_count,
+                   (SELECT COUNT(*) FROM ijazahs WHERE student_id = s.id) AS ijazah_count
+            FROM students s
+            LEFT JOIN sheikhs sh ON s.assigned_sheikh_id = sh.id
+            LEFT JOIN (
+                SELECT student_id, qari, rawi, tareeq, path_display, notes
+                FROM student_reading_paths
+                WHERE is_primary = 1
+                GROUP BY student_id
+            ) p ON s.id = p.student_id
+            WHERE (s.is_deleted = 0 OR s.is_deleted IS NULL)
+              AND s.assigned_sheikh_id = ?
+              AND (s.name LIKE ? OR s.nickname LIKE ? OR s.nationality LIKE ? OR s.student_number LIKE ? OR s.country LIKE ? OR s.address LIKE ? OR s.enrollment_date LIKE ? OR s.gender LIKE ?)
+            GROUP BY s.id
+            ORDER BY 
+                CASE WHEN s.gender IN ('ذكر', 'طالب', 'شيخ') THEN 0 ELSE 1 END ASC,
+                present_count DESC,
+                total_sessions DESC,
+                s.name ASC
+            """
+            p = f"%{search}%"
+            cursor.execute(query, (sheikh_id, p, p, p, p, p, p, p, p))
+        else:
+            query = """
+            SELECT s.*, 
+                   sh.name AS assigned_sheikh_name,
+                   sh.title_kunya AS assigned_sheikh_title,
+                   p.qari AS primary_qari,
+                   p.rawi AS primary_rawi,
+                   p.tareeq AS primary_tareeq,
+                   p.path_display AS primary_path_display,
+                   p.notes AS primary_path_notes,
+                   (SELECT COUNT(*) FROM sessions WHERE student_id = s.id) AS total_sessions,
+                   (SELECT COUNT(*) FROM sessions WHERE student_id = s.id AND attendance_status = 'present') AS present_count,
+                   (SELECT COUNT(*) FROM ijazahs WHERE student_id = s.id) AS ijazah_count
+            FROM students s
+            LEFT JOIN sheikhs sh ON s.assigned_sheikh_id = sh.id
+            LEFT JOIN (
+                SELECT student_id, qari, rawi, tareeq, path_display, notes
+                FROM student_reading_paths
+                WHERE is_primary = 1
+                GROUP BY student_id
+            ) p ON s.id = p.student_id
+            WHERE (s.is_deleted = 0 OR s.is_deleted IS NULL)
+              AND s.assigned_sheikh_id = ?
+            GROUP BY s.id
+            ORDER BY 
+                CASE WHEN s.gender IN ('ذكر', 'طالب', 'شيخ') THEN 0 ELSE 1 END ASC,
+                present_count DESC,
+                total_sessions DESC,
+                s.name ASC
+            """
+            cursor.execute(query, (sheikh_id,))
 
-    rows = cursor.fetchall()
-    result = [_decrypt_student_dict(dict(row)) for row in rows]
-    conn.close()
-    return result
+        rows = cursor.fetchall()
+        result = [_decrypt_student_dict(dict(row)) for row in rows]
+        if search and vault_active:
+            q_lower = search.strip().lower()
+            search_cols = ("name", "nickname", "nationality", "student_number", "country", "address", "enrollment_date", "gender")
+            result = [
+                r for r in result
+                if any(q_lower in str(r.get(c) or "").lower() for c in search_cols)
+            ]
+        return result
+    finally:
+        conn.close()
 
 
 def _decrypt_student_dict(d: Dict[str, Any]) -> Dict[str, Any]:

@@ -4,7 +4,7 @@
 """
 
 from typing import Optional
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel
 
 import database as db
@@ -214,13 +214,22 @@ def set_sheikh_pin_endpoint(sheikh_id: int, payload: SheikhPinSetModel, request:
 
 
 @router.post("/api/sheikhs/{sheikh_id}/verify-pin")
-def verify_sheikh_pin_endpoint(sheikh_id: int, payload: SheikhPinVerifyModel):
-    """التحقق من الرمز السري للمقرئ قبل تفعيل الجلسة"""
+def verify_sheikh_pin_endpoint(sheikh_id: int, payload: SheikhPinVerifyModel, response: Response):
+    """التحقق من الرمز السري للمقرئ قبل تفعيل الجلسة وإصدار رمز جلسة مُوقّع"""
     res = db.verify_sheikh_pin(sheikh_id, payload.pin)
     if not res.get("found"):
         raise HTTPException(status_code=404, detail=res.get("message", "الشيخ المقرئ غير موجود"))
     if not res.get("verified"):
         raise HTTPException(status_code=401, detail="الرمز السري غير صحيح")
+    from security_utils import sign_sheikh_session
+    token = sign_sheikh_session(sheikh_id)
+    response.set_cookie(
+        key="tibyan_sheikh_session",
+        value=token,
+        httponly=True,
+        samesite="lax",
+    )
+    res["session_token"] = token
     return res
 
 
