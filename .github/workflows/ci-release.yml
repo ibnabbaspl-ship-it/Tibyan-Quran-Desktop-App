@@ -65,7 +65,7 @@ jobs:
                   for f in files:
                       if f.endswith(('.apk', '.docx', '.zip', '.log', '.bak', '.spec')) or '.backup_' in f:
                           continue
-                      if f.endswith('.exe') and f != f'TibyanQuran_${{tag}}.exe':
+                      if f.endswith('.exe') and f != f"TibyanQuran_{os.environ['tag']}.exe":
                           continue
                       p = os.path.join(root, f)
                       zf.write(p, os.path.relpath(p, '.'))
