@@ -2136,6 +2136,29 @@
   border-color: rgba(16, 185, 129, 0.4) !important;
 }
 
+[data-theme="dark"] .mastery-toggle-badge {
+  background: rgba(15, 23, 42, 0.8) !important;
+  color: #2dd4bf !important;
+  border-color: #0d9488 !important;
+}
+
+[data-theme="dark"] .mastery-header-toggle:hover .mastery-toggle-badge {
+  background: #0d9488 !important;
+  color: #ffffff !important;
+}
+
+[data-theme="dark"] .mastery-tracking-card.is-open .mastery-toggle-badge {
+  background: rgba(6, 78, 59, 0.4) !important;
+  color: #34d399 !important;
+  border-color: #059669 !important;
+}
+
+[data-theme="dark"] .session-form-header-row {
+  background: var(--bg-card) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+
 
 
 

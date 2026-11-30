@@ -672,7 +672,7 @@
 
   display: flex;
 
-  align-items: flex-end;
+  align-items: center;
 
   justify-content: space-between;
 
@@ -681,6 +681,28 @@
   margin-bottom: 1.15rem;
 
   flex-wrap: wrap;
+
+  position: sticky;
+
+  top: var(--nav-tabs-height, 53px);
+
+  z-index: 45;
+
+  background: var(--bg-card);
+
+  padding-block: 0.55rem;
+
+  padding-inline: 0.75rem;
+
+  margin-inline: -0.75rem;
+
+  border-bottom: 1.5px solid var(--border-default, var(--slate-200));
+
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
 
 }
 

@@ -6,6 +6,8 @@
 
 :root {
 
+  --nav-tabs-height: 53px;
+
   --primary-dark: #064e3b;      /* زمردي داكن */
 
   --primary-base: #047857;      /* زمردي أساسي */

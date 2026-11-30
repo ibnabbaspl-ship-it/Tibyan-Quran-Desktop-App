@@ -3986,6 +3986,10 @@ async function resetSessionFormToInitialDefault(showFeedback = false, preserveSh
 
   }
 
+  if (typeof toggleMasterySection === 'function') {
+    toggleMasterySection(false);
+  }
+
   clearSessionFormDirty();
 
 }
@@ -28376,6 +28380,30 @@ function initTajweedPickerCollapse() {
   toggleTajweedPicker(shouldOpen);
 
 }
+
+// ========================================================
+// دالة طي وفرد قسم متابعة الإتقان وصحة الأداء واجتياز الموضع
+// ========================================================
+function toggleMasterySection(forceOpen = null) {
+  const card = document.getElementById('masteryTrackingSection');
+  const body = document.getElementById('masterySectionBody');
+  const badgeText = document.getElementById('masteryToggleText');
+  if (!card || !body) return;
+
+  const isCurrentlyOpen = (body.style.display !== 'none');
+  const willBeOpen = forceOpen !== null ? forceOpen : !isCurrentlyOpen;
+
+  if (willBeOpen) {
+    body.style.display = 'block';
+    card.classList.add('is-open');
+    if (badgeText) badgeText.textContent = 'إخفاء قسم متابعة الإتقان';
+  } else {
+    body.style.display = 'none';
+    card.classList.remove('is-open');
+    if (badgeText) badgeText.textContent = 'اضغط لعرض قسم متابعة الإتقان';
+  }
+}
+window.toggleMasterySection = toggleMasterySection;
 
 // ============================================================================
 
