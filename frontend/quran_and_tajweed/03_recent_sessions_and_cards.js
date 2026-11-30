@@ -360,6 +360,17 @@ function renderRecentSessionsList() {
 
           ` : ''}
 
+        </div>
+
+        ${(isPresent && (s.rawi || s.qari)) ? `
+          <div class="session-rawi-strip" title="الرواية والقراءة: ${escapeHtml(s.rawi || '')}${s.qari ? ' عن ' + escapeHtml(s.qari) : ''}">
+            <span class="rawi-strip-icon" aria-hidden="true">📖</span>
+            <strong class="rawi-strip-text">${escapeHtml(s.rawi || '')}${s.qari ? ' عن ' + escapeHtml(s.qari) : ''}</strong>
+          </div>
+        ` : ''}
+
+        <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-top: 0.35rem;">
+
           ${s.surah ? `<span class="recent-session-surah-title">${formatVerseDisplay(s.surah, s.from_verse, s.to_verse, s.to_surah)}</span>` : ''}
 
           ${s.page_number ? `<span class="badge badge-neutral badge-page">ص ${s.page_number}</span>` : ''}
@@ -373,13 +384,6 @@ function renderRecentSessionsList() {
           ${s.sheikh_name ? `<span class="badge badge-sheikh">🎙️ ${s.sheikh_title ? s.sheikh_title + ' ' : (isFemaleSheikh ? 'الشيخة ' : '')}${s.sheikh_name}</span>` : ''}
 
         </div>
-
-        ${(isPresent && (s.rawi || s.qari)) ? `
-          <div class="session-rawi-strip" title="الرواية والقراءة: ${escapeHtml(s.rawi || '')}${s.qari ? ' عن ' + escapeHtml(s.qari) : ''}">
-            <span class="rawi-strip-icon" aria-hidden="true">📖</span>
-            <strong class="rawi-strip-text">${escapeHtml(s.rawi || '')}${s.qari ? ' عن ' + escapeHtml(s.qari) : ''}</strong>
-          </div>
-        ` : ''}
 
         ${s.ayah_text ? `<div style="margin-top: 0.35rem;">${renderAyahHoverSnippet(s.ayah_text, formatVerseDisplay(s.surah, s.from_verse, s.to_verse, s.to_surah))}</div>` : ''}
 
