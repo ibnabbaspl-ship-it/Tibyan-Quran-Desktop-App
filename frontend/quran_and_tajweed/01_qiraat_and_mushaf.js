@@ -2268,6 +2268,19 @@ function clearRevisitNotes() {
 
 }
 
+function onPassageRadioClick(radio) {
+  if (radio.dataset.wasChecked === 'true') {
+    radio.checked = false;
+    radio.dataset.wasChecked = 'false';
+    onPassageStatusChanged(null);
+  } else {
+    document.querySelectorAll('input[name="sessionPassageStatus"]').forEach(r => { r.dataset.wasChecked = 'false'; });
+    radio.dataset.wasChecked = 'true';
+    onPassageStatusChanged(radio.value);
+  }
+}
+window.onPassageRadioClick = onPassageRadioClick;
+
 function onPassageStatusChanged(status) {
 
   const revisitBox = document.getElementById('sessRevisitNotesBox');

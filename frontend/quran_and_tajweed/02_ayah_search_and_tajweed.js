@@ -1570,10 +1570,10 @@ async function onSessionStudentChanged(forceSwitch = false) {
     }
 
     // 3. إعادة تعيين حالة إتقان الموضع للجلسة الجديدة
-
-    const passRadio = document.getElementById('sessPassagePassed');
-
-    if (passRadio) passRadio.checked = true;
+    document.querySelectorAll('input[name="sessionPassageStatus"]').forEach(r => {
+      r.checked = false;
+      r.dataset.wasChecked = 'false';
+    });
 
     const revBox = document.getElementById('sessRevisitNotesBox');
 

@@ -2522,20 +2522,60 @@
 }
 
 /* شريط توقيت الجلسة المدمج بدون حشو نصي */
+/* شريط الرواية والقراءة بكامل عرض البطاقة */
+.session-rawi-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.35rem;
+  padding: 0.28rem 0.65rem;
+  min-height: 28px;
+  background: linear-gradient(135deg, #fffdf2 0%, #fef3c7 100%);
+  border: 1px solid #fde68a;
+  border-inline-start: 3px solid #d97706;
+  border-radius: 6px;
+  color: #92400e;
+  font-size: 0.82rem;
+  font-weight: 700;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  line-height: 1.3;
+}
+
+.session-rawi-strip .rawi-strip-icon {
+  font-size: 0.88rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.session-rawi-strip .rawi-strip-text {
+  font-weight: 700;
+  color: #92400e;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+  min-width: 0;
+}
+
+/* شريط توقيت الجلسة المدمج - محاذاة المدة لأقصى اليسار */
 .session-timing-strip {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  flex-wrap: wrap;
-  row-gap: 0.25rem;
-  column-gap: 0.55rem;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 0.55rem;
   margin-top: 0.35rem;
-  padding: 0.24rem 0.6rem;
-  min-height: 26px;
+  padding: 0.28rem 0.65rem;
+  min-height: 28px;
   background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
   border: 1px solid #bbf7d0;
-  border-radius: 7px;
-  font-size: 0.76rem;
+  border-inline-start: 3px solid #059669;
+  border-radius: 6px;
+  font-size: 0.78rem;
   color: #065f46;
   box-sizing: border-box;
   width: 100%;
@@ -2543,18 +2583,15 @@
   min-width: 0;
   line-height: 1.3;
   direction: rtl;
-  white-space: normal;
   overflow: hidden;
 }
 
 .session-timing-strip .timing-strip-range {
   display: inline-flex;
   align-items: center;
-  gap: 0.32rem;
+  gap: 0.35rem;
   white-space: nowrap;
-  flex-shrink: 1;
-  min-width: 0;
-  max-width: 100%;
+  flex-shrink: 0;
 }
 
 .session-timing-strip .timing-time-val {
@@ -2571,23 +2608,16 @@
   line-height: 1;
 }
 
-.session-timing-strip .timing-strip-pipe {
-  color: #86efac;
-  font-size: 0.82rem;
-  font-weight: 600;
-  user-select: none;
-  flex-shrink: 0;
-}
-
 .session-timing-strip .timing-dur-pill {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
   background: var(--bg-card);
-  padding: 0.1rem 0.48rem;
+  padding: 0.12rem 0.52rem;
   border-radius: 999px;
   border: 1px solid #86efac;
   flex-shrink: 0;
+  margin-inline-start: auto;
 }
 
 .session-timing-strip .timing-dur-val {
@@ -2601,6 +2631,19 @@
 .session-timing-strip .timing-icon {
   font-size: 0.78rem;
   line-height: 1;
+}
+
+/* توحيد قياس المستطيلات الثلاثة داخل بطاقة الجلسة على امتداد البطاقة كاملاً */
+.recent-session-card .session-rawi-strip,
+.recent-session-card .ayah-hover-pill,
+.recent-session-card .session-timing-strip {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  border-radius: 6px !important;
+  min-height: 28px !important;
+  padding: 0.28rem 0.65rem !important;
+  margin-top: 0.35rem !important;
 }
 
 /* تنبيه التوقيت المتوقف مؤقتاً في قائمة الانتظار */

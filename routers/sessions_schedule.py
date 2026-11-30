@@ -62,7 +62,7 @@ class SessionModel(BaseModel):
     qari: Optional[str] = None
     rawi: Optional[str] = None
     tareeq: Optional[str] = None
-    passage_status: Optional[str] = "passed"
+    passage_status: Optional[str] = None
     revisit_notes: Optional[str] = None
     track_id: Optional[int] = None
     lesson_type: Optional[str] = None

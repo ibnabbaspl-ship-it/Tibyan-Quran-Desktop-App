@@ -393,7 +393,7 @@ def create_session(data: Dict[str, Any]) -> int:
 
     tareeq = (data.get("tareeq") or "").strip() or None
 
-    passage_status = (data.get("passage_status") or "passed").strip()
+    passage_status = (data.get("passage_status") or "").strip() or None
 
     revisit_notes = (data.get("revisit_notes") or "").strip() or None
 

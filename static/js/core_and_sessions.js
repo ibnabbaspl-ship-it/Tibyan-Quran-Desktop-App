@@ -3554,7 +3554,7 @@ function getCurrentSessionFormState() {
 
   const tareeq = document.getElementById('sessTareeqSelect')?.value || '';
 
-  const passageStatus = document.querySelector('input[name="sessionPassageStatus"]:checked')?.value || 'passed';
+  const passageStatus = document.querySelector('input[name="sessionPassageStatus"]:checked')?.value || null;
 
   const revisitNotes = document.getElementById('sessRevisitNotes')?.value || '';
 
@@ -4242,9 +4242,10 @@ function clearSessionFormDraft() {
 
     if (revisitBox) revisitBox.style.display = 'none';
 
-    const passedRadio = document.getElementById('sessPassagePassed');
-
-    if (passedRadio) passedRadio.checked = true;
+    document.querySelectorAll('input[name="sessionPassageStatus"]').forEach(r => {
+      r.checked = false;
+      r.dataset.wasChecked = 'false';
+    });
 
     if (typeof resetQiraatSelection === 'function') {
 
@@ -5321,7 +5322,7 @@ function initSessionFormEvents() {
 
       tareeq: attendanceStatus === 'present' ? (document.getElementById('sessTareeqSelect')?.value || null) : null,
 
-      passage_status: attendanceStatus === 'present' ? (document.querySelector('input[name="sessionPassageStatus"]:checked')?.value || 'passed') : null,
+      passage_status: attendanceStatus === 'present' ? (document.querySelector('input[name="sessionPassageStatus"]:checked')?.value || null) : null,
 
       revisit_notes: attendanceStatus === 'present' ? (document.getElementById('sessRevisitNotes')?.value?.trim() || null) : null
 

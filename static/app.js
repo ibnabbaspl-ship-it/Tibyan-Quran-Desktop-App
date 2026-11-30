@@ -11161,23 +11161,15 @@ function renderRecentSessionsList() {
 
         <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
 
-                      ${isPresent
-
-              ? `<span class="badge badge-present">${isFemaleStudent ? 'حاضرة' : 'حاضر'}</span>${s.grade ? ` <span class="badge badge-grade">${s.grade}</span>` : ''}`
-
-              : (isExcused
-
-                  ? `<span class="badge badge-excused">🤝 ${isFemaleStudent ? 'مُعتَذِرة' : 'مُعتَذِر'} (${s.absence_reason || 'عذر مسبق'})</span>`
-
-                  : `<span class="badge badge-absent">✕ ${isFemaleStudent ? 'غائبة بدون عذر' : 'غائب بدون عذر'}</span>`
-
-                )
-
-            }
+          ${isPresent
+            ? (s.grade ? `<span class="badge badge-grade">${s.grade}</span>` : '')
+            : (isExcused
+                ? `<span class="badge badge-excused">🤝 ${isFemaleStudent ? 'مُعتَذِرة' : 'مُعتَذِر'} (${s.absence_reason || 'عذر مسبق'})</span>`
+                : `<span class="badge badge-absent">✕ ${isFemaleStudent ? 'غائبة بدون عذر' : 'غائب بدون عذر'}</span>`
+              )
+          }
 
           ${isPresent && s.reading_mode ? `<span class="badge badge-reading-mode">${s.reading_mode.includes('غيب') ? '🧠 غيباً' : '📖 نظراً'}</span>` : ''}
-
-          ${isPresent && s.rawi ? `<span class="badge badge-rawi">📖 ${s.rawi}${s.qari ? ' عن ' + s.qari : ''}</span>` : ''}
 
           ${isPresent && s.passage_status ? `
 
@@ -11203,15 +11195,27 @@ function renderRecentSessionsList() {
 
         </div>
 
-        ${s.ayah_text ? `<div style="margin-top: 0.45rem;">${renderAyahHoverSnippet(s.ayah_text, formatVerseDisplay(s.surah, s.from_verse, s.to_verse, s.to_surah))}</div>` : ''}
+        ${(isPresent && (s.rawi || s.qari)) ? `
+          <div class="session-rawi-strip" title="الرواية والقراءة: ${escapeHtml(s.rawi || '')}${s.qari ? ' عن ' + escapeHtml(s.qari) : ''}">
+            <span class="rawi-strip-icon" aria-hidden="true">📖</span>
+            <strong class="rawi-strip-text">${escapeHtml(s.rawi || '')}${s.qari ? ' عن ' + escapeHtml(s.qari) : ''}</strong>
+          </div>
+        ` : ''}
+
+        ${s.ayah_text ? `<div style="margin-top: 0.35rem;">${renderAyahHoverSnippet(s.ayah_text, formatVerseDisplay(s.surah, s.from_verse, s.to_verse, s.to_surah))}</div>` : ''}
 
         ${(isPresent && (s.start_time || s.duration_display)) ? `
-          <div class="session-timing-strip">
-            <span class="timing-strip-item"><span class="timing-icon">🕒</span> <span class="timing-lbl">البداية:</span> <strong>${s.start_time || '--'}</strong></span>
-            <span class="timing-strip-divider">•</span>
-            <span class="timing-strip-item"><span class="timing-icon">🏁</span> <span class="timing-lbl">النهاية:</span> <strong>${s.end_time || '--'}</strong></span>
-            <span class="timing-strip-divider">•</span>
-            <span class="timing-strip-item"><span class="timing-icon">⏱️</span> <span class="timing-lbl">المدة:</span> <strong class="timing-dur-val">${s.duration_display || (s.duration_minutes ? s.duration_minutes + ' د' : '--')}</strong></span>
+          <div class="session-timing-strip" title="البداية: ${escapeHtml(s.start_time || '--')} | النهاية: ${escapeHtml(s.end_time || '--')} | المدة: ${escapeHtml(s.duration_display || (s.duration_minutes ? s.duration_minutes + ' د' : '--'))}">
+            <span class="timing-strip-range">
+              <span class="timing-icon" aria-hidden="true">🕒</span>
+              <span class="timing-time-val">${escapeHtml(s.start_time || '--')}</span>
+              <span class="timing-arrow" aria-hidden="true">←</span>
+              <span class="timing-time-val">${escapeHtml(s.end_time || '--')}</span>
+            </span>
+            <span class="timing-dur-pill">
+              <span class="timing-icon" aria-hidden="true">⏱️</span>
+              <strong class="timing-dur-val" dir="ltr">${formatCompactSessionDuration(s)}</strong>
+            </span>
           </div>
         ` : ''}
 

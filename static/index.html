@@ -1289,7 +1289,7 @@
 
                 <label class="radio-pill pill-passed">
 
-                  <input type="radio" name="sessionPassageStatus" id="sessPassagePassed" value="passed" checked onchange="onPassageStatusChanged(this.value)">
+                  <input type="radio" name="sessionPassageStatus" id="sessPassagePassed" value="passed" onclick="onPassageRadioClick(this)" onchange="onPassageStatusChanged(this.value)">
 
                   <span class="pill-btn">
 
@@ -1303,7 +1303,7 @@
 
                 <label class="radio-pill pill-corrected">
 
-                  <input type="radio" name="sessionPassageStatus" id="sessPassageCorrected" value="corrected" onchange="onPassageStatusChanged(this.value)">
+                  <input type="radio" name="sessionPassageStatus" id="sessPassageCorrected" value="corrected" onclick="onPassageRadioClick(this)" onchange="onPassageStatusChanged(this.value)">
 
                   <span class="pill-btn">
 
@@ -1317,7 +1317,7 @@
 
                 <label class="radio-pill pill-revisit">
 
-                  <input type="radio" name="sessionPassageStatus" id="sessPassageRevisit" value="needs_revisit" onchange="onPassageStatusChanged(this.value)">
+                  <input type="radio" name="sessionPassageStatus" id="sessPassageRevisit" value="needs_revisit" onclick="onPassageRadioClick(this)" onchange="onPassageStatusChanged(this.value)">
 
                   <span class="pill-btn">
 
