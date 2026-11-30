@@ -566,14 +566,6 @@ body {
 
   box-sizing: border-box;
 
-  position: sticky;
-
-  top: var(--nav-tabs-height, 53px);
-
-  align-self: start;
-
-  z-index: 40;
-
 }
 
 @media (max-width: 1024px) {
@@ -4455,14 +4447,6 @@ label {
   gap: 1.25rem;
 
   box-sizing: border-box;
-
-  position: sticky;
-
-  top: var(--nav-tabs-height, 53px);
-
-  align-self: start;
-
-  z-index: 40;
 
 }
 
