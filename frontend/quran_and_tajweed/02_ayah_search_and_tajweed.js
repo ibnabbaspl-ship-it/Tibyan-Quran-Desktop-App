@@ -1956,9 +1956,9 @@ function applySessionExpansionStage(stage) {
     const icon1 = btn.querySelector('.icon-stage-1');
     const icon2 = btn.querySelector('.icon-stage-2');
 
-    if (icon0) icon0.style.display = (stage === 0) ? 'inline-block' : 'none';
-    if (icon1) icon1.style.display = (stage === 1) ? 'inline-block' : 'none';
-    if (icon2) icon2.style.display = (stage === 2) ? 'inline-block' : 'none';
+    if (icon0) icon0.style.display = (stage === 0) ? 'inline-flex' : 'none';
+    if (icon1) icon1.style.display = (stage === 1) ? 'inline-flex' : 'none';
+    if (icon2) icon2.style.display = (stage === 2) ? 'inline-flex' : 'none';
 
     if (stage === 0) {
       btn.title = 'تكبير عرضي: إخفاء العمود الجانبي وتوسيع النموذج (النقرة 1)';
