@@ -4,9 +4,25 @@ const GenderGrammar = {
 
     if (!stu) return false;
 
-    if (typeof stu === 'string') return stu.includes('أنثى') || stu.includes('طالبة');
+    if (typeof stu === 'string') {
+      const sLower = stu.toLowerCase();
+      if (stu.includes('أنثى') || stu.includes('طالبة') || sLower === 'female' || sLower === 'f') return true;
+      if (stu.includes('ذكر') || stu.includes('طالب') || sLower === 'male' || sLower === 'm') return false;
+    }
 
-    return (stu.gender || stu.student_gender || '').includes('أنثى') || (stu.gender || stu.student_gender || '').includes('طالبة');
+    const g = (stu.gender || stu.student_gender || '').toString().trim().toLowerCase();
+    if (['أنثى', 'طالبة', 'female', 'f'].includes(g)) return true;
+    if (['ذكر', 'طالب', 'male', 'm'].includes(g)) return false;
+
+    // فحص الاسم الصريح إذا لم يكن الجنس محدداً
+    const name = (stu.name || stu.student_name || '').trim();
+    if (!name) return false;
+    const firstName = name.split(/\s+/)[0];
+    const knownMaleNames = ['حمزة', 'أسامة', 'طلحة', 'قتادة', 'حذيفة', 'عبيدة', 'عكرمة', 'سلمة', 'براء', 'علاء', 'بهاء', 'ضياء', 'يحيى', 'عيسى', 'موسى', 'مصطفى', 'مرتضى', 'مجتبى', 'رضا'];
+    if (knownMaleNames.includes(firstName)) return false;
+    if (/(فاطمة|مريم|خديجة|عائشة|زينب|نعمة|سارة|نور|آية|إيمان|هند|هدى|سلمى|ريم|ياسمين|سمية|أسماء|خولة|رقية|أم كلثوم|حفصة)/.test(name)) return true;
+    if (/(ة)$/.test(firstName)) return true;
+    return false;
 
   },
 
@@ -301,6 +317,8 @@ function onSheikhModalGenderChange() {
 window.onSheikhModalGenderChange = onSheikhModalGenderChange;
 
 let appState = {
+
+  sessionFormDirtyByUserInput: false,
 
   students: [],
 
@@ -3648,24 +3666,36 @@ function getCurrentSessionFormState() {
 
 }
 
+function markSessionFormDirty() {
+  appState.sessionFormDirtyByUserInput = true;
+}
+
+function clearSessionFormDirty() {
+  appState.sessionFormDirtyByUserInput = false;
+}
+
+window.markSessionFormDirty = markSessionFormDirty;
+window.clearSessionFormDirty = clearSessionFormDirty;
+
 function hasUnsavedSessionChanges() {
   const s = getCurrentSessionFormState();
   if (!s.studentId) return false;
 
-  // إذا لم يبدأ التسميع الفعلي بعد وكان مجرد استعراض وتصفح لأسماء الطلاب في القائمة
-  if (!appState.sessionRecitationActive) {
-    const tajweedErrorsEl = document.getElementById('sessTajweedErrors');
-    const revisitNotesEl = document.getElementById('sessRevisitNotes');
-    const hasManualErrors = tajweedErrorsEl && tajweedErrorsEl.value && tajweedErrorsEl.value.trim().length > 0;
-    const hasManualNotes = revisitNotesEl && revisitNotesEl.value && revisitNotesEl.value.trim().length > 0;
-    return Boolean(hasManualErrors || hasManualNotes);
+  // إذا لم يقم المستخدم بأي تعديل يدوي حي على النموذج، فلا توجد تغييرات غير محفوظة
+  if (!appState.sessionFormDirtyByUserInput) {
+    return false;
   }
 
+  const tajweedErrorsEl = document.getElementById('tajweedErrorsArea');
+  const revisitNotesEl = document.getElementById('sessRevisitNotes');
+  const hasManualErrors = tajweedErrorsEl && tajweedErrorsEl.value && tajweedErrorsEl.value.trim().length > 0;
+  const hasManualNotes = revisitNotesEl && revisitNotesEl.value && revisitNotesEl.value.trim().length > 0;
+
   return Boolean(
-    (s.tajweedErrors && s.tajweedErrors.trim().length > 0) ||
-    s.grade ||
-    s.revisitNotes ||
-    (s.passageStatus && s.passageStatus !== 'passed')
+    hasManualErrors ||
+    hasManualNotes ||
+    (s.passageStatus && s.passageStatus !== 'passed') ||
+    appState.sessionRecitationActive
   );
 }
 
@@ -3955,6 +3985,8 @@ async function resetSessionFormToInitialDefault(showFeedback = false, preserveSh
     showToast('تم تصفير النموذج وتفريغ كافة الحقول بنجاح 🔄', 'info', 3000);
 
   }
+
+  clearSessionFormDirty();
 
 }
 
@@ -4897,6 +4929,7 @@ function confirmDiscardSession() {
   appState.pendingUnsavedAction = null;
 
   clearSessionFormDraft();
+  clearSessionFormDirty();
 
   const modal = document.getElementById('unsavedWarningModal');
 
@@ -4973,6 +5006,28 @@ function resolvePendingAction(action) {
    ========================================================= */
 
 function initSessionFormEvents() {
+
+  // ربط مستمعات التعديل الحي للنموذج لتفعيل الحماية فقط عند الإدخال اليدوي الحقيقي
+  const dirtyInputs = [
+    'tajweedErrorsArea',
+    'sessRevisitNotes',
+    'sessSurah',
+    'sessToSurah',
+    'sessFromVerse',
+    'sessToVerse',
+    'sessGrade',
+    'absenceReason'
+  ];
+  dirtyInputs.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('input', markSessionFormDirty);
+      el.addEventListener('change', markSessionFormDirty);
+    }
+  });
+  document.querySelectorAll('input[name="sessionPassageStatus"], input[name="attendanceStatus"]').forEach(radio => {
+    radio.addEventListener('change', markSessionFormDirty);
+  });
 
   const dateInp = document.getElementById('sessDate');
 
@@ -5476,6 +5531,7 @@ function initSessionFormEvents() {
         }
 
         clearSessionFormDraft();
+        clearSessionFormDirty();
 
         appState.activeAppointmentId = null;
 
@@ -9789,6 +9845,9 @@ async function onSessionStudentChanged(forceSwitch = false) {
     resetBoxes('-');
 
   }
+
+  // تصفير مؤشر التعديل اليدوي بعد استكمال تحميل بيانات الطالب بنجاح
+  clearSessionFormDirty();
 
 }
 
@@ -22873,6 +22932,7 @@ async function executeConfirmStudentPath() {
         appState.pendingRecitationChange = null;
         appState.pendingUnsavedAction = null;
         clearSessionFormDraft();
+        clearSessionFormDirty();
         appState.activeAppointmentId = null;
 
         showToast('🎉 تم بنجاح اعتماد وتثبيت مسار القراءة والمقرئ وحفظ الجلسة الأولى للختمة المباركة!', 'success', 6000);

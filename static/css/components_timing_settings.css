@@ -2775,7 +2775,7 @@
 
 [dir="ltr"] .nav-settings-dropdown-wrap {
   margin-inline-start: auto;
-  margin-right: 0 !important;
+  margin-inline-end: 0 !important;
 }
 
 [dir="ltr"] .nav-settings-menu {
