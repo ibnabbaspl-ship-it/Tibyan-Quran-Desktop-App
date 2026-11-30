@@ -1927,7 +1927,7 @@ window.setRevisitItemDecision = setRevisitItemDecision;
 window.closeRevisitAlertModal = closeRevisitAlertModal;
 window.proceedAfterRevisitModal = proceedAfterRevisitModal;
 
-let sessionExpansionStage = 0; // 0: عادي, 1: تكبير عرضي, 2: تكبير كلي شامل
+let sessionExpansionStage = 0; // 0: عادي, 1: تكبير عرضي, 2: صعود كلاهما للأعلى
 
 function applySessionExpansionStage(stage) {
   sessionExpansionStage = stage;
@@ -1935,14 +1935,15 @@ function applySessionExpansionStage(stage) {
   const btn = document.getElementById('btnToggleSessionFullwidth');
 
   if (grid) {
-    if (stage === 1 || stage === 2) {
+    // مرحلة 1 فقط: النموذج يأخذ العرض الكامل 100% ويختفي العمود الجانبي
+    if (stage === 1) {
       grid.classList.add('fullwidth-mode');
     } else {
       grid.classList.remove('fullwidth-mode');
     }
   }
 
-  // مرحلة 2: إخفاء نظام الإقراء وطريقة القراءة والمسار القرائي
+  // مرحلة 2 فقط: إخفاء المساحة العلوية (نظام الإقراء وطريقة القراءة والمسار) وصعود كلاهما للأعلى
   if (stage === 2) {
     document.body.classList.add('ultra-focus-mode');
   } else {
@@ -1963,10 +1964,10 @@ function applySessionExpansionStage(stage) {
       btn.title = 'تكبير عرضي: إخفاء العمود الجانبي وتوسيع النموذج (النقرة 1)';
     } else if (stage === 1) {
       btn.classList.add('is-stage-1');
-      btn.title = 'تكبير كلي شامل: إخفاء الأقسام العلوية وأقصى تركيز للتسميع (النقرة 2)';
+      btn.title = 'صعود كلاهما للأعلى مع إخفاء المساحة العلوية (النقرة 2)';
     } else if (stage === 2) {
       btn.classList.add('is-stage-2');
-      btn.title = 'استعادة الوضع الافتراضي وإظهار كافة الأقسام (النقرة 3)';
+      btn.title = 'استعادة الوضع الطبيعي الافتراضي لكافة العناصر (النقرة 3)';
     }
   }
 
