@@ -3236,68 +3236,75 @@ window.executeSystemShutdown = executeSystemShutdown;
 window.closeShutdownWindow = closeShutdownWindow;
 
 // ========================================================
-
-// دالة طي وفرد القائمة المنسدلة الذكية لأحكام التجويد
-
+// دالة طي وفرد قسم الضبط والملاحظات
 // ========================================================
-
 function toggleTajweedPicker(forceOpen = null) {
-
   const container = document.getElementById('tajweedPickerCollapsible');
-
   const header = document.getElementById('tajweedPickerHeader');
-
   const badgeText = document.getElementById('tajweedPickerToggleText');
-
   const pickerBox = document.querySelector('.smart-tajweed-picker');
-
   if (!container) return;
 
   const willBeOpen = forceOpen !== null ? forceOpen : container.classList.contains('collapsed');
 
   if (willBeOpen) {
-
     container.classList.remove('collapsed');
-
     if (pickerBox) pickerBox.classList.remove('is-collapsed');
-
-    if (header) header.classList.add('is-open');
-
-    if (badgeText) badgeText.textContent = 'اضغط لطي وإخفاء القسم بالكامل';
-
+    if (header) {
+      header.classList.add('is-open');
+      header.title = 'اضغط لطي قسم الضبط والملاحظات';
+    }
+    if (badgeText) badgeText.textContent = 'إخفاء قسم الضبط والملاحظات';
     localStorage.setItem('tajweed_picker_collapsed', 'false');
-
   } else {
-
     container.classList.add('collapsed');
-
     if (pickerBox) pickerBox.classList.add('is-collapsed');
-
-    if (header) header.classList.remove('is-open');
-
-    if (badgeText) badgeText.textContent = 'اضغط لعرض قسم الأحكام والملاحظات';
-
+    if (header) {
+      header.classList.remove('is-open');
+      header.title = 'اضغط لعرض قسم الضبط والملاحظات';
+    }
+    if (badgeText) badgeText.textContent = 'عرض قسم الضبط والملاحظات';
     localStorage.setItem('tajweed_picker_collapsed', 'true');
-
   }
-
 }
+window.toggleTajweedPicker = toggleTajweedPicker;
 
 function initTajweedPickerCollapse() {
-
   const container = document.getElementById('tajweedPickerCollapsible');
-
   if (!container) return;
-
   const saved = localStorage.getItem('tajweed_picker_collapsed');
-
   // افتراضياً تكون مطوية (مخفية) كما طلب المستخدم تماماً إلا إذا فتحها يدوياً
-
   const shouldOpen = (saved === 'false');
-
   toggleTajweedPicker(shouldOpen);
-
 }
+window.initTajweedPickerCollapse = initTajweedPickerCollapse;
+
+// ========================================================
+// دالة طي وفرد قسم الملاحظات الخاصة
+// ========================================================
+function toggleMasterySection(forceOpen = null) {
+  const card = document.getElementById('masteryTrackingSection');
+  const body = document.getElementById('masterySectionBody');
+  const header = document.getElementById('masterySectionHeaderToggle');
+  const badgeText = document.getElementById('masteryToggleText');
+  if (!card || !body) return;
+
+  const isCurrentlyOpen = (body.style.display !== 'none');
+  const willBeOpen = forceOpen !== null ? forceOpen : !isCurrentlyOpen;
+
+  if (willBeOpen) {
+    body.style.display = 'block';
+    card.classList.add('is-open');
+    if (header) header.title = 'اضغط لطي الملاحظات الخاصة';
+    if (badgeText) badgeText.textContent = 'إخفاء الملاحظات الخاصة';
+  } else {
+    body.style.display = 'none';
+    card.classList.remove('is-open');
+    if (header) header.title = 'اضغط لعرض الملاحظات الخاصة';
+    if (badgeText) badgeText.textContent = 'عرض الملاحظات الخاصة';
+  }
+}
+window.toggleMasterySection = toggleMasterySection;
 
 // ============================================================================
 

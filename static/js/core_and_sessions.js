@@ -3956,6 +3956,10 @@ async function resetSessionFormToInitialDefault(showFeedback = false, preserveSh
 
   }
 
+  if (typeof toggleMasterySection === 'function') {
+    toggleMasterySection(false);
+  }
+
 }
 
 window.resetSessionFormToInitialDefault = resetSessionFormToInitialDefault;
