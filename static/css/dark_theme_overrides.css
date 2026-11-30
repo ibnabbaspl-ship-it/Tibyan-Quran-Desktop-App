@@ -762,7 +762,24 @@
 }
 
 [data-theme="dark"] .picker-header-toggle {
-  background: var(--bg-hover) !important;
+  background: transparent !important;
+}
+
+[data-theme="dark"] .picker-toggle-badge {
+  background: rgba(15, 23, 42, 0.8) !important;
+  color: #fbbf24 !important;
+  border-color: #d97706 !important;
+}
+
+[data-theme="dark"] .picker-header-toggle:hover .picker-toggle-badge {
+  background: #d97706 !important;
+  color: #ffffff !important;
+}
+
+[data-theme="dark"] .picker-header-toggle.is-open .picker-toggle-badge {
+  background: rgba(6, 78, 59, 0.4) !important;
+  color: #34d399 !important;
+  border-color: #059669 !important;
 }
 
 /* ── زر بوابة ميزان الإتقان والاستحقاق ── */

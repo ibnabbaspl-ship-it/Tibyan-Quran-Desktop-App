@@ -1148,20 +1148,16 @@
 
               <div class="smart-tajweed-picker">
 
-                <div class="picker-header picker-header-toggle" id="tajweedPickerHeader" onclick="toggleTajweedPicker()" title="اضغط لفتح أو طي قائمة أحكام التجويد والأخطاء الشائعة" role="button" tabindex="0">
-                  <div style="flex: 1;">
-                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;">
-                      <label class="picker-label" style="cursor: pointer; margin: 0; user-select: none; display: flex; align-items: center; gap: 0.4rem;">
-                        <svg class="icon text-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-                        <strong>القائمة المنسدلة الذكية لأحكام التجويد:</strong>
-                      </label>
-                      <span class="picker-toggle-badge" id="tajweedPickerToggleBadge">
-                        <span id="tajweedPickerToggleText">اضغط لعرض قسم الأحكام والملاحظات</span>
-                        <span class="picker-toggle-arrow" id="tajweedPickerToggleArrow">▼</span>
-                      </span>
-                    </div>
-                    <p class="picker-hint" style="margin-top: 0.35rem; margin-bottom: 0;">اختر أي حكم تجويدي من القائمة المنسدلة ليتم إدراجه تلقائياً في خانة الملاحظات مفصولاً بفواصل، مع إمكانية الكتابة اليدوية الحرة في نفس الحقل.</p>
+                <div class="picker-header picker-header-toggle" id="tajweedPickerHeader" onclick="toggleTajweedPicker()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleTajweedPicker();}" title="اضغط لعرض أو طي الضبط والملاحظات" role="button" tabindex="0">
+                  <div class="picker-title-wrap">
+                    <label class="picker-label" style="cursor: pointer; margin: 0; user-select: none; display: flex; align-items: center; gap: 0.45rem;">
+                      <svg class="icon text-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                      <strong>الضبط والملاحظات</strong>
+                    </label>
                   </div>
+                  <span class="picker-toggle-badge" id="tajweedPickerToggleBadge">
+                    <span class="picker-toggle-arrow" id="tajweedPickerToggleArrow">▼</span>
+                  </span>
                 </div>
 
                 <!-- حاوية الطي والفرد للقائمة المنسدلة والمستطيلات -->
@@ -1266,34 +1262,27 @@
 
             </div>
 
-            <!-- قسم متابعة الإتقان وصحة الأداء واجتياز الموضع المعروض على الشيخ (فوق أزرار حفظ الجلسة) -->
+            <!-- قسم الملاحظات الخاصة (فوق أزرار حفظ الجلسة) -->
 
             <div class="mastery-tracking-card" id="masteryTrackingSection">
 
-              <div class="mastery-header mastery-header-toggle" id="masterySectionHeaderToggle" onclick="toggleMasterySection()" title="اضغط لعرض أو طي قسم متابعة الإتقان وصحة الأداء" role="button" tabindex="0">
+              <div class="mastery-header mastery-header-toggle" id="masterySectionHeaderToggle" onclick="toggleMasterySection()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleMasterySection();}" title="اضغط لعرض أو طي الملاحظات الخاصة" role="button" tabindex="0">
 
                 <div class="mastery-title-wrap">
 
                   <span class="mastery-badge-icon">🎯</span>
 
-                  <div>
-
-                    <label class="mastery-title" style="cursor: pointer; margin: 0;">متابعة الإتقان وصحة الأداء واجتياز الموضع:</label>
-
-                    <span class="mastery-sub" id="masterySubText">البرنامج يقيس نجاح الطالب بصحة أدائه وإتقانه للرواية والطريق واجتيازه للمواضع المعروضة</span>
-
-                  </div>
+                  <label class="mastery-title" style="cursor: pointer; margin: 0; font-weight: 700; user-select: none;">الملاحظات الخاصة</label>
 
                 </div>
 
                 <span class="mastery-toggle-badge" id="masteryToggleBadge">
-                  <span id="masteryToggleText">اضغط لعرض قسم متابعة الإتقان</span>
                   <span class="mastery-toggle-arrow" id="masteryToggleArrow">▼</span>
                 </span>
 
               </div>
 
-              <!-- المحتوى الداخلي لقسم الإتقان: مخفي افتراضياً حتى يطلب المستخدم إظهاره -->
+              <!-- المحتوى الداخلي لقسم الملاحظات الخاصة: مخفي افتراضياً حتى يطلب المستخدم إظهاره -->
               <div class="mastery-section-body" id="masterySectionBody" style="display: none; margin-top: 0.85rem;">
 
               <div class="radio-pill-group mastery-pills">

@@ -3709,21 +3709,29 @@
 
 .mastery-tracking-card {
 
-  background: var(--bg-base);
+  background: var(--bg-card);
 
-  border: 1.5px solid var(--border-strong);
+  border: 1.5px solid var(--border-strong, #e2e8f0);
 
-  border-inline-start: 5px solid #0d9488;
+  border-inline-start: 4px solid #0d9488;
 
   border-radius: var(--radius-md);
 
-  padding: 1rem 1.25rem;
+  padding: 0.65rem 1rem;
 
-  margin-top: 1.15rem;
+  margin: 0.75rem 0;
 
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
 
   transition: all 0.25s ease;
+
+}
+
+.mastery-tracking-card.is-open {
+
+  padding: 1rem 1.15rem;
+
+  border-color: #0d9488;
 
 }
 
@@ -3747,7 +3755,55 @@
 
   user-select: none;
 
-  flex-wrap: wrap;
+  padding: 0;
+
+  background: transparent;
+
+  border: none;
+
+  box-shadow: none;
+
+  margin-bottom: 0;
+
+  transition: all 0.25s ease;
+
+}
+
+.mastery-tracking-card.is-open .mastery-header-toggle {
+
+  margin-bottom: 0.85rem;
+
+  padding-bottom: 0.5rem;
+
+  border-bottom: 1px dashed var(--border-default);
+
+}
+
+.mastery-title-wrap {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 0.45rem;
+
+}
+
+.mastery-badge-icon {
+
+  font-size: 1.1rem;
+
+  line-height: 1;
+
+}
+
+.mastery-title {
+
+  font-weight: 700;
+
+  color: var(--text-primary);
+
+  font-size: 0.98rem;
 
 }
 
@@ -3757,7 +3813,11 @@
 
   align-items: center;
 
-  gap: 0.5rem;
+  justify-content: center;
+
+  width: 28px;
+
+  height: 28px;
 
   background: var(--bg-card);
 
@@ -3765,17 +3825,19 @@
 
   color: #0f766e;
 
-  font-size: 0.82rem;
+  font-size: 0.75rem;
 
   font-weight: 700;
 
-  padding: 0.35rem 0.85rem;
+  padding: 0;
 
-  border-radius: 20px;
+  border-radius: 50%;
 
   box-shadow: 0 1px 3px rgba(13, 148, 136, 0.08);
 
   transition: all 0.25s ease;
+
+  flex-shrink: 0;
 
 }
 
@@ -3801,13 +3863,7 @@
 
   font-weight: bold;
 
-}
-
-.mastery-tracking-card.is-open {
-
-  border-color: #0d9488;
-
-  background: var(--bg-card);
+  line-height: 1;
 
 }
 
@@ -3829,39 +3885,13 @@
 
 .mastery-section-body {
 
-  border-top: 1px dashed var(--border-default, #e2e8f0);
+  border-top: none;
 
-  padding-top: 0.85rem;
+  padding-top: 0;
 
   animation: fadeIn 0.2s ease-in-out;
 
 }
-
-.mastery-title-wrap {
-
-  display: flex;
-
-  align-items: center;
-
-  gap: 0.65rem;
-
-}
-
-.mastery-badge-icon {
-
-  font-size: 1.4rem;
-
-  line-height: 1;
-
-}
-
-.mastery-title {
-
-  font-weight: 700;
-
-  color: var(--text-primary);
-
-  font-size: 0.98rem;
 
   display: block;
 

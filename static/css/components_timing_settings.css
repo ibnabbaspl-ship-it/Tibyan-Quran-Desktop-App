@@ -508,158 +508,127 @@
 
    ======================================================== */
 
-.picker-header-toggle {
+/* ========================================================
+   تحسينات طي وفرد قسم الضبط والملاحظات (Collapsible Tajweed & Notes Section)
+   ======================================================== */
 
-  cursor: pointer;
-
-  padding: 0.75rem 1rem !important;
-
-  background: #fefce8 !important;
-
-  border-radius: var(--radius-md, 8px) !important;
-
-  border: 1.5px dashed #f59e0b !important;
-
+.smart-tajweed-picker {
+  background: var(--bg-card) !important;
+  border: 1.5px solid var(--border-strong, #e2e8f0) !important;
+  border-inline-start: 4px solid #f59e0b !important;
+  border-radius: var(--radius-md) !important;
+  padding: 0.65rem 1rem !important;
+  margin: 0.75rem 0 !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04) !important;
   transition: all 0.25s ease !important;
+}
 
-  user-select: none;
+.smart-tajweed-picker.is-collapsed {
+  padding: 0.65rem 1rem !important;
+  margin: 0.75rem 0 !important;
+}
 
+.smart-tajweed-picker:not(.is-collapsed) {
+  padding: 1rem 1.15rem !important;
+  border-color: #f59e0b !important;
+}
+
+.picker-header-toggle {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 0.75rem !important;
+  cursor: pointer !important;
+  user-select: none !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  margin-bottom: 0 !important;
+  transition: all 0.25s ease !important;
+}
+
+.smart-tajweed-picker:not(.is-collapsed) .picker-header-toggle {
   margin-bottom: 0.85rem !important;
-
+  padding-bottom: 0.5rem !important;
+  border-bottom: 1px dashed var(--border-default) !important;
 }
 
 .picker-header-toggle:hover {
+  background: transparent !important;
+  box-shadow: none !important;
+}
 
-  background: #fef9c3 !important;
-
-  border-color: #d97706 !important;
-
-  box-shadow: 0 2px 8px rgba(217, 119, 6, 0.12) !important;
-
+.picker-header-toggle .picker-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
 }
 
 .picker-toggle-badge {
-
   display: inline-flex;
-
   align-items: center;
-
-  gap: 0.5rem;
-
+  justify-content: center;
+  width: 28px;
+  height: 28px;
   background: var(--bg-card);
-
   border: 1px solid #fde047;
-
   color: #b45309;
-
-  font-size: 0.82rem;
-
+  font-size: 0.75rem;
   font-weight: 700;
-
-  padding: 0.3rem 0.8rem;
-
-  border-radius: 20px;
-
+  padding: 0;
+  border-radius: 50%;
   box-shadow: 0 1px 3px rgba(180, 83, 9, 0.08);
-
   transition: all 0.25s ease;
-
+  flex-shrink: 0;
 }
 
 .picker-header-toggle:hover .picker-toggle-badge {
-
   background: #f59e0b;
-
   color: #ffffff;
-
   border-color: #d97706;
-
 }
 
 .picker-toggle-arrow {
-
   display: inline-block;
-
   transition: transform 0.3s ease;
-
   font-size: 0.75rem;
-
   font-weight: bold;
-
-}
-
-.picker-header-toggle.is-open {
-
-  background: #fdfbf7 !important;
-
-  border-style: solid !important;
-
-  border-color: #fde68a !important;
-
+  line-height: 1;
 }
 
 .picker-header-toggle.is-open .picker-toggle-arrow {
-
   transform: rotate(180deg);
-
 }
 
 .picker-header-toggle.is-open .picker-toggle-badge {
-
-  background: var(--bg-active);
-
+  background: var(--bg-active, #ecfdf5);
   color: #047857;
-
   border-color: #6ee7b7;
-
 }
 
 /* حاوية الطي */
 
 .tajweed-picker-collapsible {
-
   transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease, margin 0.3s ease;
-
   max-height: 2500px;
-
   opacity: 1;
-
   overflow: visible;
-
 }
 
 .tajweed-picker-collapsible.collapsed {
-
   display: none !important;
-
   max-height: 0 !important;
-
   opacity: 0 !important;
-
   overflow: hidden !important;
-
   margin: 0 !important;
-
   padding-top: 0 !important;
-
   padding-bottom: 0 !important;
-
   pointer-events: none !important;
-
-}
-
-.smart-tajweed-picker.is-collapsed {
-
-  padding: 0.85rem 1.15rem !important;
-
-  margin: 0.85rem 0 !important;
-
 }
 
 .smart-tajweed-picker.is-collapsed .picker-header {
-
   margin-bottom: 0 !important;
-
 }
 
 /* ==============================================================================
