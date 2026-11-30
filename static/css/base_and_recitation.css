@@ -544,7 +544,7 @@ body {
 
 }
 
-/* وضع العرض الكامل لنموذج تسجيل الجلسة وإخفاء العمود الجانبي كلياً */
+/* وضع العرض الكامل لنموذج تسجيل الجلسة وإخفاء العمود الجانبي كلياً (المرحلة 1 و 2) */
 .session-grid.fullwidth-mode {
   grid-template-columns: 1fr !important;
   max-width: 100% !important;
@@ -558,6 +558,12 @@ body {
   width: 100% !important;
   max-width: 100% !important;
   grid-column: 1 / -1 !important;
+}
+
+/* وضع التركيز الشامل الأقصى (المرحلة 2): إخفاء نظام الإقراء وطريقة القراءة والمسار القرائي */
+.ultra-focus-mode #qiraatModeSelectionBanner,
+.ultra-focus-mode .iqraa-header-card {
+  display: none !important;
 }
 
 .session-grid > * {

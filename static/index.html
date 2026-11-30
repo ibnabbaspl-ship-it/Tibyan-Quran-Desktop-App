@@ -22,11 +22,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;500;600;700;800&family=Reem+Kufi:wght@400;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="/static/design-tokens.css?v=20261122_station1">
-  <link rel="stylesheet" href="/static/css/base_and_recitation.css?v=1.0.10">
-  <link rel="stylesheet" href="/static/css/students_ijazahs_asanid.css?v=1.0.10">
-  <link rel="stylesheet" href="/static/css/albahes_and_schedule.css?v=1.0.10">
-  <link rel="stylesheet" href="/static/css/components_timing_settings.css?v=1.0.10">
-  <link rel="stylesheet" href="/static/css/dark_theme_overrides.css?v=1.0.10">
+  <link rel="stylesheet" href="/static/css/base_and_recitation.css?v=1.0.11">
+  <link rel="stylesheet" href="/static/css/students_ijazahs_asanid.css?v=1.0.11">
+  <link rel="stylesheet" href="/static/css/albahes_and_schedule.css?v=1.0.11">
+  <link rel="stylesheet" href="/static/css/components_timing_settings.css?v=1.0.11">
+  <link rel="stylesheet" href="/static/css/dark_theme_overrides.css?v=1.0.11">
 
 </head>
 
@@ -167,7 +167,7 @@
         <div id="navSettingsMenu" class="nav-settings-menu hidden" style="display: none;">
           <div class="settings-menu-header">
             <span data-i18n="settings.header">⚙️ إعدادات المنظومة وبيانات النظام</span>
-            <span class="settings-version-tag">الإصدار 1.0.10</span>
+            <span class="settings-version-tag">الإصدار 1.0.11</span>
           </div>
 
           <button type="button" class="settings-menu-item" id="btnSettingsLanguage" onclick="openLanguagePickerModal(false)">
@@ -266,7 +266,7 @@
     <div class="update-banner-container">
       <div class="update-banner-icon-wrap">🔔</div>
       <div class="update-banner-text-wrap">
-        <span id="updateBannerText">يتوفر إصدار جديد لمقرأة التبيان (<strong id="updateBannerVersion">v1.1.0</strong>)! أنت تستخدم حالياً (v1.0.10).</span>
+        <span id="updateBannerText">يتوفر إصدار جديد لمقرأة التبيان (<strong id="updateBannerVersion">v1.1.0</strong>)! أنت تستخدم حالياً (v1.0.11).</span>
       </div>
       <div class="update-banner-actions">
         <button type="button" class="btn-banner-upgrade" onclick="openUpdateModal()">عرض تفاصيل الترقية 🚀</button>
@@ -816,11 +816,12 @@
                 </div>
               </div>
 
-              <!-- زر تكبير النموذج ومستطيل التوقيت تحته في أقصى اليسار -->
+              <!-- مفتاح التمدد الثلاثي الذكي ومستطيل التوقيت تحته في أقصى اليسار -->
               <div class="session-timer-header-wrap" id="sessionTimerHeaderWrap">
-                <button type="button" id="btnToggleSessionFullwidth" class="btn-toggle-fullwidth" onclick="toggleSessionFullwidth()" title="تكبير النموذج على كامل الشاشة وإخفاء العمود الجانبي" aria-label="تبديل العرض الكامل">
-                  <span class="fullwidth-icon icon-expand">⛶</span>
-                  <span class="fullwidth-icon icon-compress" style="display: none;">🗗</span>
+                <button type="button" id="btnToggleSessionFullwidth" class="btn-toggle-fullwidth" onclick="toggleSessionFullwidth()" title="تكبير عرضي: إخفاء العمود الجانبي (المرحلة 1)" aria-label="مفتاح التمدد الذكي">
+                  <span class="fullwidth-icon icon-stage-0">⛶</span>
+                  <span class="fullwidth-icon icon-stage-1" style="display: none;">⏫</span>
+                  <span class="fullwidth-icon icon-stage-2" style="display: none;">🗗</span>
                 </button>
                 <div id="sessionLiveTimerBadge" class="session-live-timer-badge is-idle" onclick="toggleSessionTimerManual()" title="عداد توقيت التسميع الحي (يبدأ تلقائياً عند المتابعة أو اضغط هنا للبدء/الإيقاف)">
                   <span class="timer-pulse-dot"></span>
@@ -8553,13 +8554,13 @@
 
   <div id="toastContainer" class="toast-container"></div>
 
-  <script src="/static/js/i18n.js?v=1.0.10"></script>
-  <script src="/static/js/core_and_sessions.js?v=1.0.10"></script>
-  <script src="/static/js/quran_and_tajweed.js?v=1.0.10"></script>
-  <script src="/static/js/ijazahs_and_sheikhs.js?v=1.0.10"></script>
-  <script src="/static/js/appointments_and_asanid.js?v=1.0.10"></script>
-  <script src="/static/js/albahes_encyclopedia.js?v=1.0.10"></script>
-  <script src="/static/js/schedule_grades_theme.js?v=1.0.10"></script>
+  <script src="/static/js/i18n.js?v=1.0.11"></script>
+  <script src="/static/js/core_and_sessions.js?v=1.0.11"></script>
+  <script src="/static/js/quran_and_tajweed.js?v=1.0.11"></script>
+  <script src="/static/js/ijazahs_and_sheikhs.js?v=1.0.11"></script>
+  <script src="/static/js/appointments_and_asanid.js?v=1.0.11"></script>
+  <script src="/static/js/albahes_encyclopedia.js?v=1.0.11"></script>
+  <script src="/static/js/schedule_grades_theme.js?v=1.0.11"></script>
 
   <!-- نافذة تقرير نشاط الطالب القرآني الشامل وسجل الختمات -->
   <div class="modal-overlay" id="modalStudentActivityReport" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(4px); align-items: center; justify-content: center; z-index: 10500;">

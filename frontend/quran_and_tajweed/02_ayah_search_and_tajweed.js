@@ -1927,50 +1927,78 @@ window.setRevisitItemDecision = setRevisitItemDecision;
 window.closeRevisitAlertModal = closeRevisitAlertModal;
 window.proceedAfterRevisitModal = proceedAfterRevisitModal;
 
-function toggleSessionFullwidth() {
+let sessionExpansionStage = 0; // 0: عادي, 1: تكبير عرضي, 2: تكبير كلي شامل
+
+function applySessionExpansionStage(stage) {
+  sessionExpansionStage = stage;
   const grid = document.querySelector('.session-grid');
   const btn = document.getElementById('btnToggleSessionFullwidth');
-  if (!grid) return;
 
-  const isFull = grid.classList.toggle('fullwidth-mode');
-  if (btn) {
-    btn.classList.toggle('is-active', isFull);
-    const iconExpand = btn.querySelector('.icon-expand');
-    const iconCompress = btn.querySelector('.icon-compress');
-    if (iconExpand && iconCompress) {
-      iconExpand.style.display = isFull ? 'none' : 'inline-block';
-      iconCompress.style.display = isFull ? 'inline-block' : 'none';
+  if (grid) {
+    if (stage === 1 || stage === 2) {
+      grid.classList.add('fullwidth-mode');
+    } else {
+      grid.classList.remove('fullwidth-mode');
     }
-    btn.title = isFull ? 'استعادة العرض المعتاد وإظهار العمود الجانبي' : 'تكبير النموذج على كامل الشاشة وإخفاء العمود الجانبي';
+  }
+
+  // مرحلة 2: إخفاء نظام الإقراء وطريقة القراءة والمسار القرائي
+  if (stage === 2) {
+    document.body.classList.add('ultra-focus-mode');
+  } else {
+    document.body.classList.remove('ultra-focus-mode');
+  }
+
+  if (btn) {
+    btn.classList.remove('is-active', 'is-stage-1', 'is-stage-2');
+    const icon0 = btn.querySelector('.icon-stage-0');
+    const icon1 = btn.querySelector('.icon-stage-1');
+    const icon2 = btn.querySelector('.icon-stage-2');
+
+    if (icon0) icon0.style.display = (stage === 0) ? 'inline-block' : 'none';
+    if (icon1) icon1.style.display = (stage === 1) ? 'inline-block' : 'none';
+    if (icon2) icon2.style.display = (stage === 2) ? 'inline-block' : 'none';
+
+    if (stage === 0) {
+      btn.title = 'تكبير عرضي: إخفاء العمود الجانبي وتوسيع النموذج (النقرة 1)';
+    } else if (stage === 1) {
+      btn.classList.add('is-stage-1');
+      btn.title = 'تكبير كلي شامل: إخفاء الأقسام العلوية وأقصى تركيز للتسميع (النقرة 2)';
+    } else if (stage === 2) {
+      btn.classList.add('is-stage-2');
+      btn.title = 'استعادة الوضع الافتراضي وإظهار كافة الأقسام (النقرة 3)';
+    }
   }
 
   try {
-    localStorage.setItem('tibyan_session_fullwidth', isFull ? 'true' : 'false');
+    localStorage.setItem('tibyan_session_expansion_stage', String(stage));
   } catch (e) {}
+}
+
+function toggleSessionFullwidth() {
+  const nextStage = (sessionExpansionStage + 1) % 3;
+  applySessionExpansionStage(nextStage);
 }
 
 function initSessionFullwidthPreference() {
   try {
-    const saved = localStorage.getItem('tibyan_session_fullwidth');
-    if (saved === 'true') {
-      const grid = document.querySelector('.session-grid');
-      const btn = document.getElementById('btnToggleSessionFullwidth');
-      if (grid) grid.classList.add('fullwidth-mode');
-      if (btn) {
-        btn.classList.add('is-active');
-        const iconExpand = btn.querySelector('.icon-expand');
-        const iconCompress = btn.querySelector('.icon-compress');
-        if (iconExpand && iconCompress) {
-          iconExpand.style.display = 'none';
-          iconCompress.style.display = 'inline-block';
-        }
-        btn.title = 'استعادة العرض المعتاد وإظهار العمود الجانبي';
+    const saved = localStorage.getItem('tibyan_session_expansion_stage');
+    if (saved !== null) {
+      const parsed = parseInt(saved, 10);
+      if (!isNaN(parsed) && parsed >= 0 && parsed <= 2) {
+        applySessionExpansionStage(parsed);
+        return;
       }
+    }
+    const legacy = localStorage.getItem('tibyan_session_fullwidth');
+    if (legacy === 'true') {
+      applySessionExpansionStage(1);
     }
   } catch (e) {}
 }
 
 window.toggleSessionFullwidth = toggleSessionFullwidth;
+window.applySessionExpansionStage = applySessionExpansionStage;
 window.initSessionFullwidthPreference = initSessionFullwidthPreference;
 
 if (document.readyState === 'loading') {

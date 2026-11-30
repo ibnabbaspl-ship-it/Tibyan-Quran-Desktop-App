@@ -690,11 +690,19 @@
   transform: scale(0.95);
 }
 
-.btn-toggle-fullwidth.is-active {
-  background: #ecfdf5;
+.btn-toggle-fullwidth.is-active,
+.btn-toggle-fullwidth.is-stage-1 {
+  background: #f0fdf4;
   border-color: #10b981;
   color: #059669;
   box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+}
+
+.btn-toggle-fullwidth.is-stage-2 {
+  background: #fffbeb;
+  border-color: #f59e0b;
+  color: #d97706;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25);
 }
 
 .fullwidth-icon {
