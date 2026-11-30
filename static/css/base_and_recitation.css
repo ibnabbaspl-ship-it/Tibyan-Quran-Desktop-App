@@ -540,6 +540,24 @@ body {
 
   align-items: start;
 
+  transition: all 0.3s ease;
+
+}
+
+/* وضع العرض الكامل لنموذج تسجيل الجلسة وإخفاء العمود الجانبي كلياً */
+.session-grid.fullwidth-mode {
+  grid-template-columns: 1fr !important;
+  max-width: 100% !important;
+}
+
+.session-grid.fullwidth-mode .session-sidebar-col {
+  display: none !important;
+}
+
+.session-grid.fullwidth-mode .card-session-form {
+  width: 100% !important;
+  max-width: 100% !important;
+  grid-column: 1 / -1 !important;
 }
 
 .session-grid > * {

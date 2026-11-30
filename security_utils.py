@@ -34,7 +34,7 @@ if not hasattr(BaseModel, "model_validate"):
         return cls.parse_obj(obj, **kwargs)
     BaseModel.model_validate = classmethod(_compat_model_validate)
 
-APP_VERSION = "1.0.8"
+APP_VERSION = "1.0.9"
 _SESSION_SECRET = secrets.token_bytes(32)
 
 

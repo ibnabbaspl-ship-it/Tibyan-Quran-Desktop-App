@@ -4256,6 +4256,58 @@ window.setRevisitItemDecision = setRevisitItemDecision;
 window.closeRevisitAlertModal = closeRevisitAlertModal;
 window.proceedAfterRevisitModal = proceedAfterRevisitModal;
 
+function toggleSessionFullwidth() {
+  const grid = document.querySelector('.session-grid');
+  const btn = document.getElementById('btnToggleSessionFullwidth');
+  if (!grid) return;
+
+  const isFull = grid.classList.toggle('fullwidth-mode');
+  if (btn) {
+    btn.classList.toggle('is-active', isFull);
+    const iconExpand = btn.querySelector('.icon-expand');
+    const iconCompress = btn.querySelector('.icon-compress');
+    if (iconExpand && iconCompress) {
+      iconExpand.style.display = isFull ? 'none' : 'inline-block';
+      iconCompress.style.display = isFull ? 'inline-block' : 'none';
+    }
+    btn.title = isFull ? 'استعادة العرض المعتاد وإظهار العمود الجانبي' : 'تكبير النموذج على كامل الشاشة وإخفاء العمود الجانبي';
+  }
+
+  try {
+    localStorage.setItem('tibyan_session_fullwidth', isFull ? 'true' : 'false');
+  } catch (e) {}
+}
+
+function initSessionFullwidthPreference() {
+  try {
+    const saved = localStorage.getItem('tibyan_session_fullwidth');
+    if (saved === 'true') {
+      const grid = document.querySelector('.session-grid');
+      const btn = document.getElementById('btnToggleSessionFullwidth');
+      if (grid) grid.classList.add('fullwidth-mode');
+      if (btn) {
+        btn.classList.add('is-active');
+        const iconExpand = btn.querySelector('.icon-expand');
+        const iconCompress = btn.querySelector('.icon-compress');
+        if (iconExpand && iconCompress) {
+          iconExpand.style.display = 'none';
+          iconCompress.style.display = 'inline-block';
+        }
+        btn.title = 'استعادة العرض المعتاد وإظهار العمود الجانبي';
+      }
+    }
+  } catch (e) {}
+}
+
+window.toggleSessionFullwidth = toggleSessionFullwidth;
+window.initSessionFullwidthPreference = initSessionFullwidthPreference;
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initSessionFullwidthPreference);
+} else {
+  initSessionFullwidthPreference();
+}
+
 async function continueFromLastSession(skipRevisitModal = false) {
   // فحص ما إذا كان هناك مواضع معلقة لم تُجز بعد
   if (!skipRevisitModal) {

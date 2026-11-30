@@ -654,6 +654,51 @@
   align-self: flex-end;
   padding-bottom: 2px;
   flex-shrink: 0;
+  gap: 0.45rem;
+}
+
+/* زر تكبير وتصغير مستطيل نموذج الجلسة */
+.btn-toggle-fullwidth {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 32px;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  color: #475569;
+  cursor: pointer;
+  font-size: 1.15rem;
+  line-height: 1;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  user-select: none;
+}
+
+.btn-toggle-fullwidth:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  color: #0f172a;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.08);
+}
+
+.btn-toggle-fullwidth:active {
+  transform: scale(0.95);
+}
+
+.btn-toggle-fullwidth.is-active {
+  background: #ecfdf5;
+  border-color: #10b981;
+  color: #059669;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+}
+
+.fullwidth-icon {
+  display: inline-block;
+  line-height: 1;
+  pointer-events: none;
 }
 
 .attendance-status-wrap {

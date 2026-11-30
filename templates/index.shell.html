@@ -22,11 +22,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;500;600;700;800&family=Reem+Kufi:wght@400;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="/static/design-tokens.css?v=20261122_station1">
-  <link rel="stylesheet" href="/static/css/base_and_recitation.css?v=1.0.8">
-  <link rel="stylesheet" href="/static/css/students_ijazahs_asanid.css?v=1.0.8">
-  <link rel="stylesheet" href="/static/css/albahes_and_schedule.css?v=1.0.8">
-  <link rel="stylesheet" href="/static/css/components_timing_settings.css?v=1.0.8">
-  <link rel="stylesheet" href="/static/css/dark_theme_overrides.css?v=1.0.8">
+  <link rel="stylesheet" href="/static/css/base_and_recitation.css?v=1.0.9">
+  <link rel="stylesheet" href="/static/css/students_ijazahs_asanid.css?v=1.0.9">
+  <link rel="stylesheet" href="/static/css/albahes_and_schedule.css?v=1.0.9">
+  <link rel="stylesheet" href="/static/css/components_timing_settings.css?v=1.0.9">
+  <link rel="stylesheet" href="/static/css/dark_theme_overrides.css?v=1.0.9">
 
 </head>
 
@@ -167,7 +167,7 @@
         <div id="navSettingsMenu" class="nav-settings-menu hidden" style="display: none;">
           <div class="settings-menu-header">
             <span data-i18n="settings.header">⚙️ إعدادات المنظومة وبيانات النظام</span>
-            <span class="settings-version-tag">الإصدار 1.0.8</span>
+            <span class="settings-version-tag">الإصدار 1.0.9</span>
           </div>
 
           <button type="button" class="settings-menu-item" id="btnSettingsLanguage" onclick="openLanguagePickerModal(false)">
@@ -266,7 +266,7 @@
     <div class="update-banner-container">
       <div class="update-banner-icon-wrap">🔔</div>
       <div class="update-banner-text-wrap">
-        <span id="updateBannerText">يتوفر إصدار جديد لمقرأة التبيان (<strong id="updateBannerVersion">v1.1.0</strong>)! أنت تستخدم حالياً (v1.0.8).</span>
+        <span id="updateBannerText">يتوفر إصدار جديد لمقرأة التبيان (<strong id="updateBannerVersion">v1.1.0</strong>)! أنت تستخدم حالياً (v1.0.9).</span>
       </div>
       <div class="update-banner-actions">
         <button type="button" class="btn-banner-upgrade" onclick="openUpdateModal()">عرض تفاصيل الترقية 🚀</button>
@@ -816,7 +816,7 @@
                 </div>
               </div>
 
-              <!-- عداد توقيت التسميع الحي المباشر (في أقصى اليسار) -->
+              <!-- عداد توقيت التسميع الحي المباشر وزر تكبير النموذج في أقصى اليسار -->
               <div class="session-timer-header-wrap" id="sessionTimerHeaderWrap">
                 <div id="sessionLiveTimerBadge" class="session-live-timer-badge is-idle" onclick="toggleSessionTimerManual()" title="عداد توقيت التسميع الحي (يبدأ تلقائياً عند المتابعة أو اضغط هنا للبدء/الإيقاف)">
                   <span class="timer-pulse-dot"></span>
@@ -824,6 +824,10 @@
                   <span id="sessionTimerDisplay" class="timer-clock">00:00</span>
                   <span id="sessionTimerStatusBadge" class="timer-status-badge">جاهز</span>
                 </div>
+                <button type="button" id="btnToggleSessionFullwidth" class="btn-toggle-fullwidth" onclick="toggleSessionFullwidth()" title="تكبير النموذج على كامل الشاشة وإخفاء العمود الجانبي" aria-label="تبديل العرض الكامل">
+                  <span class="fullwidth-icon icon-expand">⛶</span>
+                  <span class="fullwidth-icon icon-compress" style="display: none;">🗗</span>
+                </button>
               </div>
 
             </div>
