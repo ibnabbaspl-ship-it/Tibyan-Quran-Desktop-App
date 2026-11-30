@@ -4096,7 +4096,186 @@ async function onSessionStudentChanged(forceSwitch = false) {
 
 }
 
-async function continueFromLastSession() {
+function formatArabicDayAndDate(dateStr) {
+  if (!dateStr) return '';
+  try {
+    const days = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+    const parts = dateStr.split('-');
+    if (parts.length === 3) {
+      const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+      const dayName = days[d.getDay()];
+      return `${dayName} ${parts[2]}/${parts[1]}/${parts[0]}م`;
+    }
+    return dateStr;
+  } catch (e) {
+    return dateStr;
+  }
+}
+
+function openRevisitAlertModal(pendingRevisits, onProceed) {
+  appState.pendingRevisitsList = pendingRevisits || [];
+  appState.revisitModalProceedCallback = onProceed;
+
+  const modal = document.getElementById('revisitAlertModal');
+  if (!modal) {
+    if (typeof onProceed === 'function') onProceed();
+    return;
+  }
+
+  const studentId = appState.activeSessionStudentId || document.getElementById('sessStudentSelect')?.value;
+  const currentStudent = (appState.students || []).find(s => s.id == studentId);
+  const studentName = currentStudent ? (currentStudent.name + (currentStudent.nickname ? ` (${currentStudent.nickname})` : '')) : '--';
+  const nameEl = document.getElementById('revisitStudentName');
+  if (nameEl) nameEl.textContent = studentName;
+
+  const countBadge = document.getElementById('revisitCountBadge');
+  const count = appState.pendingRevisitsList.length;
+  if (countBadge) {
+    countBadge.textContent = count === 1 ? 'موضع واحد معلق' : `${count} مواضع معلقة`;
+  }
+
+  const container = document.getElementById('revisitItemsContainer');
+  if (container) {
+    container.innerHTML = appState.pendingRevisitsList.map((item, idx) => {
+      const formattedDate = formatArabicDayAndDate(item.session_date);
+      const verseRange = (item.from_verse && item.to_verse) ? `(${item.from_verse} - ${item.to_verse})` : (item.from_verse ? `آية ${item.from_verse}` : '');
+      const locationText = `سورة ${escapeHtml(item.surah || '')} ${verseRange} ${item.page_number ? `[ص ${item.page_number}]` : ''}`;
+      const sheikhInfo = item.sheikh_name ? `🎙️ المقرئ: ${escapeHtml(item.sheikh_title ? item.sheikh_title + ' ' : '')}${escapeHtml(item.sheikh_name)}` : '';
+
+      return `
+        <div class="revisit-item-card" id="revisitCard_${item.id}">
+          <div class="revisit-item-topbar">
+            <span class="revisit-item-date-badge">📅 ${formattedDate}</span>
+            <span class="revisit-item-surah-badge">📖 ${locationText}</span>
+            ${sheikhInfo ? `<span style="font-size: 0.78rem; color: #64748b; font-weight: 600;">${sheikhInfo}</span>` : ''}
+          </div>
+
+          ${item.revisit_notes ? `
+            <div class="revisit-item-note-box">
+              ⚠️ <strong>موضع الإعادة والتثبيت المطلوب:</strong> ${escapeHtml(item.revisit_notes)}
+            </div>
+          ` : ''}
+
+          ${item.tajweed_errors_text ? `
+            <div class="revisit-item-errors-box">
+              🎯 <strong>الأخطاء والتوجيه التجويدي:</strong> ${escapeHtml(item.tajweed_errors_text)}
+            </div>
+          ` : ''}
+
+          <div style="font-size: 0.8rem; font-weight: 700; color: #475569; margin-top: 0.15rem;">
+            القرار في هذا الموضع اليوم:
+          </div>
+
+          <div class="revisit-actions-grid" id="revisitActions_${item.id}">
+            <button type="button" class="btn-revisit-action btn-revisit-passed" onclick="setRevisitItemDecision(${item.id}, 'passed', event)">
+              <span style="font-size: 1.15rem;">✅</span>
+              <span>أُجيز واجتاز</span>
+            </button>
+            <button type="button" class="btn-revisit-action btn-revisit-corrected" onclick="setRevisitItemDecision(${item.id}, 'corrected', event)">
+              <span style="font-size: 1.15rem;">🔄</span>
+              <span>صُححت وأُقر بالمرور</span>
+            </button>
+            <button type="button" class="btn-revisit-action btn-revisit-pending" onclick="setRevisitItemDecision(${item.id}, 'needs_revisit', event)">
+              <span style="font-size: 1.15rem;">⚠️</span>
+              <span>ما زال يحتاج إعادة</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  modal.classList.add('active');
+}
+
+async function setRevisitItemDecision(sessionId, decision, event) {
+  const card = document.getElementById(`revisitCard_${sessionId}`);
+  const actionsContainer = document.getElementById(`revisitActions_${sessionId}`);
+
+  if (actionsContainer) {
+    actionsContainer.querySelectorAll('.btn-revisit-action').forEach(b => b.classList.remove('is-selected'));
+  }
+  if (event && event.currentTarget) {
+    event.currentTarget.classList.add('is-selected');
+  }
+
+  try {
+    const res = await fetch('/api/sessions/resolve-revisit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        session_id: sessionId,
+        resolved_status: decision
+      })
+    });
+    if (res.ok) {
+      if (decision === 'passed' || decision === 'corrected') {
+        if (card) {
+          card.classList.add('is-resolved');
+        }
+        const badgeText = decision === 'passed' ? 'أُجيز واجتاز بنجاح' : 'صُححت الأخطاء وأُقر بالمرور';
+        showToast(`تم اعتماد الموضع: (${badgeText})`, 'success');
+
+        const rBtn = document.querySelector(`input[name="sessionPassageStatus"][value="${decision}"]`);
+        if (rBtn) rBtn.checked = true;
+      } else {
+        if (card) card.classList.remove('is-resolved');
+        showToast('تم تثبيت استمرار حاجة الموضع للإعادة في الجلسات القادمة', 'info');
+        const rBtn = document.querySelector(`input[name="sessionPassageStatus"][value="needs_revisit"]`);
+        if (rBtn) rBtn.checked = true;
+      }
+    }
+  } catch (err) {
+    console.error('Error resolving revisit:', err);
+  }
+
+  if (appState.pendingRevisitsList && appState.pendingRevisitsList.length === 1) {
+    setTimeout(() => {
+      proceedAfterRevisitModal();
+    }, 450);
+  }
+}
+
+function closeRevisitAlertModal() {
+  const modal = document.getElementById('revisitAlertModal');
+  if (modal) modal.classList.remove('active');
+  if (typeof appState.revisitModalProceedCallback === 'function') {
+    const cb = appState.revisitModalProceedCallback;
+    appState.revisitModalProceedCallback = null;
+    cb();
+  }
+}
+
+function proceedAfterRevisitModal() {
+  closeRevisitAlertModal();
+}
+
+window.formatArabicDayAndDate = formatArabicDayAndDate;
+window.openRevisitAlertModal = openRevisitAlertModal;
+window.setRevisitItemDecision = setRevisitItemDecision;
+window.closeRevisitAlertModal = closeRevisitAlertModal;
+window.proceedAfterRevisitModal = proceedAfterRevisitModal;
+
+async function continueFromLastSession(skipRevisitModal = false) {
+  // فحص ما إذا كان هناك مواضع معلقة لم تُجز بعد
+  if (!skipRevisitModal) {
+    const studentInfo = appState.currentStudentSessionInfo;
+    let pendingList = (studentInfo && studentInfo.pending_revisits && studentInfo.pending_revisits.length > 0)
+      ? studentInfo.pending_revisits
+      : null;
+
+    if (!pendingList && appState.lastRecitationData && (appState.lastRecitationData.passage_status === 'needs_revisit' || appState.lastRecitationData.revisit_notes)) {
+      pendingList = [appState.lastRecitationData];
+    }
+
+    if (pendingList && pendingList.length > 0) {
+      openRevisitAlertModal(pendingList, () => {
+        continueFromLastSession(true);
+      });
+      return;
+    }
+  }
+
   appState.sessionRecitationActive = true;
 
   // تثبيت خيار "حاضر" تلقائياً عند المتابعة

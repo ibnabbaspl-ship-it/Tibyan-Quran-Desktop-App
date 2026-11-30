@@ -837,3 +837,25 @@ def delete_session_audio_note(session_id: int):
         return {"status": "deleted", "session_id": session_id}
     finally:
         conn.close()
+
+
+class ResolveRevisitModel(BaseModel):
+    session_id: int
+    resolved_status: str
+    resolving_session_id: Optional[int] = None
+
+
+@router.get("/api/students/{student_id}/pending-revisits")
+def get_pending_revisits_endpoint(student_id: int):
+    """جلب قائمة كافة مواضع الإعادة والتثبيت المعلقة للطالب"""
+    return db.get_student_pending_revisits(student_id)
+
+
+@router.post("/api/sessions/resolve-revisit")
+def resolve_revisit_endpoint(req: ResolveRevisitModel):
+    """البت في موضع إعادة وتثبيت معلق (passed / corrected / needs_revisit)"""
+    success = db.resolve_student_revisit(req.session_id, req.resolved_status, req.resolving_session_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="تعذر تحديث الموضع، الجلسة غير موجودة")
+    return {"status": "ok", "session_id": req.session_id, "resolved_status": req.resolved_status}
+

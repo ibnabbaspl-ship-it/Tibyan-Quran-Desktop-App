@@ -2872,6 +2872,147 @@ label {
   color: #991b1b;
 }
 
+/* تنسيقات نافذة التنبيه التربوية للمواضع المعلقة (الملاحقة المستمرة) */
+.revisit-item-card {
+  background: #ffffff;
+  border: 1px solid #fed7aa;
+  border-inline-start: 4px solid #f97316;
+  border-radius: 10px;
+  padding: 0.9rem;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  transition: all 0.2s ease;
+}
+
+.revisit-item-card.is-resolved {
+  border-color: #86efac;
+  border-inline-start-color: #10b981;
+  background: #f0fdf4;
+}
+
+.revisit-item-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.revisit-item-date-badge {
+  background: #fef3c7;
+  color: #92400e;
+  font-weight: 700;
+  font-size: 0.82rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid #fde68a;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.revisit-item-surah-badge {
+  background: #f1f5f9;
+  color: #334155;
+  font-weight: 700;
+  font-size: 0.82rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+}
+
+.revisit-item-note-box {
+  background: #fff5f5;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.88rem;
+  color: #991b1b;
+  line-height: 1.5;
+}
+
+.revisit-item-errors-box {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  padding: 0.5rem 0.8rem;
+  font-size: 0.85rem;
+  color: #92400e;
+  line-height: 1.45;
+}
+
+.revisit-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+
+@media (max-width: 600px) {
+  .revisit-actions-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.btn-revisit-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  padding: 0.55rem 0.4rem;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  text-align: center;
+  line-height: 1.3;
+}
+
+.btn-revisit-action:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
+}
+
+.btn-revisit-passed {
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1.5px solid #a7f3d0;
+}
+.btn-revisit-passed:hover, .btn-revisit-passed.is-selected {
+  background: #059669;
+  color: #ffffff;
+  border-color: #047857;
+  box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.3);
+}
+
+.btn-revisit-corrected {
+  background: #f0f9ff;
+  color: #075985;
+  border: 1.5px solid #bae6fd;
+}
+.btn-revisit-corrected:hover, .btn-revisit-corrected.is-selected {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0369a1;
+  box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.3);
+}
+
+.btn-revisit-pending {
+  background: #fff7ed;
+  color: #9a3412;
+  border: 1.5px solid #fed7aa;
+}
+.btn-revisit-pending:hover, .btn-revisit-pending.is-selected {
+  background: #ea580c;
+  color: #ffffff;
+  border-color: #c2410c;
+  box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.3);
+}
+
 /* موسوعة التجويد */
 
 .encyclopedia-grid {

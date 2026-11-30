@@ -397,6 +397,18 @@ def init_db():
 
         cursor.execute("ALTER TABLE sessions ADD COLUMN revisit_notes TEXT;")
 
+    if "revisit_resolved_status" not in columns:
+
+        cursor.execute("ALTER TABLE sessions ADD COLUMN revisit_resolved_status TEXT DEFAULT NULL;")
+
+    if "revisit_resolved_date" not in columns:
+
+        cursor.execute("ALTER TABLE sessions ADD COLUMN revisit_resolved_date TEXT DEFAULT NULL;")
+
+    if "revisit_resolved_by_session_id" not in columns:
+
+        cursor.execute("ALTER TABLE sessions ADD COLUMN revisit_resolved_by_session_id INTEGER DEFAULT NULL;")
+
     cursor.execute("UPDATE sessions SET reading_mode = 'القراءة غيباً من الحفظ' WHERE reading_mode IS NULL OR reading_mode = '';")
 
     cursor.execute("UPDATE sessions SET passage_status = 'passed' WHERE passage_status IS NULL OR passage_status = '';")
@@ -1117,6 +1129,8 @@ def init_db():
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_sessions_student_date ON sessions(student_id, session_date DESC);")
 
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_sessions_passage_status ON sessions(student_id, passage_status);")
+
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_sessions_revisit_resolved ON sessions(student_id, passage_status, revisit_resolved_status);")
 
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_ijazahs_student ON ijazahs(student_id);")
 

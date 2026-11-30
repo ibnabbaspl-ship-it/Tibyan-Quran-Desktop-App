@@ -975,6 +975,24 @@ def get_student_last_session(student_id: int) -> Optional[Dict[str, Any]]:
     khatmah_grade_row = cursor.fetchone()
     current_khatmah_grade = khatmah_grade_row[0] if khatmah_grade_row else None
 
+    # 5. استعلام كافة مواضع الإعادة والتثبيت المعلقة التي لم تُجز بعد في الختمة الحالية (سجل الملاحقة المستمرة)
+    cursor.execute("""
+    SELECT sess.id, sess.session_date, sess.surah, sess.to_surah, sess.from_verse, sess.to_verse,
+           sess.page_number, sess.hizb_number, sess.juz_number, sess.revisit_notes, sess.tajweed_errors_text,
+           sess.passage_status, sess.revisit_resolved_status,
+           sh.name as sheikh_name, sh.title_kunya as sheikh_title
+    FROM sessions sess
+    JOIN students stu ON sess.student_id = stu.id
+    LEFT JOIN sheikhs sh ON sess.sheikh_id = sh.id
+    WHERE sess.student_id = ?
+      AND sess.passage_status = 'needs_revisit'
+      AND (sess.revisit_resolved_status IS NULL OR sess.revisit_resolved_status = '' OR sess.revisit_resolved_status = 'needs_revisit')
+      AND (sess.khatmah_number = COALESCE(stu.current_khatmah_number, 1) OR (sess.khatmah_number IS NULL AND COALESCE(stu.current_khatmah_number, 1) = 1))
+    ORDER BY sess.session_date ASC, sess.id ASC
+    """, (student_id,))
+    pending_rows = cursor.fetchall()
+    pending_revisits = [dict(r) for r in pending_rows]
+
     conn.close()
 
     if not latest_row:
@@ -1014,6 +1032,7 @@ def get_student_last_session(student_id: int) -> Optional[Dict[str, Any]]:
             "has_previous_session": False,
             "last_session": None,
             "last_recitation": None,
+            "pending_revisits": pending_revisits,
             "latest_khatmah": latest_khatmah,
             "is_new_khatmah": True,
             "current_khatmah_grade": None,
@@ -1025,10 +1044,63 @@ def get_student_last_session(student_id: int) -> Optional[Dict[str, Any]]:
         "has_previous_session": (recitation_dict is not None),
         "last_session": latest_dict,
         "last_recitation": recitation_dict,
+        "pending_revisits": pending_revisits,
         "latest_khatmah": latest_khatmah,
         "is_new_khatmah": False,
         "current_khatmah_grade": current_khatmah_grade
     }
+
+
+def get_student_pending_revisits(student_id: int) -> List[Dict[str, Any]]:
+    """استرجاع كافة مواضع الإعادة والتثبيت المعلقة للطالب في ختمته الحالية"""
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+    SELECT sess.id, sess.session_date, sess.surah, sess.to_surah, sess.from_verse, sess.to_verse,
+           sess.page_number, sess.hizb_number, sess.juz_number, sess.revisit_notes, sess.tajweed_errors_text,
+           sess.passage_status, sess.revisit_resolved_status,
+           sh.name as sheikh_name, sh.title_kunya as sheikh_title
+    FROM sessions sess
+    JOIN students stu ON sess.student_id = stu.id
+    LEFT JOIN sheikhs sh ON sess.sheikh_id = sh.id
+    WHERE sess.student_id = ?
+      AND sess.passage_status = 'needs_revisit'
+      AND (sess.revisit_resolved_status IS NULL OR sess.revisit_resolved_status = '' OR sess.revisit_resolved_status = 'needs_revisit')
+      AND (sess.khatmah_number = COALESCE(stu.current_khatmah_number, 1) OR (sess.khatmah_number IS NULL AND COALESCE(stu.current_khatmah_number, 1) = 1))
+    ORDER BY sess.session_date ASC, sess.id ASC
+    """, (student_id,))
+    rows = cursor.fetchall()
+    res = [dict(r) for r in rows]
+    conn.close()
+    return res
+
+
+def resolve_student_revisit(session_id: int, resolved_status: str, resolving_session_id: Optional[int] = None) -> bool:
+    """تحديث حالة موضع الإعادة والتثبيت المعلق (passed أو corrected أو needs_revisit)"""
+    conn = get_connection()
+    cursor = conn.cursor()
+    import datetime
+    today_iso = datetime.date.today().isoformat()
+    if resolved_status in ('passed', 'corrected'):
+        cursor.execute("""
+        UPDATE sessions
+        SET revisit_resolved_status = ?,
+            revisit_resolved_date = ?,
+            revisit_resolved_by_session_id = ?
+        WHERE id = ?
+        """, (resolved_status, today_iso, resolving_session_id, session_id))
+    else:
+        cursor.execute("""
+        UPDATE sessions
+        SET revisit_resolved_status = 'needs_revisit',
+            revisit_resolved_date = NULL,
+            revisit_resolved_by_session_id = NULL
+        WHERE id = ?
+        """, (session_id,))
+    affected = cursor.rowcount > 0
+    conn.commit()
+    conn.close()
+    return affected
 
 
 def get_session_by_id(session_id: int) -> Optional[Dict[str, Any]]:
