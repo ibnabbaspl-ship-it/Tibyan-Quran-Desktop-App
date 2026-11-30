@@ -566,7 +566,13 @@ body {
 
   box-sizing: border-box;
 
-  overflow: hidden;
+  position: sticky;
+
+  top: var(--nav-tabs-height, 53px);
+
+  align-self: start;
+
+  z-index: 40;
 
 }
 
@@ -4450,7 +4456,13 @@ label {
 
   box-sizing: border-box;
 
-  overflow: hidden;
+  position: sticky;
+
+  top: var(--nav-tabs-height, 53px);
+
+  align-self: start;
+
+  z-index: 40;
 
 }
 

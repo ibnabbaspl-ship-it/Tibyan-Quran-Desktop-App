@@ -2158,6 +2158,12 @@
   border-bottom-color: rgba(255, 255, 255, 0.1) !important;
 }
 
+[data-theme="dark"] .session-pinned-workspace {
+  background: var(--bg-card) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.1) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4) !important;
+}
+
 
 
 

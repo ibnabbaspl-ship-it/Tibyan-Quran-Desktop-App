@@ -668,42 +668,29 @@
 
    ============================================================================== */
 
-.session-form-header-row {
-
-  display: flex;
-
-  align-items: center;
-
-  justify-content: space-between;
-
-  gap: 0.85rem;
-
-  margin-bottom: 1.15rem;
-
-  flex-wrap: wrap;
-
+/* الحاوية العلوية الثابتة لكافة تفاصيل الجلسة المعروضة (تتوقف تحت الشريط العلوي مباشرة) */
+.session-pinned-workspace {
   position: sticky;
-
   top: var(--nav-tabs-height, 53px);
-
   z-index: 45;
-
   background: var(--bg-card);
+  padding: 1rem 1.5rem 0.85rem 1.5rem;
+  margin-inline: -1.5rem;
+  margin-top: -1.5rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 2px solid var(--border-default, var(--slate-200));
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  transition: all 0.2s ease;
+}
 
-  padding-block: 0.55rem;
-
-  padding-inline: 0.75rem;
-
-  margin-inline: -0.75rem;
-
-  border-bottom: 1.5px solid var(--border-default, var(--slate-200));
-
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-
-  border-radius: var(--radius-md) var(--radius-md) 0 0;
-
-  transition: box-shadow 0.2s ease, border-color 0.2s ease;
-
+.session-form-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  margin-bottom: 0.85rem;
+  flex-wrap: wrap;
 }
 
 .session-timer-header-wrap {
