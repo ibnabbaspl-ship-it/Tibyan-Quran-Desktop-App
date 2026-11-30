@@ -11208,6 +11208,10 @@ function renderRecentSessionsList() {
 
         ${s.ayah_text ? `<div style="margin-top: 0.35rem;">${renderAyahHoverSnippet(s.ayah_text, formatVerseDisplay(s.surah, s.from_verse, s.to_verse, s.to_surah))}</div>` : ''}
 
+        ${s.revisit_notes ? `<div class="recent-session-revisit-box">⚠️ <strong>موضع الإعادة والتثبيت المطلوب:</strong> ${s.revisit_notes}</div>` : ''}
+
+        ${s.tajweed_errors_text ? `<div class="recent-session-errors">🎯 <strong>الأخطاء والملاحظات:</strong> ${s.tajweed_errors_text}</div>` : ''}
+
         ${(isPresent && (s.start_time || s.duration_display)) ? `
           <div class="session-timing-strip" title="البداية: ${escapeHtml(s.start_time || '--')} | النهاية: ${escapeHtml(s.end_time || '--')} | المدة: ${escapeHtml(s.duration_display || (s.duration_minutes ? s.duration_minutes + ' د' : '--'))}">
             <span class="timing-strip-range">
@@ -11222,10 +11226,6 @@ function renderRecentSessionsList() {
             </span>
           </div>
         ` : ''}
-
-        ${s.revisit_notes ? `<div class="recent-session-revisit-box">⚠️ <strong>موضع الإعادة والتثبيت المطلوب:</strong> ${s.revisit_notes}</div>` : ''}
-
-        ${s.tajweed_errors_text ? `<div class="recent-session-errors">🎯 <strong>الأخطاء والملاحظات:</strong> ${s.tajweed_errors_text}</div>` : ''}
 
         ${!isPresent ? `
 
