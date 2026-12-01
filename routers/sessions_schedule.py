@@ -5,7 +5,7 @@
 
 import re
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 
 import database as db
@@ -774,7 +774,6 @@ def _ensure_audio_note_column(conn) -> None:
 async def upload_session_audio_note(session_id: int, request: Request):
     """حفظ مقطع صوتي قصير كملاحظة أو تلاوة نموذجية مرتبطة بالجلسة"""
     import os
-    from fastapi import Request as _Req
     from repositories.core import DB_DIR
     body = await request.body()
     if not body or len(body) > 15 * 1024 * 1024:
