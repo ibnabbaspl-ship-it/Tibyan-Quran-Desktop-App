@@ -1,10 +1,13 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Management;
 using System.Net;
 using System.Net.Sockets;
+using System.Text;
 using System.Threading;
+using System.Web.Script.Serialization;
 
 namespace TibyanQuranDesktop
 {
@@ -130,8 +133,9 @@ namespace TibyanQuranDesktop
                 Log("Using Edge path: " + edgePath);
 
                 string userDataDir = Path.Combine(appDir, "data", ".app_profile");
+                DisableEdgeTranslateInProfile(userDataDir);
                 string edgeArgs = string.Format(
-                    "--app=\"{0}\" --user-data-dir=\"{1}\" --window-size=1360,860 --app-id=\"TibyanQuranDesktopApp\" --disable-component-update --disable-features=TranslateUI,msEdgeEntityExtraction,msEdgeShopping,msEdgeWallet,msEdgeProvenanceData --disable-extensions --disable-background-mode --no-first-run --no-default-browser-check",
+                    "--app=\"{0}\" --user-data-dir=\"{1}\" --window-size=1360,860 --app-id=\"TibyanQuranDesktopApp\" --disable-translate --disable-component-update --disable-features=Translate,TranslateUI,msEdgeEntityExtraction,msEdgeShopping,msEdgeWallet,msEdgeProvenanceData --disable-extensions --disable-background-mode --no-first-run --no-default-browser-check",
                     targetUrl, userDataDir
                 );
                 Log("Launching Edge with args: " + edgeArgs);
@@ -280,6 +284,46 @@ namespace TibyanQuranDesktop
                     }
                 }
                 catch { }
+            }
+        }
+
+        private static void DisableEdgeTranslateInProfile(string userDataDir)
+        {
+            try
+            {
+                string defaultDir = Path.Combine(userDataDir, "Default");
+                if (!Directory.Exists(defaultDir))
+                {
+                    Directory.CreateDirectory(defaultDir);
+                }
+
+                string prefsPath = Path.Combine(defaultDir, "Preferences");
+                var serializer = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+                Dictionary<string, object> prefs = null;
+
+                if (File.Exists(prefsPath))
+                {
+                    string raw = File.ReadAllText(prefsPath, Encoding.UTF8);
+                    if (!string.IsNullOrWhiteSpace(raw))
+                    {
+                        prefs = serializer.Deserialize<Dictionary<string, object>>(raw);
+                    }
+                }
+
+                if (prefs == null)
+                {
+                    prefs = new Dictionary<string, object>();
+                }
+
+                prefs["translate"] = new Dictionary<string, object> { { "enabled", false } };
+                prefs["translate_blocked_languages"] = new string[] { "ar", "en", "fr", "es", "tr", "id", "ur", "ms", "bn", "ru", "zh" };
+
+                File.WriteAllText(prefsPath, serializer.Serialize(prefs), new UTF8Encoding(false));
+                Log("Disabled Edge auto-translate in isolated profile Preferences.");
+            }
+            catch (Exception ex)
+            {
+                Log("Warning updating Edge Preferences: " + ex.Message);
             }
         }
     }

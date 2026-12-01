@@ -39,7 +39,7 @@ def build_launcher(version: str) -> str:
     icon_path = os.path.join(DESKTOP_DIR, "app.ico")
     prog_cs = os.path.join(DESKTOP_DIR, "Program.cs")
     out_exe = os.path.join(DESKTOP_DIR, f"TibyanQuran_v{clean_version}.exe")
-    cmd = [CSC_PATH, "/target:winexe", f"/win32icon:{icon_path}", f"/out:{out_exe}", prog_cs]
+    cmd = [CSC_PATH, "/target:winexe", "/r:System.Web.Extensions.dll", f"/win32icon:{icon_path}", f"/out:{out_exe}", prog_cs]
     subprocess.run(cmd, check=True, capture_output=True)
     shutil.copy2(out_exe, os.path.join(DESKTOP_DIR, "مقرأة_التبيان.exe"))
     return out_exe
