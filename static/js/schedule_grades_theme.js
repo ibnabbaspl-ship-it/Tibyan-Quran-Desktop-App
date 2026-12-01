@@ -3210,14 +3210,13 @@ async function executeSystemShutdown() {
   window.onbeforeunload = null;
   closeShutdownModal();
 
-  const overlay = document.getElementById('systemShutdownOverlay');
-  if (overlay) overlay.style.display = 'flex';
-
   try {
     await fetch('/api/system/shutdown', { method: 'POST' });
   } catch (err) {
     console.warn('Shutdown request sent (server shutting down):', err);
   }
+
+  closeShutdownWindow();
 }
 
 function closeShutdownWindow() {

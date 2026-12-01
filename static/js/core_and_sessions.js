@@ -595,7 +595,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   window.addEventListener('beforeunload', (e) => {
     // تخطٍ فوري وإغلاق صامت إذا كانت المنظومة في حالة الإغلاق النهائي
-    if (window.isSystemShuttingDown || document.getElementById('systemShutdownOverlay')?.style.display === 'flex') {
+    if (window.isSystemShuttingDown) {
       delete e.returnValue;
       return;
     }
