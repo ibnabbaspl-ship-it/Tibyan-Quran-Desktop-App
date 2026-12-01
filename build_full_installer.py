@@ -80,7 +80,7 @@ PrivilegesRequiredOverridesAllowed=dialog
 CloseApplications=yes
 RestartApplications=no
 OutputDir={EXECUTABLES_OUTPUT_DIR}
-OutputBaseFilename=تثبيت_مقرأة_التبيان_v{{#MyAppVersion}}
+OutputBaseFilename=TibyanQuran_Setup_v{{#MyAppVersion}}
 SetupIconFile={os.path.join(DESKTOP_DIR, "app.ico")}
 Compression=lzma2/ultra64
 SolidCompression=yes
@@ -227,7 +227,7 @@ def compile_installer(iss_path: str, version: str) -> str:
         raise RuntimeError(f"فشل تجميع Inno Setup:\n{result.stderr or result.stdout}")
 
     clean_version = version.lstrip("v")
-    out_exe = os.path.join(EXECUTABLES_OUTPUT_DIR, f"تثبيت_مقرأة_التبيان_v{clean_version}.exe")
+    out_exe = os.path.join(EXECUTABLES_OUTPUT_DIR, f"TibyanQuran_Setup_v{clean_version}.exe")
     if not os.path.exists(out_exe):
         raise FileNotFoundError(f"لم يتم العثور على ملف التثبيت الناتج: {out_exe}")
 
