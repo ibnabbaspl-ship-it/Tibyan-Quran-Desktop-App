@@ -1,13 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Drawing;
 using System.IO;
 using System.Management;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Web.Script.Serialization;
+using System.Windows.Forms;
 
 namespace TibyanQuranDesktop
 {
@@ -133,10 +136,13 @@ namespace TibyanQuranDesktop
                 Log("Using Edge path: " + edgePath);
 
                 string userDataDir = Path.Combine(appDir, "data", ".app_profile");
+                string windowStatePath = Path.Combine(appDir, "data", "window_state.json");
                 DisableEdgeTranslateInProfile(userDataDir);
+                WindowState savedWinState = LoadWindowState(windowStatePath);
+                string winBoundsArgs = BuildEdgeWindowArgs(savedWinState);
                 string edgeArgs = string.Format(
-                    "--app=\"{0}\" --user-data-dir=\"{1}\" --window-size=1360,860 --app-id=\"TibyanQuranDesktopApp\" --disable-translate --disable-component-update --disable-features=Translate,TranslateUI,msEdgeEntityExtraction,msEdgeShopping,msEdgeWallet,msEdgeProvenanceData --disable-extensions --disable-background-mode --no-first-run --no-default-browser-check",
-                    targetUrl, userDataDir
+                    "--app=\"{0}\" --user-data-dir=\"{1}\" {2} --app-id=\"TibyanQuranDesktopApp\" --disable-translate --disable-component-update --disable-features=Translate,TranslateUI,msEdgeEntityExtraction,msEdgeShopping,msEdgeWallet,msEdgeProvenanceData --disable-extensions --disable-background-mode --no-first-run --no-default-browser-check",
+                    targetUrl, userDataDir, winBoundsArgs
                 );
                 Log("Launching Edge with args: " + edgeArgs);
 
@@ -163,18 +169,21 @@ namespace TibyanQuranDesktop
                 Thread.Sleep(3500);
                 Log("Initial wait finished. Beginning monitoring loop...");
 
-                // 7. Monitor Window Lifecycle
+                // 7. Monitor Window Lifecycle & Persist Last Window Size/Position
                 int checks = 0;
+                WindowState lastRecordedState = savedWinState;
                 while (true)
                 {
                     Thread.Sleep(1000);
                     checks++;
-                    bool isRunning = IsAppProfileRunning(userDataDir);
-                    if (!isRunning)
+                    HashSet<uint> profilePids = GetAppProfilePids(userDataDir);
+                    if (profilePids.Count == 0)
                     {
                         Log("App window closed by user after " + checks + " checks. Initiating shutdown.");
                         break;
                     }
+
+                    lastRecordedState = CaptureAndSaveWindowState(profilePids, windowStatePath, lastRecordedState);
                 }
 
                 // 8. Graceful Server Shutdown & Database Release
@@ -324,6 +333,192 @@ namespace TibyanQuranDesktop
             catch (Exception ex)
             {
                 Log("Warning updating Edge Preferences: " + ex.Message);
+            }
+        }
+
+        private class WindowState
+        {
+            public int x { get; set; }
+            public int y { get; set; }
+            public int width { get; set; }
+            public int height { get; set; }
+            public bool maximized { get; set; }
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct RECT
+        {
+            public int Left;
+            public int Top;
+            public int Right;
+            public int Bottom;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct POINT
+        {
+            public int X;
+            public int Y;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct WINDOWPLACEMENT
+        {
+            public int length;
+            public int flags;
+            public int showCmd;
+            public POINT ptMinPosition;
+            public POINT ptMaxPosition;
+            public RECT rcNormalPosition;
+        }
+
+        private const int SW_SHOWMINIMIZED = 2;
+        private const int SW_SHOWMAXIMIZED = 3;
+
+        private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+        [DllImport("user32.dll")]
+        private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+
+        [DllImport("user32.dll")]
+        private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+
+        [DllImport("user32.dll")]
+        private static extern bool IsWindowVisible(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        private static extern int GetWindowTextLength(IntPtr hWnd);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool GetWindowPlacement(IntPtr hWnd, ref WINDOWPLACEMENT lpwndpl);
+
+        private static WindowState LoadWindowState(string statePath)
+        {
+            try
+            {
+                if (!File.Exists(statePath)) return null;
+                string raw = File.ReadAllText(statePath, Encoding.UTF8);
+                if (string.IsNullOrWhiteSpace(raw)) return null;
+
+                var serializer = new JavaScriptSerializer();
+                WindowState ws = serializer.Deserialize<WindowState>(raw);
+                if (ws == null || ws.width < 400 || ws.height < 300) return null;
+
+                Rectangle rect = new Rectangle(ws.x, ws.y, ws.width, ws.height);
+                if (!SystemInformation.VirtualScreen.IntersectsWith(rect))
+                {
+                    Log("Saved window bounds outside current virtual screen; resetting to default.");
+                    return null;
+                }
+                return ws;
+            }
+            catch (Exception ex)
+            {
+                Log("Warning loading window_state.json: " + ex.Message);
+                return null;
+            }
+        }
+
+        private static string BuildEdgeWindowArgs(WindowState ws)
+        {
+            if (ws == null)
+            {
+                return "--window-size=1360,860";
+            }
+            string args = string.Format("--window-position={0},{1} --window-size={2},{3}", ws.x, ws.y, ws.width, ws.height);
+            if (ws.maximized)
+            {
+                args += " --start-maximized";
+            }
+            return args;
+        }
+
+        private static HashSet<uint> GetAppProfilePids(string profilePath)
+        {
+            var pids = new HashSet<uint>();
+            try
+            {
+                using (ManagementObjectSearcher searcher = new ManagementObjectSearcher(
+                    "SELECT ProcessId, CommandLine FROM Win32_Process WHERE Name = 'msedge.exe'"))
+                {
+                    foreach (ManagementObject obj in searcher.Get())
+                    {
+                        string cmd = obj["CommandLine"] as string;
+                        if (!string.IsNullOrEmpty(cmd) && cmd.IndexOf(profilePath, StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            object pidObj = obj["ProcessId"];
+                            if (pidObj != null)
+                            {
+                                pids.Add(Convert.ToUInt32(pidObj));
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+            return pids;
+        }
+
+        private static IntPtr FindProfileWindowHandle(HashSet<uint> profilePids)
+        {
+            IntPtr found = IntPtr.Zero;
+            EnumWindows((hWnd, lParam) =>
+            {
+                if (!IsWindowVisible(hWnd) || GetWindowTextLength(hWnd) <= 0)
+                {
+                    return true;
+                }
+                uint pid;
+                GetWindowThreadProcessId(hWnd, out pid);
+                if (profilePids.Contains(pid))
+                {
+                    found = hWnd;
+                    return false;
+                }
+                return true;
+            }, IntPtr.Zero);
+            return found;
+        }
+
+        private static WindowState CaptureAndSaveWindowState(HashSet<uint> profilePids, string statePath, WindowState lastState)
+        {
+            try
+            {
+                IntPtr hwnd = FindProfileWindowHandle(profilePids);
+                if (hwnd == IntPtr.Zero) return lastState;
+
+                WINDOWPLACEMENT wp = new WINDOWPLACEMENT();
+                wp.length = Marshal.SizeOf(typeof(WINDOWPLACEMENT));
+                if (!GetWindowPlacement(hwnd, ref wp)) return lastState;
+
+                if (wp.showCmd == SW_SHOWMINIMIZED) return lastState;
+
+                int x = wp.rcNormalPosition.Left;
+                int y = wp.rcNormalPosition.Top;
+                int w = wp.rcNormalPosition.Right - wp.rcNormalPosition.Left;
+                int h = wp.rcNormalPosition.Bottom - wp.rcNormalPosition.Top;
+                bool isMax = (wp.showCmd == SW_SHOWMAXIMIZED);
+
+                if (w < 400 || h < 300) return lastState;
+
+                if (lastState != null &&
+                    lastState.x == x &&
+                    lastState.y == y &&
+                    lastState.width == w &&
+                    lastState.height == h &&
+                    lastState.maximized == isMax)
+                {
+                    return lastState;
+                }
+
+                var current = new WindowState { x = x, y = y, width = w, height = h, maximized = isMax };
+                var serializer = new JavaScriptSerializer();
+                File.WriteAllText(statePath, serializer.Serialize(current), new UTF8Encoding(false));
+                return current;
+            }
+            catch
+            {
+                return lastState;
             }
         }
     }
