@@ -78,7 +78,13 @@
 
 html {
 
-  overflow-x: clip;
+  overflow-x: hidden;
+
+  overflow-y: auto;
+
+  -webkit-overflow-scrolling: touch;
+
+  touch-action: pan-y pinch-zoom;
 
   scroll-behavior: smooth;
 
@@ -98,7 +104,9 @@ body {
 
   min-height: 100vh;
 
-  overflow-x: clip;
+  overflow-x: hidden;
+
+  touch-action: pan-y pinch-zoom;
 
 }
 
