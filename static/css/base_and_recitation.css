@@ -110,6 +110,13 @@ body {
 
 }
 
+select,
+select option {
+  direction: inherit;
+  text-align: start;
+  unicode-bidi: plaintext;
+}
+
 /* إبقاء الواجهة أفقية دائماً في الأجهزة اللمسية (الآيباد / الآيفون / الأندرويد) حتى عند تدوير الجهاز */
 @media (hover: none) and (pointer: coarse) and (orientation: portrait) {
   html {
