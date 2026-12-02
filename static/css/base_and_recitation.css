@@ -110,6 +110,21 @@ body {
 
 }
 
+/* إبقاء الواجهة أفقية دائماً في الأجهزة اللمسية (الآيباد / الآيفون / الأندرويد) حتى عند تدوير الجهاز */
+@media (hover: none) and (pointer: coarse) and (orientation: portrait) {
+  html {
+    width: 100dvh;
+    height: 100dvw;
+    overflow-x: hidden;
+    overflow-y: auto;
+    transform: rotate(90deg);
+    transform-origin: top left;
+    position: fixed;
+    top: 0;
+    left: 100%;
+  }
+}
+
 .font-tajweed {
 
   font-family: 'Amiri', 'Cairo', serif;

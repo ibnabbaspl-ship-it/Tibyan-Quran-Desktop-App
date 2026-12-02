@@ -4958,4 +4958,10 @@ document.addEventListener('DOMContentLoaded', () => {
   if (typeof window.loadAppBranding === 'function') {
     window.loadAppBranding();
   }
+  try {
+    const isTouch = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+    if (isTouch && screen.orientation && typeof screen.orientation.lock === 'function') {
+      screen.orientation.lock('landscape').catch(() => {});
+    }
+  } catch (e) {}
 });

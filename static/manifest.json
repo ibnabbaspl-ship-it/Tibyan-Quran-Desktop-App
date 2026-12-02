@@ -4,6 +4,7 @@
   "description": "منظومة إدارة الطلاب وضبط أحكام التجويد وتوثيق الإجازات بالسند المتصل",
   "start_url": "/",
   "display": "standalone",
+  "orientation": "landscape",
   "background_color": "#064e3b",
   "theme_color": "#064e3b",
   "icons": [
