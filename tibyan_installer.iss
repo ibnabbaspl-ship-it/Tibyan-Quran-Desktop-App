@@ -1,7 +1,7 @@
 ﻿; Inno Setup 6 Smart Installer Script for Tibyan Quran Desktop Application
 ; Compatible with Windows 10 & Windows 11 (Clean Install + Auto-Detect Upgrade with Zero Data Loss)
 #define MyAppName "مقرأة التبيان لعلوم القرآن"
-#define MyAppVersion "1.0.17"
+#define MyAppVersion "1.0.18"
 #define MyAppPublisher "منظومة مقرأة التبيان لعلوم القرآن"
 #define MyAppExeName "مقرأة_التبيان.exe"
 
@@ -39,7 +39,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 ; Main Executable and Launchers
 Source: "C:\Users\LinuxOS\Desktop\Tibyan_Project\TibyanQuranDesktopApp\مقرأة_التبيان.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "C:\Users\LinuxOS\Desktop\Tibyan_Project\TibyanQuranDesktopApp\TibyanQuran_v1.0.17.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "C:\Users\LinuxOS\Desktop\Tibyan_Project\TibyanQuranDesktopApp\TibyanQuran_v1.0.18.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "C:\Users\LinuxOS\Desktop\Tibyan_Project\TibyanQuranDesktopApp\app.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "C:\Users\LinuxOS\Desktop\Tibyan_Project\TibyanQuranDesktopApp\app.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "C:\Users\LinuxOS\Desktop\Tibyan_Project\TibyanQuranDesktopApp\database.py"; DestDir: "{app}"; Flags: ignoreversion
@@ -51,6 +51,7 @@ Source: "C:\Users\LinuxOS\Desktop\Tibyan_Project\TibyanQuranDesktopApp\absence_r
 Source: "C:\Users\LinuxOS\Desktop\Tibyan_Project\TibyanQuranDesktopApp\populate_quran_divisions.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "C:\Users\LinuxOS\Desktop\Tibyan_Project\TibyanQuranDesktopApp\sheikh_sanad_seed.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "C:\Users\LinuxOS\Desktop\Tibyan_Project\TibyanQuranDesktopApp\purge_and_seed.py"; DestDir: "{app}"; Flags: ignoreversion
+Source: "C:\Users\LinuxOS\Desktop\Tibyan_Project\TibyanQuranDesktopApp\arabic_tashkeel.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "C:\Users\LinuxOS\Desktop\Tibyan_Project\TibyanQuranDesktopApp\build_frontend.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "C:\Users\LinuxOS\Desktop\Tibyan_Project\TibyanQuranDesktopApp\requirements.txt"; DestDir: "{app}"; Flags: ignoreversion
 

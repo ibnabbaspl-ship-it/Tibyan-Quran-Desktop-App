@@ -109,6 +109,7 @@ Source: "{os.path.join(DESKTOP_DIR, "absence_reasons_data.py")}"; DestDir: "{{ap
 Source: "{os.path.join(DESKTOP_DIR, "populate_quran_divisions.py")}"; DestDir: "{{app}}"; Flags: ignoreversion
 Source: "{os.path.join(DESKTOP_DIR, "sheikh_sanad_seed.py")}"; DestDir: "{{app}}"; Flags: ignoreversion
 Source: "{os.path.join(DESKTOP_DIR, "purge_and_seed.py")}"; DestDir: "{{app}}"; Flags: ignoreversion
+Source: "{os.path.join(DESKTOP_DIR, "arabic_tashkeel.py")}"; DestDir: "{{app}}"; Flags: ignoreversion
 Source: "{os.path.join(DESKTOP_DIR, "build_frontend.py")}"; DestDir: "{{app}}"; Flags: ignoreversion
 Source: "{os.path.join(DESKTOP_DIR, "requirements.txt")}"; DestDir: "{{app}}"; Flags: ignoreversion
 

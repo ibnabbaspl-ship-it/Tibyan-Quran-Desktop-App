@@ -291,3 +291,102 @@ def disable_optional_encryption(req: VaultSecretRequest, request: Request):
         raise HTTPException(status_code=403, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+DEFAULT_BRAND_TITLE = "مَقْرَأَةُ التِّبْيَانِ لِعُلُومِ القُرْآنِ"
+
+
+class BrandingUpdateRequest(BaseModel):
+    title: str = ""
+    icon_data_url: str = ""
+    auto_tashkeel: bool = False
+    reset: bool = False
+
+
+class TashkeelPreviewRequest(BaseModel):
+    text: str = ""
+
+
+def _branding_config_path() -> str:
+    from repositories.core import DB_DIR
+    os.makedirs(DB_DIR, exist_ok=True)
+    return os.path.join(DB_DIR, "branding_config.json")
+
+
+def _read_branding_config() -> dict:
+    import json
+    p = _branding_config_path()
+    if os.path.exists(p):
+        try:
+            with open(p, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data, dict):
+                return {
+                    "title": str(data.get("title") or "").strip(),
+                    "icon_data_url": str(data.get("icon_data_url") or "").strip(),
+                    "is_custom": bool(data.get("title") or data.get("icon_data_url")),
+                    "default_title": DEFAULT_BRAND_TITLE,
+                }
+        except Exception:
+            pass
+    return {
+        "title": "",
+        "icon_data_url": "",
+        "is_custom": False,
+        "default_title": DEFAULT_BRAND_TITLE,
+    }
+
+
+@router.get("/api/system/branding")
+def get_system_branding():
+    """جلب إعدادات هوية وشعار المقرأة المخصصة أو الافتراضية"""
+    return _read_branding_config()
+
+
+@router.post("/api/system/tashkeel")
+def preview_arabic_tashkeel(req: TashkeelPreviewRequest):
+    """تشكيل اسم المقرأة تلقائياً طبقاً لقواعد اللغة العربية الفصيحة"""
+    from arabic_tashkeel import auto_diacritize_arabic
+    diacritized = auto_diacritize_arabic(req.text or "")
+    return {"original": req.text, "diacritized": diacritized}
+
+
+@router.post("/api/system/branding")
+def save_system_branding(req: BrandingUpdateRequest, request: Request):
+    """حفظ أو استعادة اسم وشعار المقرأة المخصصين"""
+    import json
+    verify_local_request(request)
+    p = _branding_config_path()
+
+    if req.reset:
+        if os.path.exists(p):
+            try:
+                os.remove(p)
+            except Exception:
+                pass
+        return _read_branding_config()
+
+    title = (req.title or "").strip()
+    if title and req.auto_tashkeel:
+        from arabic_tashkeel import auto_diacritize_arabic
+        title = auto_diacritize_arabic(title)
+
+    icon_data = (req.icon_data_url or "").strip()
+    if icon_data:
+        if not icon_data.startswith("data:image/"):
+            raise HTTPException(status_code=400, detail="صيغة الشعار غير صالحة (يجب أن تكون صورة صالحة)")
+        if len(icon_data) > 750000:
+            raise HTTPException(status_code=400, detail="حجم صورة الشعار كبير جداً (الحد الأقصى 512 كيلوبايت)")
+
+    if not title and not icon_data:
+        if os.path.exists(p):
+            try:
+                os.remove(p)
+            except Exception:
+                pass
+        return _read_branding_config()
+
+    payload = {"title": title, "icon_data_url": icon_data}
+    with open(p, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+    return _read_branding_config()

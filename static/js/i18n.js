@@ -86,6 +86,9 @@
 
     const dict = await loadLanguagePack(meta.code);
     applyTranslationsToDom(dict);
+    if (typeof window.applySavedCustomBrandingTitle === 'function') {
+      window.applySavedCustomBrandingTitle();
+    }
 
     const badgeEl = document.getElementById('settingsCurrentLangBadge');
     if (badgeEl) {

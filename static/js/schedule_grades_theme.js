@@ -4732,3 +4732,230 @@ window.startAiNotesSpeechAssist = function (targetInputId) {
   };
   rec.start();
 };
+
+// ==========================================================================
+// نظام تخصيص هوية وشعار المقرأة والتشكيل العربي الفصيح التلقائي
+// ==========================================================================
+const DEFAULT_TIBYAN_TITLE = 'مَقْرَأَةُ التِّبْيَانِ لِعُلُومِ القُرْآنِ';
+const DEFAULT_TIBYAN_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6c3-1.5 7-1.5 10 1 3-2.5 7-2.5 10-1v9.5c-3-1.5-7-1.5-10 1-3-2.5-7-2.5-10-1z" fill="rgba(251, 191, 36, 0.22)"/><path d="M12 7v10.5"/><path d="M5 9.5c2-.8 4-.8 5 .2"/><path d="M5 12.5c2-.8 4-.8 5 .2"/><path d="M14 9.7c1-.8 3-.8 5-.2"/><path d="M14 12.7c1-.8 3-.8 5-.2"/><path d="M4 20l4-3 4 3"/><path d="M20 20l-4-3-4 3"/></svg>`;
+
+let currentBrandingState = { title: '', icon_data_url: '' };
+let pendingBrandingIconDataUrl = '';
+
+window.applySavedCustomBrandingTitle = function () {
+  const titleEl = document.getElementById('appBrandTitle');
+  if (!titleEl) return;
+  if (currentBrandingState.title) {
+    titleEl.textContent = currentBrandingState.title;
+  }
+};
+
+function applyBrandingToHeader(state) {
+  currentBrandingState = {
+    title: (state && state.title) ? String(state.title).trim() : '',
+    icon_data_url: (state && state.icon_data_url) ? String(state.icon_data_url).trim() : '',
+  };
+
+  const titleEl = document.getElementById('appBrandTitle');
+  const iconEl = document.getElementById('appBrandIcon');
+  const badgeEl = document.getElementById('settingsBrandingBadge');
+  const displayTitle = currentBrandingState.title || DEFAULT_TIBYAN_TITLE;
+
+  if (titleEl) {
+    titleEl.textContent = displayTitle;
+  }
+  document.title = displayTitle;
+
+  if (iconEl) {
+    iconEl.setAttribute('title', displayTitle);
+    if (currentBrandingState.icon_data_url) {
+      iconEl.innerHTML = `<img src="${currentBrandingState.icon_data_url}" alt="${displayTitle}" style="width:100%;height:100%;max-width:50px;max-height:50px;object-fit:contain;">`;
+    } else {
+      iconEl.innerHTML = DEFAULT_TIBYAN_SVG;
+    }
+  }
+
+  if (badgeEl) {
+    badgeEl.textContent = (currentBrandingState.title || currentBrandingState.icon_data_url) ? 'مخصص' : 'الافتراضي';
+  }
+
+  try {
+    localStorage.setItem('tibyan_custom_branding', JSON.stringify(currentBrandingState));
+  } catch (e) {}
+}
+
+window.loadAppBranding = async function () {
+  try {
+    const cached = localStorage.getItem('tibyan_custom_branding');
+    if (cached) {
+      applyBrandingToHeader(JSON.parse(cached));
+    }
+  } catch (e) {}
+
+  try {
+    const res = await fetch('/api/system/branding');
+    if (res.ok) {
+      const data = await res.json();
+      applyBrandingToHeader(data);
+    }
+  } catch (e) {
+    console.warn('Branding fetch warning:', e);
+  }
+};
+
+function renderBrandingPreviewModalBox() {
+  const titleInput = document.getElementById('brandingTitleInput');
+  const prevTitle = document.getElementById('brandingPreviewTitleText');
+  const prevIcon = document.getElementById('brandingPreviewIconBox');
+  const txt = (titleInput && titleInput.value.trim()) ? titleInput.value.trim() : DEFAULT_TIBYAN_TITLE;
+  if (prevTitle) prevTitle.textContent = txt;
+  if (prevIcon) {
+    if (pendingBrandingIconDataUrl) {
+      prevIcon.innerHTML = `<img src="${pendingBrandingIconDataUrl}" alt="معاينة الشعار" style="width:100%;height:100%;max-width:50px;max-height:50px;object-fit:contain;">`;
+    } else {
+      prevIcon.innerHTML = DEFAULT_TIBYAN_SVG;
+    }
+  }
+}
+
+window.updateBrandingLivePreviewText = function () {
+  renderBrandingPreviewModalBox();
+};
+
+window.openBrandingSettingsModal = function () {
+  if (typeof closeNavSettingsMenu === 'function') closeNavSettingsMenu();
+  const modal = document.getElementById('brandingSettingsModal');
+  const titleInput = document.getElementById('brandingTitleInput');
+  if (!modal) return;
+  if (titleInput) titleInput.value = currentBrandingState.title || '';
+  pendingBrandingIconDataUrl = currentBrandingState.icon_data_url || '';
+  renderBrandingPreviewModalBox();
+  modal.style.display = 'flex';
+};
+
+window.closeBrandingSettingsModal = function () {
+  const modal = document.getElementById('brandingSettingsModal');
+  if (modal) modal.style.display = 'none';
+};
+
+window.previewAutoTashkeel = async function () {
+  const titleInput = document.getElementById('brandingTitleInput');
+  if (!titleInput) return;
+  const raw = titleInput.value.trim();
+  if (!raw) {
+    if (typeof showToast === 'function') showToast('يرجى كتابة اسم المقرأة أولاً ليتم تشكيله', 'warning');
+    return;
+  }
+  try {
+    const res = await fetch('/api/system/tashkeel', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: raw }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.diacritized) {
+        titleInput.value = data.diacritized;
+        renderBrandingPreviewModalBox();
+        if (typeof showToast === 'function') showToast('تم تشكيل الاسم تلقائياً طبقاً لقواعد الفصحى ✨', 'success');
+      }
+    }
+  } catch (e) {
+    if (typeof showToast === 'function') showToast('تعذر تشغيل التشكيل التلقائي', 'error');
+  }
+};
+
+window.handleBrandingIconSelect = function (inputEl) {
+  const file = inputEl && inputEl.files && inputEl.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function (ev) {
+    const result = ev.target && ev.target.result;
+    if (!result) return;
+    if (file.type === 'image/svg+xml') {
+      pendingBrandingIconDataUrl = result;
+      renderBrandingPreviewModalBox();
+      return;
+    }
+    const img = new Image();
+    img.onload = function () {
+      const maxDim = 128;
+      let w = img.width || maxDim;
+      let h = img.height || maxDim;
+      if (w > maxDim || h > maxDim) {
+        const scale = Math.min(maxDim / w, maxDim / h);
+        w = Math.max(1, Math.round(w * scale));
+        h = Math.max(1, Math.round(h * scale));
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      pendingBrandingIconDataUrl = canvas.toDataURL('image/png');
+      renderBrandingPreviewModalBox();
+    };
+    img.src = result;
+  };
+  reader.readAsDataURL(file);
+};
+
+window.clearCustomBrandingIconOnly = function () {
+  pendingBrandingIconDataUrl = '';
+  const fileInput = document.getElementById('brandingIconFileInput');
+  if (fileInput) fileInput.value = '';
+  renderBrandingPreviewModalBox();
+};
+
+window.saveAppBranding = async function () {
+  const titleInput = document.getElementById('brandingTitleInput');
+  const rawTitle = titleInput ? titleInput.value.trim() : '';
+  try {
+    const res = await fetch('/api/system/branding', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: rawTitle,
+        icon_data_url: pendingBrandingIconDataUrl,
+        auto_tashkeel: Boolean(rawTitle),
+        reset: false,
+      }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || 'فشل حفظ التخصيص');
+    }
+    const saved = await res.json();
+    applyBrandingToHeader(saved);
+    closeBrandingSettingsModal();
+    if (typeof showToast === 'function') showToast('تم حفظ وتطبيق هوية وشعار المقرأة بنجاح ✅', 'success');
+  } catch (e) {
+    if (typeof showToast === 'function') showToast(e.message || 'حدث خطأ أثناء الحفظ', 'error');
+  }
+};
+
+window.resetAppBranding = async function () {
+  try {
+    const res = await fetch('/api/system/branding', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reset: true }),
+    });
+    const data = res.ok ? await res.json() : { title: '', icon_data_url: '' };
+    applyBrandingToHeader(data);
+    pendingBrandingIconDataUrl = '';
+    const titleInput = document.getElementById('brandingTitleInput');
+    if (titleInput) titleInput.value = '';
+    renderBrandingPreviewModalBox();
+    closeBrandingSettingsModal();
+    if (typeof showToast === 'function') showToast('تمت استعادة الاسم والشعار الافتراضي (مقرأة التبيان) 🔄', 'success');
+  } catch (e) {
+    if (typeof showToast === 'function') showToast('تعذر استعادة الإعدادات الافتراضية', 'error');
+  }
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (typeof window.loadAppBranding === 'function') {
+    window.loadAppBranding();
+  }
+});
