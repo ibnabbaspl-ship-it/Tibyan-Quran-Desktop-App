@@ -6881,3 +6881,150 @@ optgroup option {
 
 }
 
+/* =========================================================
+   نافذة اختيار RTL المخصصة لقوائم اللمس في الهواتف والأجهزة اللوحية
+   ========================================================= */
+.tibyan-select-modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(3px);
+  z-index: 25000;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  direction: rtl;
+}
+
+.tibyan-select-modal-card {
+  width: 100%;
+  max-width: 560px;
+  max-height: 82vh;
+  background: var(--bg-card, #ffffff);
+  color: var(--text-primary, #0f172a);
+  border-radius: 14px;
+  border: 1.5px solid var(--border-default, #cbd5e1);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  direction: rtl;
+  text-align: right;
+}
+
+.tibyan-select-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 1.15rem;
+  background: linear-gradient(135deg, #064e3b, #047857);
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.tibyan-select-modal-header h3 {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #ffffff;
+  text-align: right;
+}
+
+.tibyan-select-modal-close {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  border: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.tibyan-select-modal-list {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  direction: rtl;
+  text-align: right;
+}
+
+.tibyan-select-optgroup-label {
+  padding: 0.45rem 0.75rem 0.2rem;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--primary-base, #047857);
+  text-align: right;
+  border-bottom: 1px dashed var(--border-default, #e2e8f0);
+  margin-top: 0.25rem;
+}
+
+.tibyan-select-option-btn {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.8rem 0.95rem;
+  background: var(--bg-base, #f8fafc);
+  color: var(--text-primary, #0f172a);
+  border: 1.5px solid var(--border-default, #e2e8f0);
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+  direction: rtl;
+  text-align: right;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.tibyan-select-option-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tibyan-select-option-btn.is-selected {
+  background: #ecfdf5;
+  border-color: #10b981;
+  color: #065f46;
+  font-weight: 800;
+}
+
+.tibyan-select-option-radio {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid #94a3b8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  font-weight: 900;
+  background: #ffffff;
+}
+
+.tibyan-select-option-btn.is-selected .tibyan-select-option-radio {
+  border-color: #059669;
+  background: #059669;
+  color: #ffffff;
+}
+
+.tibyan-select-option-text {
+  flex: 1;
+  min-width: 0;
+  direction: rtl;
+  text-align: right;
+  unicode-bidi: plaintext;
+}
+

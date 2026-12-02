@@ -1,7 +1,7 @@
 ﻿; Inno Setup 6 Smart Installer Script for Tibyan Quran Desktop Application
 ; Compatible with Windows 10 & Windows 11 (Clean Install + Auto-Detect Upgrade with Zero Data Loss)
 #define MyAppName "مقرأة التبيان لعلوم القرآن"
-#define MyAppVersion "1.0.21"
+#define MyAppVersion "1.0.22"
 #define MyAppPublisher "منظومة مقرأة التبيان لعلوم القرآن"
 #define MyAppExeName "مقرأة_التبيان.exe"
 
@@ -39,7 +39,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 ; Main Executable and Launchers
 Source: "C:\Users\LinuxOS\Desktop\Tibyan_Project\TibyanQuranDesktopApp\مقرأة_التبيان.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "C:\Users\LinuxOS\Desktop\Tibyan_Project\TibyanQuranDesktopApp\TibyanQuran_v1.0.21.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "C:\Users\LinuxOS\Desktop\Tibyan_Project\TibyanQuranDesktopApp\TibyanQuran_v1.0.22.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "C:\Users\LinuxOS\Desktop\Tibyan_Project\TibyanQuranDesktopApp\app.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "C:\Users\LinuxOS\Desktop\Tibyan_Project\TibyanQuranDesktopApp\app.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "C:\Users\LinuxOS\Desktop\Tibyan_Project\TibyanQuranDesktopApp\database.py"; DestDir: "{app}"; Flags: ignoreversion

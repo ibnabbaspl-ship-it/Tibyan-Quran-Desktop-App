@@ -4958,6 +4958,9 @@ document.addEventListener('DOMContentLoaded', () => {
   if (typeof window.loadAppBranding === 'function') {
     window.loadAppBranding();
   }
+  if (typeof window.initTouchCustomSelectModal === 'function') {
+    window.initTouchCustomSelectModal();
+  }
   try {
     const isTouch = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
     if (isTouch && screen.orientation && typeof screen.orientation.lock === 'function') {
@@ -4965,3 +4968,141 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   } catch (e) {}
 });
+
+// ==========================================================================
+// نافذة الاختيار RTL المخصصة لقوائم <select> على الهواتف والأجهزة اللمسية
+// ==========================================================================
+let activeCustomSelectTarget = null;
+
+window.closeCustomSelectModal = function () {
+  const modal = document.getElementById('tibyanCustomSelectModal');
+  if (modal) modal.style.display = 'none';
+  activeCustomSelectTarget = null;
+};
+
+window.openCustomSelectModal = function (selectEl) {
+  if (!selectEl || selectEl.disabled) return;
+  const modal = document.getElementById('tibyanCustomSelectModal');
+  const titleEl = document.getElementById('tibyanCustomSelectTitle');
+  const listEl = document.getElementById('tibyanCustomSelectList');
+  if (!modal || !titleEl || !listEl) return;
+
+  activeCustomSelectTarget = selectEl;
+
+  // استخلاص عنوان الحقل من أقرب label أو من الخيار الأول
+  let heading = 'اختر من القائمة';
+  const group = selectEl.closest('.form-group, .top-select-card, .filter-group');
+  const lbl = group ? group.querySelector('label') : null;
+  if (lbl && lbl.textContent.trim()) {
+    heading = lbl.textContent.replace(/\*/g, '').trim();
+  } else if (selectEl.getAttribute('aria-label')) {
+    heading = selectEl.getAttribute('aria-label');
+  }
+  titleEl.textContent = heading;
+
+  listEl.innerHTML = '';
+  const currentVal = selectEl.value;
+
+  const appendOptionBtn = (opt) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'tibyan-select-option-btn' + (opt.value === currentVal ? ' is-selected' : '');
+    btn.disabled = Boolean(opt.disabled);
+    btn.setAttribute('dir', 'rtl');
+
+    const radio = document.createElement('span');
+    radio.className = 'tibyan-select-option-radio';
+    radio.textContent = (opt.value === currentVal) ? '✓' : '';
+
+    const txt = document.createElement('span');
+    txt.className = 'tibyan-select-option-text';
+    txt.setAttribute('dir', 'rtl');
+    txt.textContent = opt.textContent.trim();
+
+    btn.appendChild(radio);
+    btn.appendChild(txt);
+
+    btn.addEventListener('click', () => {
+      if (opt.disabled) return;
+      selectEl.value = opt.value;
+      window.closeCustomSelectModal();
+      selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+    listEl.appendChild(btn);
+  };
+
+  Array.from(selectEl.children).forEach((child) => {
+    if (child.tagName === 'OPTGROUP') {
+      const grpLabel = document.createElement('div');
+      grpLabel.className = 'tibyan-select-optgroup-label';
+      grpLabel.setAttribute('dir', 'rtl');
+      grpLabel.textContent = child.label || '';
+      listEl.appendChild(grpLabel);
+      Array.from(child.children).forEach((opt) => {
+        if (opt.tagName === 'OPTION') appendOptionBtn(opt);
+      });
+    } else if (child.tagName === 'OPTION') {
+      appendOptionBtn(child);
+    }
+  });
+
+  modal.style.display = 'flex';
+  const selectedBtn = listEl.querySelector('.tibyan-select-option-btn.is-selected');
+  if (selectedBtn && typeof selectedBtn.scrollIntoView === 'function') {
+    setTimeout(() => selectedBtn.scrollIntoView({ block: 'center' }), 30);
+  }
+};
+
+window.initTouchCustomSelectModal = function () {
+  if (window._touchCustomSelectInitialized) return;
+  const isTouch = (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches)
+    || (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent || ''));
+  if (!isTouch) return;
+  window._touchCustomSelectInitialized = true;
+
+  let touchStartY = 0;
+  let touchStartX = 0;
+  let lastTouchHandledAt = 0;
+
+  document.addEventListener('touchstart', (e) => {
+    const sel = e.target && e.target.closest ? e.target.closest('select') : null;
+    if (!sel || sel.disabled) return;
+    if (e.touches && e.touches[0]) {
+      touchStartY = e.touches[0].clientY;
+      touchStartX = e.touches[0].clientX;
+    }
+  }, { passive: true, capture: true });
+
+  document.addEventListener('mousedown', (e) => {
+    const sel = e.target && e.target.closest ? e.target.closest('select') : null;
+    if (!sel || sel.disabled) return;
+    e.preventDefault();
+    e.stopPropagation();
+  }, { capture: true });
+
+  document.addEventListener('click', (e) => {
+    const sel = e.target && e.target.closest ? e.target.closest('select') : null;
+    if (!sel || sel.disabled) return;
+    e.preventDefault();
+    e.stopPropagation();
+    sel.blur();
+    if (Date.now() - lastTouchHandledAt < 450) return;
+    window.openCustomSelectModal(sel);
+  }, { capture: true });
+
+  document.addEventListener('touchend', (e) => {
+    const sel = e.target && e.target.closest ? e.target.closest('select') : null;
+    if (!sel || sel.disabled) return;
+    if (e.changedTouches && e.changedTouches[0]) {
+      const dy = Math.abs(e.changedTouches[0].clientY - touchStartY);
+      const dx = Math.abs(e.changedTouches[0].clientX - touchStartX);
+      if (dy > 14 || dx > 14) return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    sel.blur();
+    lastTouchHandledAt = Date.now();
+    window.openCustomSelectModal(sel);
+  }, { passive: false, capture: true });
+};
