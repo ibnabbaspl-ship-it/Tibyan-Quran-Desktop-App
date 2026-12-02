@@ -2632,7 +2632,15 @@ label {
 
 }
 
+.recent-sessions-notice {
+
+  flex-shrink: 0;
+
+}
+
 .recent-session-card {
+
+  flex-shrink: 0;
 
   border: 1px solid var(--slate-200);
 
