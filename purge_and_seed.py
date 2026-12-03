@@ -1,8 +1,10 @@
+import os
 import sqlite3
 import json
 from datetime import datetime, timedelta
 
-DB_PATH = r"C:\Users\LinuxOS\Desktop\TibyanQuranDesktopApp\data\quran_tajweed.db"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_PATH = os.environ.get("QURAN_DB_PATH", os.path.join(BASE_DIR, "data", "quran_tajweed.db"))
 
 def purge_and_seed():
     conn = sqlite3.connect(DB_PATH)

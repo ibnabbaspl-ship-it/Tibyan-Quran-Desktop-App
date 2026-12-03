@@ -6,7 +6,7 @@
 1. التثبيت النظيف على جهاز جديد لا يوجد فيه أي إصدار سابق أو أي اعتماديات خارجية.
 2. الاكتشاف التلقائي للنسخ السابقة وتحديثها مع أخذ نسخة احتياطية فورية وحماية كاملة للبيانات (Zero Data Loss).
 3. إخراج ملف التثبيت التنفيذي حصراً في:
-   C:\\Users\\LinuxOS\\Desktop\\Tibyan_Project\\[All executable files for various devices]
+   <BASE_DIR>\\[All executable files for various devices]
 """
 
 import os
@@ -17,7 +17,21 @@ import subprocess
 DESKTOP_DIR = os.path.dirname(os.path.abspath(__file__))
 BASE_DIR = os.path.dirname(DESKTOP_DIR)
 EXECUTABLES_OUTPUT_DIR = os.path.join(BASE_DIR, "[All executable files for various devices]")
-ISCC_PATH = r"C:\Users\LinuxOS\AppData\Local\Programs\Inno Setup 6\ISCC.exe"
+ISCC_PATH = (
+    os.environ.get("ISCC_PATH")
+    or shutil.which("ISCC")
+    or next(
+        (
+            p for p in [
+                os.path.join(os.path.expanduser("~"), "AppData", "Local", "Programs", "Inno Setup 6", "ISCC.exe"),
+                r"C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
+                r"C:\Program Files\Inno Setup 6\ISCC.exe",
+            ]
+            if os.path.exists(p)
+        ),
+        "ISCC.exe",
+    )
+)
 CSC_PATH = r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 
 
@@ -108,7 +122,6 @@ Source: "{os.path.join(DESKTOP_DIR, "tajweed_rules_data.py")}"; DestDir: "{{app}
 Source: "{os.path.join(DESKTOP_DIR, "absence_reasons_data.py")}"; DestDir: "{{app}}"; Flags: ignoreversion
 Source: "{os.path.join(DESKTOP_DIR, "populate_quran_divisions.py")}"; DestDir: "{{app}}"; Flags: ignoreversion
 Source: "{os.path.join(DESKTOP_DIR, "sheikh_sanad_seed.py")}"; DestDir: "{{app}}"; Flags: ignoreversion
-Source: "{os.path.join(DESKTOP_DIR, "purge_and_seed.py")}"; DestDir: "{{app}}"; Flags: ignoreversion
 Source: "{os.path.join(DESKTOP_DIR, "arabic_tashkeel.py")}"; DestDir: "{{app}}"; Flags: ignoreversion
 Source: "{os.path.join(DESKTOP_DIR, "build_frontend.py")}"; DestDir: "{{app}}"; Flags: ignoreversion
 Source: "{os.path.join(DESKTOP_DIR, "requirements.txt")}"; DestDir: "{{app}}"; Flags: ignoreversion
