@@ -60,15 +60,22 @@ def build_launcher(version: str) -> str:
 
 
 def generate_inno_script(version: str) -> str:
-    """توليد مخطط Inno Setup 6 الذكي (تثبيت نظيف + اكتشاف وتحديث تلقائي مع حماية البيانات)."""
+    """توليد مخطط Inno Setup 6 الذكي داخل مجلد build/ المتجاهل في Git (تثبيت نظيف + تحديث تلقائي)."""
     clean_version = version.lstrip("v")
-    iss_path = os.path.join(DESKTOP_DIR, "tibyan_installer.iss")
+    build_dir = os.path.join(DESKTOP_DIR, "build")
+    os.makedirs(build_dir, exist_ok=True)
+    iss_path = os.path.join(build_dir, "tibyan_installer.iss")
     os.makedirs(EXECUTABLES_OUTPUT_DIR, exist_ok=True)
 
     albahes_db = os.path.join(DESKTOP_DIR, "data", "quran_albahes.db")
     albahes_line = ""
     if os.path.exists(albahes_db):
         albahes_line = f'Source: "{albahes_db}"; DestDir: "{{app}}\\data"; Flags: onlyifdoesntexist\n'
+
+    ref_db = os.path.join(DESKTOP_DIR, "data", "quran_reference.db")
+    ref_line = ""
+    if os.path.exists(ref_db):
+        ref_line = f'Source: "{ref_db}"; DestDir: "{{app}}\\data"; Flags: ignoreversion\n'
 
     iss_content = f"""; Inno Setup 6 Smart Installer Script for Tibyan Quran Desktop Application
 ; Compatible with Windows 10 & Windows 11 (Clean Install + Auto-Detect Upgrade with Zero Data Loss)
@@ -136,9 +143,18 @@ Source: "{os.path.join(DESKTOP_DIR, "frontend")}\\*"; DestDir: "{{app}}\\fronten
 Source: "{os.path.join(DESKTOP_DIR, "repositories")}\\*"; DestDir: "{{app}}\\repositories"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{os.path.join(DESKTOP_DIR, "routers")}\\*"; DestDir: "{{app}}\\routers"; Flags: ignoreversion recursesubdirs createallsubdirs
 
-; Complete Operational & Encyclopedic Databases (Protected on Upgrade via onlyifdoesntexist)
+; Complete Operational & Encyclopedic Databases (Operational DB protected via onlyifdoesntexist; Reference DB updated via ignoreversion)
 Source: "{os.path.join(DESKTOP_DIR, "data", "quran_tajweed.db")}"; DestDir: "{{app}}\\data"; Flags: onlyifdoesntexist
-{albahes_line}
+{ref_line}{albahes_line}
+[InstallDelete]
+; حذف أي ملفات WAL/SHM/JOURNAL عالقة بجوار القواعد المرجعية قبل استبدالها منعاً لـ SQLITE_CORRUPT
+Type: files; Name: "{{app}}\\data\\quran_reference.db-wal"
+Type: files; Name: "{{app}}\\data\\quran_reference.db-shm"
+Type: files; Name: "{{app}}\\data\\quran_reference.db-journal"
+Type: files; Name: "{{app}}\\static\\assets\\mushaf_packs\\mushaf_tajweed.db-wal"
+Type: files; Name: "{{app}}\\static\\assets\\mushaf_packs\\mushaf_tajweed.db-shm"
+Type: files; Name: "{{app}}\\static\\assets\\mushaf_packs\\mushaf_tajweed.db-journal"
+
 [Dirs]
 Name: "{{app}}\\data"; Permissions: users-modify
 Name: "{{app}}\\backups"; Permissions: users-modify

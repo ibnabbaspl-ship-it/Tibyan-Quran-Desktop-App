@@ -11,8 +11,26 @@ python_runtime/
 data/
 backups/
 *.db
+*.db-wal
+*.db-shm
+*.db-journal
 *.sqlite
 *.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.bak
+*.tmp
+
+# Environment & Secrets
+.env
+.env.*
+
+# Auto-generated frontend & installer artifacts
+static/index.html
+static/js/quran_and_tajweed.js
+tibyan_installer.iss
+*.iss
+static/assets/mushaf_kuwait/
 
 # Build Artifacts, Executables & Mobile Packages
 *.exe
@@ -25,13 +43,22 @@ dist/
 dist_vite/
 *.backup_*
 
+# Python test & lint caches
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
 # Node / Vite / Playwright
 node_modules/
 test-results/
 playwright-report/
 
-# IDE & OS
+# IDE, OS, Office & Local AI Agent Rules
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
+~$*
+.agent/

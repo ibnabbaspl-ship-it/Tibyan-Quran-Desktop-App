@@ -31,6 +31,7 @@ import database as db
 from security_utils import APP_VERSION, verify_sheikh_session
 from routers import (
     quran_albahes,
+    mushaf,
     system_export,
     grades_chips,
     students,
@@ -133,6 +134,7 @@ async def add_no_cache_headers(request: Request, call_next):
 
 # تسجيل كافة الموجهات المجالية المستقلة (Domain Routers)
 app.include_router(quran_albahes.router)
+app.include_router(mushaf.router)
 app.include_router(system_export.router)
 app.include_router(grades_chips.router)
 app.include_router(students.router)
@@ -167,6 +169,23 @@ def resolve_static_dir() -> str:
     return local_dir
 
 
+def _ensure_frontend_built_if_missing() -> None:
+    """بناء الواجهة تلقائياً عند الإقلاع إذا كانت ملفات التجميع غائبة (مثل نسخة مستنسخة حديثاً من Git)."""
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    idx_path = os.path.join(base_dir, "static", "index.html")
+    js_path = os.path.join(base_dir, "static", "js", "quran_and_tajweed.js")
+    if os.path.exists(idx_path) and os.path.exists(js_path):
+        return
+    if os.path.isdir(os.path.join(base_dir, "templates")) and os.path.isfile(os.path.join(base_dir, "build_frontend.py")):
+        try:
+            import build_frontend
+            build_frontend.build_modular_js_bundles()
+            build_frontend.build_index_html()
+        except Exception as e:
+            print(f"[تحذير] تعذر البناء التلقائي للواجهة عند الإقلاع: {e}")
+
+
+_ensure_frontend_built_if_missing()
 STATIC_DIR = resolve_static_dir()
 os.makedirs(STATIC_DIR, exist_ok=True)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
@@ -264,4 +283,11 @@ if __name__ == "__main__":
     print("مقرأة التبيان لعلوم القرآن - Al-Tibyan Platform")
     print(f"الخادم يعمل على الرابط: {target_url}")
     print("=" * 60)
-    uvicorn.run(app, host="127.0.0.1", port=port, reload=False)
+    try:
+        from routers.sync import load_saved_sync_beacons, start_lan_discovery_responder
+        load_saved_sync_beacons(port)
+        start_lan_discovery_responder(port)
+    except Exception:
+        pass
+    listen_host = os.environ.get("TIBYAN_HOST", "0.0.0.0")
+    uvicorn.run(app, host=listen_host, port=port, reload=False)
