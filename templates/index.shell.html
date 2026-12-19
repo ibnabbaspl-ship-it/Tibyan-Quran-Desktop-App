@@ -113,9 +113,8 @@
           <span id="smartAlertsCountBadge" style="background: #ef4444; color: #fff; border-radius: 999px; padding: 0 0.38rem; font-size: 0.72rem; display: none;">0</span>
         </button>
 
-        <button type="button" id="themeToggleBtn" class="tibyan-theme-trigger" onclick="cycleAppThemePalette()" title="انقر للتبديل المباشر بين المظاهر الستة (الزمردي / الورقي / المريمي / الكحلي / الفحمي / الدافئ)">
-          <span class="tibyan-theme-swatch-dot" id="appThemeTriggerDot" style="background: linear-gradient(135deg, #f4f7f6 50%, #047857 50%);"></span>
-          <span id="appThemeTriggerLabel">الزمردي</span>
+        <button type="button" id="themeToggleBtn" class="tibyan-theme-circle-btn" onclick="cycleAppThemePalette()" title="المظهر الحالي: الزمردي — انقر للتبديل المباشر بين المظاهر الستة" aria-label="تبديل مظهر الواجهة">
+          <span class="tibyan-theme-circle-dot" id="appThemeTriggerDot" style="background: linear-gradient(135deg, #f4f7f6 50%, #047857 50%);"></span>
         </button>
 
         <button type="button" class="btn btn-danger-shutdown" onclick="confirmSystemShutdown()" title="إغلاق خادم المقرأة وتحرير كافة ملفات وقواعد بيانات ويندوز بالكامل" style="display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 700; background-color: var(--btn-danger-bg); color: var(--btn-danger-text); border: 1.5px solid var(--btn-danger-border); padding: 0.5rem 1rem; border-radius: 8px; cursor: pointer; transition: all 0.2s;">

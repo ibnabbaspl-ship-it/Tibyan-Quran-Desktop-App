@@ -4907,6 +4907,8 @@ function setAppThemePalette(paletteId, animate = true) {
   if (dot) dot.style.background = cfg.dot;
   const lbl = document.getElementById('appThemeTriggerLabel');
   if (lbl) lbl.textContent = cfg.label;
+  const triggerBtn = document.getElementById('themeToggleBtn');
+  if (triggerBtn) triggerBtn.title = `المظهر الحالي: ${cfg.label} — انقر للتبديل للمظهر التالي`;
 
   document.querySelectorAll('#appThemePopover [data-palette-opt]').forEach((btn) => {
     const isAct = btn.getAttribute('data-palette-opt') === pal;
