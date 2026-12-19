@@ -1,0 +1,382 @@
+/* ============================================================================
+   منظومة الثيمات المريحة للعين — مقرأة التبيان لعلوم القرآن (6 ثيمات WCAG AAA)
+   تُحمّل بعد جميع ملفات CSS وتستخدم محددات عالية الأولوية :root[data-palette="..."]
+   لحماية 100% من قواعد الوضع الليلي الحالية وعزل الشهادات الورقية
+   ============================================================================ */
+
+/* 1. الزمردي الأصلي (النهاري الافتراضي) */
+:root[data-palette="emerald"] {
+  --primary-dark: #064e3b;
+  --primary-base: #047857;
+  --primary-light: #10b981;
+  --primary-bg: #ecfdf5;
+  --bg-base: #f4f7f6;
+  --bg-card: #ffffff;
+  --bg-elevated: #f8fafc;
+  --text-primary: #132a27;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+  --border-default: #d5e2df;
+  --border-strong: #cbd5e1;
+  --header-gradient: linear-gradient(135deg, #064e3b 0%, #065f46 100%);
+  --header-border: #d97706;
+  --nav-bg: #ffffff;
+  --nav-border: #e2e8f0;
+  --stat-pill-text: #d1fae5;
+  --subtitle-color: #a7f3d0;
+}
+
+/* 2. الورق الدافئ (سيبيا — مريح للعين بلا وهج أبيض) */
+:root[data-palette="sepia"] {
+  --primary-dark: #6b421e;
+  --primary-base: #8b5a2b;
+  --primary-light: #b8834a;
+  --primary-bg: #f3e7d3;
+  --bg-base: #f5efe2;
+  --bg-card: #fcf9f2;
+  --bg-elevated: #efe6d5;
+  --slate-50: #f5efe2;
+  --slate-100: #efe6d5;
+  --slate-200: #e2d5be;
+  --slate-600: #5c4936;
+  --slate-800: #2d2218;
+  --text-primary: #2d2218;
+  --text-secondary: #4a3928;
+  --text-muted: #745d46;
+  --border-default: #e2d5be;
+  --border-strong: #d4c3a4;
+  --header-gradient: linear-gradient(135deg, #593517 0%, #744721 100%);
+  --header-border: #c59148;
+  --nav-bg: #fcf9f2;
+  --nav-border: #e2d5be;
+  --stat-pill-text: #f6e7cf;
+  --subtitle-color: #eed7b5;
+}
+
+/* 3. المريمي الزيتوني (أخضر رمادي طبيعي هادئ للتركيز الطويل) */
+:root[data-palette="sage"] {
+  --primary-dark: #2c4737;
+  --primary-base: #3f624d;
+  --primary-light: #5c8a6e;
+  --primary-bg: #e3ece5;
+  --bg-base: #eef2ec;
+  --bg-card: #f8faf7;
+  --bg-elevated: #e7eee6;
+  --slate-50: #eef2ec;
+  --slate-100: #e7eee6;
+  --slate-200: #d2ddd0;
+  --slate-600: #45594c;
+  --slate-800: #1d2b22;
+  --text-primary: #1d2b22;
+  --text-secondary: #324639;
+  --text-muted: #5a7061;
+  --border-default: #d2ddd0;
+  --border-strong: #becdb9;
+  --header-gradient: linear-gradient(135deg, #243b2d 0%, #345240 100%);
+  --header-border: #9ab389;
+  --nav-bg: #f8faf7;
+  --nav-border: #d2ddd0;
+  --stat-pill-text: #dce9df;
+  --subtitle-color: #c5dbc9;
+}
+
+/* 4. الليلي الكحلي (الليلي الأصلي) */
+:root[data-theme="dark"][data-palette="navy"] {
+  --primary-dark: #0f766e;
+  --primary-base: #10b981;
+  --primary-light: #34d399;
+  --primary-bg: rgba(16, 185, 129, 0.14);
+  --bg-base: #0f172a;
+  --bg-card: #1e293b;
+  --bg-elevated: #162033;
+  --text-primary: #e2e8f0;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --border-default: #334155;
+  --border-strong: #475569;
+  --header-gradient: linear-gradient(135deg, #0b1324 0%, #13223b 100%);
+  --header-border: #d97706;
+  --nav-bg: #131c2e;
+  --nav-border: #283548;
+  --stat-pill-text: #cbd5e1;
+  --subtitle-color: #94a3b8;
+}
+
+/* 5. الفحمي الهادئ (رمادي فحمي محايد منخفض التشبع بلا قسوة الأسود المطلق) */
+:root[data-theme="dark"][data-palette="charcoal"] {
+  --primary-dark: #2f6f56;
+  --primary-base: #4fa883;
+  --primary-light: #6bbf9b;
+  --primary-bg: rgba(107, 191, 155, 0.14);
+  --bg-base: #16181a;
+  --bg-card: #212427;
+  --bg-elevated: #282c30;
+  --text-primary: #e4e6e8;
+  --text-secondary: #c7cbd0;
+  --text-muted: #939aa2;
+  --border-default: #34383d;
+  --border-strong: #454a51;
+  --header-gradient: linear-gradient(135deg, #1b1e21 0%, #24292e 100%);
+  --header-border: #6bbf9b;
+  --nav-bg: #1c1f22;
+  --nav-border: #31353a;
+  --stat-pill-text: #d4d8dd;
+  --subtitle-color: #a6adb5;
+}
+
+/* 6. الليلي الدافئ (كهرماني خشبي داكن بلا ضوء أزرق للقراءة الليلية) */
+:root[data-theme="dark"][data-palette="warm-night"] {
+  --primary-dark: #8a5a24;
+  --primary-base: #c68b45;
+  --primary-light: #d9a05b;
+  --primary-bg: rgba(217, 160, 91, 0.15);
+  --bg-base: #1a1612;
+  --bg-card: #26201a;
+  --bg-elevated: #2f2821;
+  --text-primary: #eae0d0;
+  --text-secondary: #d4c6b2;
+  --text-muted: #a6957f;
+  --border-default: #3d342b;
+  --border-strong: #52463a;
+  --header-gradient: linear-gradient(135deg, #211a14 0%, #31251b 100%);
+  --header-border: #c68b45;
+  --nav-bg: #211c17;
+  --nav-border: #3b3229;
+  --stat-pill-text: #e6d8c3;
+  --subtitle-color: #c9b59b;
+}
+
+/* ── توحيد استجابة الهيدر والبطاقات الثابتة مع الباليت النشط ── */
+:root[data-palette] .app-header .subtitle {
+  color: var(--subtitle-color, #a7f3d0);
+}
+:root[data-palette] .stat-pill {
+  color: var(--stat-pill-text, #d1fae5);
+}
+:root[data-palette] body {
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+}
+:root[data-palette="sepia"] .card,
+:root[data-palette="sage"] .card,
+:root[data-palette="sepia"] .maqraa-hub-card,
+:root[data-palette="sage"] .maqraa-hub-card,
+:root[data-palette="sepia"] .top-participant-card,
+:root[data-palette="sage"] .top-participant-card,
+:root[data-palette="sepia"] .datetime-merged-card,
+:root[data-palette="sage"] .datetime-merged-card {
+  background: var(--bg-card) !important;
+  border-color: var(--border-default) !important;
+  color: var(--text-primary);
+}
+:root[data-palette="sepia"] .maqraa-sub-breadcrumb,
+:root[data-palette="sage"] .maqraa-sub-breadcrumb,
+:root[data-palette="sepia"] .card-header,
+:root[data-palette="sage"] .card-header {
+  background: var(--bg-elevated) !important;
+  border-color: var(--border-default) !important;
+}
+:root[data-palette="sepia"] .datetime-clock-card,
+:root[data-palette="sage"] .datetime-clock-card {
+  background: var(--header-gradient) !important;
+}
+:root[data-palette="sepia"] .btn-primary,
+:root[data-palette="sage"] .btn-primary {
+  background: var(--primary-base);
+  border-color: var(--primary-dark);
+}
+:root[data-palette="sepia"] .btn-primary:hover,
+:root[data-palette="sage"] .btn-primary:hover {
+  background: var(--primary-dark);
+}
+
+/* توحيد البطاقات الصلبة في الثيمين الليليين الفحمي والدافئ */
+:root[data-theme="dark"][data-palette="charcoal"] .card,
+:root[data-theme="dark"][data-palette="warm-night"] .card,
+:root[data-theme="dark"][data-palette="charcoal"] .maqraa-hub-card,
+:root[data-theme="dark"][data-palette="warm-night"] .maqraa-hub-card,
+:root[data-theme="dark"][data-palette="charcoal"] .maqraa-sub-breadcrumb,
+:root[data-theme="dark"][data-palette="warm-night"] .maqraa-sub-breadcrumb,
+:root[data-theme="dark"][data-palette="charcoal"] .recent-session-card,
+:root[data-theme="dark"][data-palette="warm-night"] .recent-session-card,
+:root[data-theme="dark"][data-palette="charcoal"] .iqraa-header-card,
+:root[data-theme="dark"][data-palette="warm-night"] .iqraa-header-card,
+:root[data-theme="dark"][data-palette="charcoal"] .datetime-merged-card,
+:root[data-theme="dark"][data-palette="warm-night"] .datetime-merged-card,
+:root[data-theme="dark"][data-palette="charcoal"] .datetime-hijri-card,
+:root[data-theme="dark"][data-palette="warm-night"] .datetime-hijri-card,
+:root[data-theme="dark"][data-palette="charcoal"] .tibyan-dialog-card,
+:root[data-theme="dark"][data-palette="warm-night"] .tibyan-dialog-card {
+  background: var(--bg-card) !important;
+  border-color: var(--border-default) !important;
+}
+
+:root[data-theme="dark"][data-palette="charcoal"] .nav-tabs-wrapper,
+:root[data-theme="dark"][data-palette="warm-night"] .nav-tabs-wrapper {
+  background: var(--nav-bg) !important;
+  border-bottom-color: var(--nav-border) !important;
+}
+
+/* ============================================================================
+   منتقي الثيمات والألوان البصري (Color Swatches Popover — الواجهة والمصحف)
+   ============================================================================ */
+.tibyan-theme-picker-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.tibyan-theme-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  height: 36px;
+  padding: 0 0.72rem;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+  white-space: nowrap;
+}
+
+.tibyan-theme-trigger:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.42);
+}
+
+.tibyan-theme-swatch-dot {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.tibyan-theme-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  inset-inline-end: 0;
+  z-index: 9500;
+  width: 268px;
+  max-width: calc(100vw - 24px);
+  padding: 0.8rem 0.85rem;
+  border-radius: 14px;
+  background: var(--bg-card, #ffffff);
+  color: var(--text-primary, #0f172a);
+  border: 1px solid var(--border-default, #e2e8f0);
+  box-shadow: 0 18px 40px -10px rgba(15, 23, 42, 0.28), 0 4px 12px rgba(15, 23, 42, 0.1);
+  direction: rtl;
+  text-align: start;
+}
+
+.tibyan-theme-popover.hidden {
+  display: none !important;
+}
+
+.tibyan-theme-popover-title {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--text-primary, #0f172a);
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.55rem;
+  border-bottom: 1px solid var(--border-default, #e2e8f0);
+}
+
+.tibyan-theme-group-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-muted, #64748b);
+  margin: 0.35rem 0 0.45rem;
+}
+
+.tibyan-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin-bottom: 0.55rem;
+}
+
+.tibyan-theme-grid:last-child {
+  margin-bottom: 0;
+}
+
+.tibyan-swatch-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.32rem;
+  padding: 0.45rem 0.25rem;
+  border-radius: 11px;
+  border: 1.5px solid transparent;
+  background: var(--bg-elevated, #f8fafc);
+  color: var(--text-primary, #1e293b);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.12s ease, background 0.15s ease;
+}
+
+.tibyan-swatch-btn:hover {
+  border-color: var(--primary-base, #047857);
+  transform: translateY(-1px);
+}
+
+.tibyan-swatch-btn.active {
+  border-color: var(--primary-base, #047857);
+  background: var(--primary-bg, rgba(16, 185, 129, 0.12));
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.18);
+}
+
+.tibyan-swatch-circle {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(15, 23, 42, 0.18);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.tibyan-swatch-btn.active .tibyan-swatch-circle::after {
+  content: '✓';
+  position: absolute;
+  bottom: -4px;
+  inset-inline-end: -4px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #059669;
+  color: #ffffff;
+  font-size: 0.62rem;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #ffffff;
+}
+
+.tibyan-mushaf-swatch-letter {
+  font-family: 'Amiri', 'Traditional Arabic', serif;
+  font-size: 0.88rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.tibyan-mushaf-swatch-red-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  margin-top: 1px;
+}

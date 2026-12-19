@@ -24,7 +24,10 @@
       <button type="button" id="btnMushafFontDown" class="mushaf-btn hidden" onclick="adjustMushafTextSize(-0.15)" title="تصغير الخط">A-</button>
       <button type="button" id="btnMushafFontUp" class="mushaf-btn hidden" onclick="adjustMushafTextSize(0.15)" title="تكبير الخط">A+</button>
       <button type="button" id="btnMushafScholarlyToggle" class="mushaf-btn" onclick="toggleMushafScholarlyDrawer()" title="إظهار أو إخفاء الدرج العلمي (القراءات، الشواهد، الغريب، المتشابهات)">📚 الدرج العلمي</button>
-      <button type="button" id="btnMushafPaperToggle" class="mushaf-btn" onclick="cycleMushafPaperTheme()" title="تبديل خلفية الورق (كريمي / أبيض / ليلي)">📜 كريمي</button>
+      <button type="button" id="btnMushafPaperToggle" class="mushaf-btn" onclick="cycleMushafPaperTheme()" title="انقر للتبديل المباشر بين أوضاع ورق المصحف الستة (كريمي / أبيض نقي / مريمي / كحلي / فحمي / كهرماني)" style="display:inline-flex;align-items:center;gap:0.35rem;">
+        <span class="tibyan-theme-swatch-dot" id="mushafPaperTriggerDot" style="background:#f6efe0;width:14px;height:14px;"></span>
+        <span id="mushafPaperTriggerLabel">كريمي</span>
+      </button>
       <button type="button" class="mushaf-btn mushaf-btn-close" onclick="closeMushafViewer()" title="إغلاق (Esc)">✕ إغلاق</button>
     </div>
   </div>

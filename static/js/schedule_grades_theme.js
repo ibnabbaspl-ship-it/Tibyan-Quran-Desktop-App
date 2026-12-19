@@ -4877,38 +4877,102 @@ if (document.readyState === 'loading') {
    ========================================================================== */
 
 /**
- * تبديل الوضع بين الداكن والفاتح
- * يحفظ التفضيل في localStorage ويستعيده تلقائياً عند إعادة التحميل
+ * منظومة الثيمات الستة المريحة للعين (3 نهارية + 3 ليلية)
+ * تعتمد السمة المزدوجة data-theme="light|dark" + data-palette="..."
  */
-function toggleDarkMode() {
+const TIBYAN_APP_PALETTES = {
+  emerald:      { mode: 'light', label: 'الزمردي',  metaColor: '#064e3b', dot: 'linear-gradient(135deg, #f4f7f6 50%, #047857 50%)' },
+  sepia:        { mode: 'light', label: 'الورقي',   metaColor: '#593517', dot: 'linear-gradient(135deg, #f5efe2 50%, #8b5a2b 50%)' },
+  sage:         { mode: 'light', label: 'المريمي',  metaColor: '#243b2d', dot: 'linear-gradient(135deg, #eef2ec 50%, #3f624d 50%)' },
+  navy:         { mode: 'dark',  label: 'الكحلي',   metaColor: '#0b1324', dot: 'linear-gradient(135deg, #0f172a 50%, #10b981 50%)' },
+  charcoal:     { mode: 'dark',  label: 'الفحمي',   metaColor: '#1b1e21', dot: 'linear-gradient(135deg, #16181a 50%, #4fa883 50%)' },
+  'warm-night': { mode: 'dark',  label: 'الدافئ',   metaColor: '#211a14', dot: 'linear-gradient(135deg, #1a1612 50%, #c68b45 50%)' },
+};
+
+function setAppThemePalette(paletteId, animate = true) {
+  const pal = TIBYAN_APP_PALETTES[paletteId] ? paletteId : 'emerald';
+  const cfg = TIBYAN_APP_PALETTES[pal];
   const html = document.documentElement;
-  const isDark = html.getAttribute('data-theme') === 'dark';
 
-  // تفعيل انتقال سلس
-  html.classList.add('theme-transitioning');
+  if (animate) html.classList.add('theme-transitioning');
+  html.setAttribute('data-palette', pal);
+  html.setAttribute('data-theme', cfg.mode);
+  localStorage.setItem('tibyan-palette', pal);
+  localStorage.setItem('tibyan-theme', cfg.mode);
 
-  if (isDark) {
-    html.removeAttribute('data-theme');
-    localStorage.setItem('tibyan-theme', 'light');
-  } else {
-    html.setAttribute('data-theme', 'dark');
-    localStorage.setItem('tibyan-theme', 'dark');
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute('content', cfg.metaColor);
+
+  const dot = document.getElementById('appThemeTriggerDot');
+  if (dot) dot.style.background = cfg.dot;
+  const lbl = document.getElementById('appThemeTriggerLabel');
+  if (lbl) lbl.textContent = cfg.label;
+
+  document.querySelectorAll('#appThemePopover [data-palette-opt]').forEach((btn) => {
+    const isAct = btn.getAttribute('data-palette-opt') === pal;
+    btn.classList.toggle('active', isAct);
+    btn.setAttribute('aria-checked', isAct ? 'true' : 'false');
+  });
+
+  closeAppThemePopover();
+  if (animate) {
+    setTimeout(() => html.classList.remove('theme-transitioning'), 280);
   }
-
-  // إزالة صنف الانتقال بعد اكتمال الحركة
-  setTimeout(() => {
-    html.classList.remove('theme-transitioning');
-  }, 350);
 }
 
-/**
- * تهيئة الوضع المحفوظ عند تحميل الصفحة
- * يُنفّذ فوراً لمنع الوميض (FOUC)
- */
+function toggleAppThemePopover(ev) {
+  if (ev) ev.stopPropagation();
+  const pop = document.getElementById('appThemePopover');
+  const btn = document.getElementById('themeToggleBtn');
+  if (!pop) return;
+  const willOpen = pop.classList.contains('hidden');
+  pop.classList.toggle('hidden', !willOpen);
+  if (btn) btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+}
+
+function closeAppThemePopover() {
+  const pop = document.getElementById('appThemePopover');
+  const btn = document.getElementById('themeToggleBtn');
+  if (pop) pop.classList.add('hidden');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+function cycleAppThemePalette() {
+  const order = ['emerald', 'sepia', 'sage', 'navy', 'charcoal', 'warm-night'];
+  const cur = document.documentElement.getAttribute('data-palette') || 'emerald';
+  const next = order[(order.indexOf(cur) + 1) % order.length];
+  setAppThemePalette(next, true);
+}
+
+function toggleDarkMode() {
+  cycleAppThemePalette();
+}
+
+window.setAppThemePalette = setAppThemePalette;
+window.cycleAppThemePalette = cycleAppThemePalette;
+window.toggleAppThemePopover = toggleAppThemePopover;
+window.closeAppThemePopover = closeAppThemePopover;
+window.toggleDarkMode = toggleDarkMode;
+
+document.addEventListener('click', (ev) => {
+  const wrap = document.getElementById('appThemePickerWrap');
+  if (wrap && !wrap.contains(ev.target)) closeAppThemePopover();
+});
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape') closeAppThemePopover();
+});
+
 (function initTheme() {
-  const saved = localStorage.getItem('tibyan-theme');
-  if (saved === 'dark') {
-    document.documentElement.setAttribute('data-theme', 'dark');
+  let savedPal = localStorage.getItem('tibyan-palette');
+  if (!savedPal) {
+    const legacy = localStorage.getItem('tibyan-theme');
+    savedPal = (legacy === 'dark') ? 'navy' : 'emerald';
+  }
+  const applyNow = () => setAppThemePalette(savedPal, false);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', applyNow, { once: true });
+  } else {
+    applyNow();
   }
 })();
 

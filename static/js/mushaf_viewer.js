@@ -170,24 +170,41 @@
     return aTokens.some(t => bTokens.some(bt => t === bt || t.includes(bt) || bt.includes(t)));
   }
 
+  const MUSHAF_PAPER_CONFIG = {
+    cream:        { tone: 'light', label: 'كريمي',    dot: '#f6efe0' },
+    light:        { tone: 'light', label: 'أبيض نقي', dot: '#fcfdfd' },
+    sage:         { tone: 'light', label: 'مريمي',    dot: '#e9f0e7' },
+    dark:         { tone: 'dark',  label: 'كحلي',     dot: '#111827' },
+    charcoal:     { tone: 'dark',  label: 'فحمي',     dot: '#1a1c1e' },
+    'warm-night': { tone: 'dark',  label: 'كهرماني',  dot: '#1e1812' },
+  };
+
   function applyPaperAndMono() {
+    const paperKey = MUSHAF_PAPER_CONFIG[mushafState.paper] ? mushafState.paper : 'cream';
+    mushafState.paper = paperKey;
+    const cfg = MUSHAF_PAPER_CONFIG[paperKey];
     const ws = document.getElementById('mushafWorkspace');
-    const paperBtn = document.getElementById('btnMushafPaperToggle');
     const monoBtn = document.getElementById('btnMushafMono');
     if (ws) {
-      ws.setAttribute('data-paper', mushafState.paper);
+      ws.setAttribute('data-paper', paperKey);
+      ws.setAttribute('data-paper-tone', cfg.tone);
       ws.classList.toggle('mono-mode', mushafState.monoMode);
     }
-    if (paperBtn) {
-      const labels = { cream: '📜 كريمي', light: '☀️ أبيض', dark: '🌙 ليلي' };
-      paperBtn.textContent = labels[mushafState.paper] || '📜 كريمي';
-    }
+    const dot = document.getElementById('mushafPaperTriggerDot');
+    if (dot) dot.style.background = cfg.dot;
+    const lbl = document.getElementById('mushafPaperTriggerLabel');
+    if (lbl) lbl.textContent = cfg.label;
+    document.querySelectorAll('#mushafPaperPopover [data-paper-opt]').forEach((btn) => {
+      const isAct = btn.getAttribute('data-paper-opt') === paperKey;
+      btn.classList.toggle('active', isAct);
+      btn.setAttribute('aria-checked', isAct ? 'true' : 'false');
+    });
     if (monoBtn) {
       monoBtn.textContent = mushafState.monoMode ? '⚫ أسود' : '🔴 ملوّن';
       monoBtn.classList.toggle('active-toggle', mushafState.monoMode);
     }
     try {
-      localStorage.setItem('tibyan_mushaf_paper', mushafState.paper);
+      localStorage.setItem('tibyan_mushaf_paper', paperKey);
       localStorage.setItem('tibyan_mushaf_mono', mushafState.monoMode ? '1' : '0');
     } catch (e) {}
   }
@@ -1081,11 +1098,39 @@
     applyPaperAndMono();
   }
 
+  function setMushafPaperTheme(paperId) {
+    mushafState.paper = MUSHAF_PAPER_CONFIG[paperId] ? paperId : 'cream';
+    applyPaperAndMono();
+    closeMushafPaperPopover();
+  }
+
+  function toggleMushafPaperPopover(ev) {
+    if (ev) ev.stopPropagation();
+    const pop = document.getElementById('mushafPaperPopover');
+    const btn = document.getElementById('btnMushafPaperToggle');
+    if (!pop) return;
+    const willOpen = pop.classList.contains('hidden');
+    pop.classList.toggle('hidden', !willOpen);
+    if (btn) btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+  }
+
+  function closeMushafPaperPopover() {
+    const pop = document.getElementById('mushafPaperPopover');
+    const btn = document.getElementById('btnMushafPaperToggle');
+    if (pop) pop.classList.add('hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+
   function cycleMushafPaperTheme() {
-    const order = ['cream', 'light', 'dark'];
+    const order = ['cream', 'light', 'sage', 'dark', 'charcoal', 'warm-night'];
     mushafState.paper = order[(order.indexOf(mushafState.paper) + 1) % order.length];
     applyPaperAndMono();
   }
+
+  document.addEventListener('click', (ev) => {
+    const wrap = document.getElementById('mushafPaperPickerWrap');
+    if (wrap && !wrap.contains(ev.target)) closeMushafPaperPopover();
+  });
 
   function adjustMushafTextSize(delta) {
     mushafState.textSize = Math.max(1.2, Math.min(2.8, Math.round((mushafState.textSize + delta) * 100) / 100));
@@ -1645,6 +1690,9 @@
   window.toggleMushafSpreadMode = toggleMushafSpreadMode;
   window.toggleKuwaitMonochrome = toggleKuwaitMonochrome;
   window.cycleMushafPaperTheme = cycleMushafPaperTheme;
+  window.setMushafPaperTheme = setMushafPaperTheme;
+  window.toggleMushafPaperPopover = toggleMushafPaperPopover;
+  window.closeMushafPaperPopover = closeMushafPaperPopover;
   window.adjustMushafTextSize = adjustMushafTextSize;
   window.toggleMushafScholarlyDrawer = toggleMushafScholarlyDrawer;
   window.closeMushafScholarlyDrawer = closeMushafScholarlyDrawer;

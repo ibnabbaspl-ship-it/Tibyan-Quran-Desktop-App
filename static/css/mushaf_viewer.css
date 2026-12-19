@@ -185,7 +185,7 @@
 
 .mushaf-workspace[data-paper="light"] { background: #e4ebe8; }
 .mushaf-workspace[data-paper="cream"] { background: radial-gradient(circle at center, #f3ecda 0%, #e5dac0 100%); }
-.mushaf-workspace[data-paper="dark"]  { background: #0e1413; }
+.mushaf-workspace[data-paper-tone="dark"]  { background: #0e1413; }
 
 /* مسرح مصحف الكويت الفاخر (100% Viewport-Fit بلا اقتطاع) */
 .mushaf-kuwait-stage {
@@ -243,13 +243,13 @@
     inset 0 0 0 1px rgba(197, 159, 71, 0.45);
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-spread-container.is-book-spread #mushafPrimaryCard {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-spread-container.is-book-spread #mushafPrimaryCard {
   box-shadow:
     inset 22px 0 32px -14px rgba(0, 0, 0, 0.58),
     inset 0 0 0 1px rgba(176, 137, 53, 0.35);
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-spread-container.is-book-spread #mushafSecondaryCard {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-spread-container.is-book-spread #mushafSecondaryCard {
   border-inline-start: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow:
     inset -22px 0 32px -14px rgba(0, 0, 0, 0.58),
@@ -289,7 +289,7 @@
     inset 0 0 0 5px rgba(197, 159, 71, 0.32);
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-ornate-card {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-ornate-card {
   background: #171f1d;
   box-shadow:
     0 16px 44px rgba(0, 0, 0, 0.65),
@@ -319,7 +319,7 @@
   white-space: nowrap;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-meta-pill {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-meta-pill {
   color: #fde68a;
   background: rgba(212, 175, 55, 0.14);
   border-color: rgba(212, 175, 55, 0.45);
@@ -349,7 +349,7 @@
   transition: filter 0.2s ease;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-kuwait-img {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-kuwait-img {
   mix-blend-mode: normal;
   filter: invert(0.92) hue-rotate(180deg) contrast(1.02);
 }
@@ -358,7 +358,7 @@
   filter: grayscale(1) contrast(1.18);
 }
 
-.mushaf-workspace[data-paper="dark"].mono-mode .mushaf-kuwait-img {
+.mushaf-workspace[data-paper-tone="dark"].mono-mode .mushaf-kuwait-img {
   filter: grayscale(1) invert(0.92) contrast(1.1);
 }
 
@@ -378,7 +378,7 @@
   transition: opacity 0.2s ease;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-ayah-highlight-band {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-ayah-highlight-band {
   background: rgba(98, 205, 182, 0.09);
 }
 
@@ -444,7 +444,7 @@
   line-height: 1.45;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-page-medallion {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-page-medallion {
   color: #fcd34d;
   border-color: rgba(212, 175, 55, 0.5);
 }
@@ -471,7 +471,7 @@
 
 .mushaf-scholarly-drawer.hidden { display: none !important; }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-scholarly-drawer {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-scholarly-drawer {
   background: #162033;
   border-inline-start-color: #2d3c56;
   color: #f8fafc;
@@ -489,7 +489,7 @@
   color: #065f46;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-drawer-header {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-drawer-header {
   background: #0f172a;
   border-bottom-color: #2d3c56;
   color: #fde68a;
@@ -562,11 +562,11 @@
   border-color: #0d6858;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-scope-bar { background: #1e293b; }
-.mushaf-workspace[data-paper="dark"] .mushaf-scope-btn { color: #cbd5e1; }
-.mushaf-workspace[data-paper="dark"] .mushaf-subpills-bar { background: #131b2c; border-bottom-color: #2d3c56; }
-.mushaf-workspace[data-paper="dark"] .mushaf-subpill { background: #1e293b; border-color: #334155; color: #cbd5e1; }
-.mushaf-workspace[data-paper="dark"] .mushaf-subpill.active { background: #0d6858; color: #ffffff; border-color: #10b981; }
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-scope-bar { background: #1e293b; }
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-scope-btn { color: #cbd5e1; }
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-subpills-bar { background: #131b2c; border-bottom-color: #2d3c56; }
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-subpill { background: #1e293b; border-color: #334155; color: #cbd5e1; }
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-subpill.active { background: #0d6858; color: #ffffff; border-color: #10b981; }
 
 .mushaf-prose-box {
   font-family: 'Amiri', 'Cairo', serif;
@@ -581,7 +581,7 @@
   text-align-last: start;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-prose-box {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-prose-box {
   background: #1c2624;
   border-color: #2d3c56;
   color: #e7ece8;
@@ -594,7 +594,7 @@
   padding-bottom: 0.25rem;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-source-caption { color: #9aa9a4; }
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-source-caption { color: #9aa9a4; }
 
 .mushaf-clean-prose {
   font-family: 'Amiri', 'Cairo', serif;
@@ -606,7 +606,7 @@
   text-align-last: start;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-clean-prose { color: #e7ece8; }
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-clean-prose { color: #e7ece8; }
 
 .mushaf-clean-list {
   display: flex;
@@ -623,7 +623,7 @@
 
 .mushaf-clean-row:last-child { border-bottom: none; }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-clean-row { border-bottom-color: #2b3835; }
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-clean-row { border-bottom-color: #2b3835; }
 
 .mushaf-clean-word {
   font-family: 'TibyanHafs', 'Amiri', serif;
@@ -634,7 +634,7 @@
   flex-shrink: 0;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-clean-word { color: #62cdb6; }
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-clean-word { color: #62cdb6; }
 
 .mushaf-clean-desc {
   font-family: 'Amiri', 'Cairo', serif;
@@ -647,7 +647,7 @@
   text-align-last: start;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-clean-desc { color: #e7ece8; }
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-clean-desc { color: #e7ece8; }
 
 .mushaf-root-tag {
   color: #5d6b67;
@@ -678,13 +678,13 @@
   font-weight: 800;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-stat-pill {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-stat-pill {
   background: #1c2624;
   border-color: #2d3c56;
   color: #e7ece8;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-stat-pill strong {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-stat-pill strong {
   color: #62cdb6;
 }
 
@@ -706,13 +706,13 @@
   color: #0d6858;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-tawjih-note {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-tawjih-note {
   background: rgba(98, 205, 182, 0.1);
   border-inline-start-color: #62cdb6;
   color: #e7ece8;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-tawjih-note strong {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-tawjih-note strong {
   color: #62cdb6;
 }
 
@@ -727,7 +727,7 @@
   gap: 0.5rem;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-record-card {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-record-card {
   background: #1c2624;
   border-color: rgba(98, 205, 182, 0.28);
 }
@@ -770,7 +770,7 @@
   color: #1e293b;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-record-textarea {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-record-textarea {
   background: #0f172a;
   border-color: #334155;
   color: #f1f5f9;
@@ -824,7 +824,7 @@
   color: #b91c1c;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-voice-btn {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-voice-btn {
   background: #1e293b;
   border-color: #334155;
   color: #e2e8f0;
@@ -844,7 +844,7 @@
   min-width: 0;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-drawer-tabs {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-drawer-tabs {
   background: #0b1220;
   border-bottom-color: #2d3c56;
 }
@@ -863,7 +863,7 @@
   transition: background 0.15s ease, color 0.15s ease;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-dtab { color: #cbd5e1; }
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-dtab { color: #cbd5e1; }
 
 .mushaf-dtab.active {
   background: #047857;
@@ -900,11 +900,11 @@
   background: rgba(13, 104, 88, 0.45);
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-drawer-body {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-drawer-body {
   scrollbar-color: rgba(98, 205, 182, 0.3) transparent;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-drawer-body::-webkit-scrollbar-thumb {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-drawer-body::-webkit-scrollbar-thumb {
   background: rgba(98, 205, 182, 0.28);
 }
 
@@ -921,7 +921,7 @@
 
 .mushaf-pinned-ayah-card.hidden { display: none !important; }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-pinned-ayah-card {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-pinned-ayah-card {
   background: #1c2624;
   border-color: rgba(98, 205, 182, 0.28);
 }
@@ -937,7 +937,7 @@
   margin-bottom: 0.35rem;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-pinned-meta { color: #62cdb6; }
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-pinned-meta { color: #62cdb6; }
 
 .mushaf-pinned-text {
   font-family: 'TibyanHafs', 'Amiri', serif;
@@ -947,7 +947,7 @@
   text-align: center;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-pinned-text { color: #e7ece8; }
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-pinned-text { color: #e7ece8; }
 
 .mushaf-drawer-footer {
   display: flex;
@@ -960,7 +960,7 @@
   flex-shrink: 0;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-drawer-footer {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-drawer-footer {
   background: #0f172a;
   border-top-color: #2d3c56;
 }
@@ -985,7 +985,7 @@
   color: #0d6858;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-drawer-nav-btn {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-drawer-nav-btn {
   background: #1e293b;
   border-color: #334155;
   color: #e2e8f0;
@@ -1016,7 +1016,7 @@
   margin-top: 0.25rem;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-sch-section-title {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-sch-section-title {
   color: #6ee7b7;
   border-bottom-color: rgba(110, 231, 183, 0.25);
 }
@@ -1034,12 +1034,12 @@
   box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.15);
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-sim-card {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-sim-card {
   background: #0f172a;
   border-color: #2d3c56;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-sim-card.highlighted-word {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-sim-card.highlighted-word {
   border-color: #f87171;
   background: #2b141a;
 }
@@ -1055,7 +1055,7 @@
   color: #047857;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-sim-card-head { color: #6ee7b7; }
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-sim-card-head { color: #6ee7b7; }
 
 .mushaf-qiraah-word-badge {
   display: inline-block;
@@ -1065,7 +1065,7 @@
   font-weight: 700;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-qiraah-word-badge { color: #fca5a5; }
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-qiraah-word-badge { color: #fca5a5; }
 
 .mushaf-qiraah-line {
   font-family: 'Amiri', 'Cairo', serif;
@@ -1079,7 +1079,7 @@
   text-align: start;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-qiraah-line {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-qiraah-line {
   color: #e2e8f0;
   background: rgba(255, 255, 255, 0.04);
 }
@@ -1103,7 +1103,7 @@
   padding: 0.08rem 0.55rem;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-riwayah-tag {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-riwayah-tag {
   color: #a7f3d0;
   background: rgba(16, 185, 129, 0.22);
   border-color: rgba(110, 231, 183, 0.35);
@@ -1122,7 +1122,7 @@
   text-align: start;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-shahed-verse {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-shahed-verse {
   color: #f8fafc;
   background: rgba(212, 175, 55, 0.12);
 }
@@ -1136,7 +1136,7 @@
   text-align-last: start;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-sim-card-text { color: #f1f5f9; }
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-sim-card-text { color: #f1f5f9; }
 
 .mushaf-sim-jump-btn {
   border: 1px solid #047857;
@@ -1180,7 +1180,7 @@
   min-width: 0;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-tajweed-sheet {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-tajweed-sheet {
   background: #1e293b;
   border-color: #b45309;
   color: #f8fafc;
@@ -1200,7 +1200,7 @@
   color: #065f46;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-tajweed-meta { color: #fcd34d; }
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-tajweed-meta { color: #fcd34d; }
 
 .mushaf-tajweed-legend {
   display: flex;
@@ -1214,7 +1214,7 @@
   font-weight: 700;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-tajweed-legend { background: rgba(255, 255, 255, 0.06); }
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-tajweed-legend { background: rgba(255, 255, 255, 0.06); }
 .tajweed-legend-pill { display: inline-flex; align-items: center; gap: 0.28rem; }
 .tajweed-legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
 
@@ -1231,7 +1231,7 @@
   color: #065f46;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-surah-banner { color: #fde68a; }
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-surah-banner { color: #fde68a; }
 
 .mushaf-tajweed-flow {
   font-family: 'TibyanHafs', 'Amiri Quran', 'Scheherazade New', serif;
@@ -1242,7 +1242,7 @@
   color: #111827;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-tajweed-flow { color: #f1f5f9; }
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-tajweed-flow { color: #f1f5f9; }
 .mushaf-ayah-inline { display: inline; border-radius: 6px; padding-inline: 2px; }
 .mushaf-ayah-inline:hover { background: rgba(212, 175, 55, 0.16); }
 
@@ -1583,60 +1583,60 @@
   margin-top: 0.35rem;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-osoul-table {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-osoul-table {
   background: #0f172a;
   border-color: #334155;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-osoul-row {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-osoul-row {
   border-bottom-color: #1e293b;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-osoul-key {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-osoul-key {
   background: rgba(30, 41, 59, 0.75);
   border-inline-end-color: #334155;
   color: #fca5a5;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-osoul-word {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-osoul-word {
   color: #38bdf8;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-osoul-notes {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-osoul-notes {
   color: #e2e8f0;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-kuwait-red,
-.mushaf-workspace[data-paper="dark"] .mushaf-rt-red,
-.mushaf-workspace[data-paper="dark"] .mushaf-rt-red-bold,
-.mushaf-workspace[data-paper="dark"] .mushaf-rt-red-uth {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-kuwait-red,
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-rt-red,
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-rt-red-bold,
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-rt-red-uth {
   color: #fb7185;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-face-green,
-.mushaf-workspace[data-paper="dark"] .mushaf-rt-green,
-.mushaf-workspace[data-paper="dark"] .mushaf-rt-green-uth {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-face-green,
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-rt-green,
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-rt-green-uth {
   color: #34d399;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-face-blue,
-.mushaf-workspace[data-paper="dark"] .mushaf-rt-blue,
-.mushaf-workspace[data-paper="dark"] .mushaf-rt-blue-uth {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-face-blue,
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-rt-blue,
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-rt-blue-uth {
   color: #38bdf8;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-hawamesh-line,
-.mushaf-workspace[data-paper="dark"] .mushaf-kuwait-reading-line,
-.mushaf-workspace[data-paper="dark"] .mushaf-kuwait-qiraat-head {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-hawamesh-line,
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-kuwait-reading-line,
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-kuwait-qiraat-head {
   color: #e2e8f0;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-enc-details {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-enc-details {
   background: rgba(15, 23, 42, 0.65);
   border-color: #334155;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-enc-summary {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-enc-summary {
   color: #5eead4;
 }
 
@@ -1676,7 +1676,7 @@
   vertical-align: middle;
   cursor: help;
 }
-.mushaf-workspace[data-paper="dark"] .mushaf-ruku-mark {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-ruku-mark {
   background: rgba(56, 189, 248, 0.16);
   color: #38bdf8;
   border-color: rgba(56, 189, 248, 0.45);
@@ -1796,24 +1796,93 @@
   font-weight: 700;
 }
 
-.mushaf-workspace[data-paper="dark"] .mushaf-mut-subtab {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-mut-subtab {
   background: #1e293b;
   border-color: #334155;
   color: #cbd5e1;
 }
-.mushaf-workspace[data-paper="dark"] .mushaf-mut-subtab.active {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-mut-subtab.active {
   background: #059669;
   border-color: #10b981;
   color: #ffffff;
 }
-.mushaf-workspace[data-paper="dark"] .mushaf-phrase-title {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-phrase-title {
   color: #38bdf8;
 }
-.mushaf-workspace[data-paper="dark"] .mushaf-phrase-match-row {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-phrase-match-row {
   background: rgba(255, 255, 255, 0.04);
   border-color: rgba(148, 163, 184, 0.18);
 }
-.mushaf-workspace[data-paper="dark"] .mushaf-phrase-mark {
+.mushaf-workspace[data-paper-tone="dark"] .mushaf-phrase-mark {
   background: rgba(245, 158, 11, 0.32);
   color: #fef08a;
+}
+
+
+/* ============================================================================
+   الأوضاع الورقية الستة المريحة للعين في مصحف التبيان الجامع
+   (كريمي، أبيض نقي، أخضر مريمي، ليلي كحلي، فحمي هادئ، ليلي كهرماني)
+   ============================================================================ */
+.mushaf-workspace[data-paper="sage"] {
+  background: #d7e2d4;
+}
+.mushaf-workspace[data-paper="sage"] .mushaf-ornate-card {
+  background: #e9f0e7;
+  border-color: #b7cbb3;
+  isolation: isolate;
+}
+.mushaf-workspace[data-paper="sage"] .mushaf-tajweed-sheet {
+  background: #e9f0e7;
+  color: #1b2a20;
+  border-color: #b7cbb3;
+}
+.mushaf-workspace[data-paper="sage"] .mushaf-kuwait-img {
+  mix-blend-mode: multiply;
+  opacity: 0.93;
+}
+
+/* الوضع الفحمي الهادئ للمصحف */
+.mushaf-workspace[data-paper="charcoal"] {
+  background: #121416;
+}
+.mushaf-workspace[data-paper="charcoal"] .mushaf-ornate-card {
+  background: #1a1c1e;
+  border-color: #34383d;
+  isolation: isolate;
+}
+.mushaf-workspace[data-paper="charcoal"] .mushaf-tajweed-sheet {
+  background: #1a1c1e;
+  color: #e4e6e8;
+  border-color: #34383d;
+}
+.mushaf-workspace[data-paper="charcoal"] .mushaf-kuwait-img {
+  filter: invert(1) hue-rotate(180deg) brightness(0.84) contrast(1.04);
+  mix-blend-mode: lighten;
+}
+.mushaf-workspace[data-paper="charcoal"].mono-mode .mushaf-kuwait-img {
+  filter: grayscale(1) invert(1) brightness(0.84) contrast(1.08);
+  mix-blend-mode: lighten;
+}
+
+/* الوضع الليلي الكهرماني الدافئ للمصحف (بدون ضوء أزرق) */
+.mushaf-workspace[data-paper="warm-night"] {
+  background: #15100c;
+}
+.mushaf-workspace[data-paper="warm-night"] .mushaf-ornate-card {
+  background: #1e1812;
+  border-color: #463a2e;
+  isolation: isolate;
+}
+.mushaf-workspace[data-paper="warm-night"] .mushaf-tajweed-sheet {
+  background: #1e1812;
+  color: #eae0d0;
+  border-color: #463a2e;
+}
+.mushaf-workspace[data-paper="warm-night"] .mushaf-kuwait-img {
+  filter: invert(1) hue-rotate(180deg) sepia(0.26) brightness(0.86) contrast(1.05);
+  mix-blend-mode: lighten;
+}
+.mushaf-workspace[data-paper="warm-night"].mono-mode .mushaf-kuwait-img {
+  filter: grayscale(1) invert(1) sepia(0.26) brightness(0.86) contrast(1.08);
+  mix-blend-mode: lighten;
 }
