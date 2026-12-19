@@ -108,14 +108,24 @@
 
       <div class="header-actions">
 
-        <button type="button" id="btnSmartAlerts" class="btn-theme-toggle" onclick="showSmartAlertsPopup()" title="التنبيهات الذكية للمواعيد والمتابعة" style="position: relative; width: auto; padding: 0 0.65rem; gap: 0.3rem; font-size: 0.82rem; font-weight: 700;">
-          <span>🔔</span>
-          <span id="smartAlertsCountBadge" style="background: #ef4444; color: #fff; border-radius: 999px; padding: 0 0.38rem; font-size: 0.72rem; display: none;">0</span>
-        </button>
+        <div class="tibyan-header-glass-dock" role="group" aria-label="التنبيهات والمظهر">
+          <button type="button" id="btnSmartAlerts" class="tibyan-dock-item" onclick="showSmartAlertsPopup()" title="التنبيهات الذكية للمواعيد والمتابعة">
+            <span>🔔</span>
+            <span id="smartAlertsCountBadge" style="background: #ef4444; color: #fff; border-radius: 999px; padding: 0 0.4rem; font-size: 0.72rem; line-height: 1.4; display: none;">0</span>
+          </button>
 
-        <button type="button" id="themeToggleBtn" class="tibyan-theme-circle-btn" onclick="cycleAppThemePalette()" title="المظهر الحالي: الزمردي — انقر للتبديل المباشر بين المظاهر الستة" aria-label="تبديل مظهر الواجهة">
-          <span class="tibyan-theme-circle-dot" id="appThemeTriggerDot" style="background: linear-gradient(135deg, #f4f7f6 50%, #047857 50%);"></span>
-        </button>
+          <span class="tibyan-dock-divider" aria-hidden="true"></span>
+
+          <div class="tibyan-dock-dots-group" id="appThemeDotsGroup" role="radiogroup" aria-label="اختيار مظهر الواجهة">
+            <button type="button" class="tibyan-dock-color-dot active" data-palette-dot="emerald" style="background: #10b981;" title="المظهر الزمردي (نهاري)" aria-label="المظهر الزمردي" onclick="setAppThemePalette('emerald')"></button>
+            <button type="button" class="tibyan-dock-color-dot" data-palette-dot="sepia" style="background: #f5efe2;" title="المظهر الورقي الدافئ (سيبيا)" aria-label="المظهر الورقي" onclick="setAppThemePalette('sepia')"></button>
+            <button type="button" class="tibyan-dock-color-dot" data-palette-dot="sage" style="background: #c5dbc9;" title="المظهر المريمي الزيتوني" aria-label="المظهر المريمي" onclick="setAppThemePalette('sage')"></button>
+            <span class="tibyan-dock-mini-sep" aria-hidden="true"></span>
+            <button type="button" class="tibyan-dock-color-dot" data-palette-dot="navy" style="background: #1e293b;" title="المظهر الليلي الكحلي" aria-label="المظهر الكحلي" onclick="setAppThemePalette('navy')"></button>
+            <button type="button" class="tibyan-dock-color-dot" data-palette-dot="charcoal" style="background: #34383d;" title="المظهر الفحمي الهادئ" aria-label="المظهر الفحمي" onclick="setAppThemePalette('charcoal')"></button>
+            <button type="button" class="tibyan-dock-color-dot" data-palette-dot="warm-night" style="background: #6b421e;" title="المظهر الليلي الدافئ" aria-label="المظهر الليلي الدافئ" onclick="setAppThemePalette('warm-night')"></button>
+          </div>
+        </div>
 
         <button type="button" class="btn btn-danger-shutdown" onclick="confirmSystemShutdown()" title="إغلاق خادم المقرأة وتحرير كافة ملفات وقواعد بيانات ويندوز بالكامل" style="display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 700; background-color: var(--btn-danger-bg); color: var(--btn-danger-text); border: 1.5px solid var(--btn-danger-border); padding: 0.5rem 1rem; border-radius: 8px; cursor: pointer; transition: all 0.2s;">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width: 17px; height: 17px;"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>

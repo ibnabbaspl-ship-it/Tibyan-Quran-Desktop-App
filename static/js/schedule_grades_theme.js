@@ -4915,6 +4915,11 @@ function setAppThemePalette(paletteId, animate = true) {
     btn.classList.toggle('active', isAct);
     btn.setAttribute('aria-checked', isAct ? 'true' : 'false');
   });
+  document.querySelectorAll('#appThemeDotsGroup [data-palette-dot]').forEach((btn) => {
+    const isAct = btn.getAttribute('data-palette-dot') === pal;
+    btn.classList.toggle('active', isAct);
+    btn.setAttribute('aria-checked', isAct ? 'true' : 'false');
+  });
 
   closeAppThemePopover();
   if (animate) {
