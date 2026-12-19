@@ -564,7 +564,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   try {
 
-    appState.waitingQueue = JSON.parse(localStorage.getItem('sessionWaitingQueue') || '[]');
+    const parsedQueue = JSON.parse(localStorage.getItem('sessionWaitingQueue') || '[]');
+    appState.waitingQueue = normalizeWaitingQueue(parsedQueue);
 
   } catch(e) {
 
@@ -873,13 +874,18 @@ function switchScreen(screenId, forceSwitch = false) {
   
 
   // 1. التبديل البصري الفوري للشاشات والتبويبات (Instant Visual Switch - 0ms delay)
+  const MAQRAA_HUB_SCREENS = new Set([
+    'screen-maqraa-hub',
+    'screen-students',
+    'screen-sheikhs',
+    'screen-profile',
+    'screen-deleted-students'
+  ]);
 
   document.querySelectorAll('.nav-tab[data-screen]').forEach(t => {
-
-    const isMatched = (t.dataset.screen === targetScreen);
-
+    const ds = t.dataset.screen;
+    const isMatched = (ds === targetScreen) || (ds === 'screen-maqraa-hub' && MAQRAA_HUB_SCREENS.has(targetScreen));
     t.classList.toggle('active', isMatched);
-
   });
 
   document.querySelectorAll('.screen-view').forEach(s => {
@@ -887,6 +893,31 @@ function switchScreen(screenId, forceSwitch = false) {
     s.classList.toggle('active', s.id === targetScreen);
 
   });
+
+  if (targetScreen === 'screen-maqraa-hub') {
+    const stuBadge = document.getElementById('hubStudentsCountBadge');
+    const shBadge = document.getElementById('hubSheikhsCountBadge');
+    const ijBadge = document.getElementById('hubIjazahsCountBadge');
+    const archBadge = document.getElementById('hubArchiveCountBadge');
+    if (stuBadge) {
+      const n = (Array.isArray(appState.students) && appState.students.length)
+        ? appState.students.length
+        : (document.getElementById('statTotalStudents')?.textContent || '—');
+      stuBadge.textContent = `${n} طالب`;
+    }
+    if (shBadge) {
+      const n = Array.isArray(appState.sheikhs) ? appState.sheikhs.length : '—';
+      shBadge.textContent = `${n} مقرئ`;
+    }
+    if (ijBadge) {
+      const n = document.getElementById('statTotalIjazahs')?.textContent || '0';
+      ijBadge.textContent = `${n} إجازة`;
+    }
+    if (archBadge) {
+      const n = document.getElementById('deletedStudentsBadge')?.textContent || '0';
+      archBadge.textContent = `${n} سجل`;
+    }
+  }
 
   if (targetScreen === 'screen-students') {
 
@@ -1471,7 +1502,7 @@ function renderQuickChipsModalList(chips) {
 
           <button type="button" class="btn-chip-tool" onclick="editQuickChip(${chip.id})" title="تعديل هذا المستطيل">✏️ تعديل</button>
 
-          <button type="button" class="btn-chip-tool btn-chip-tool-del" onclick="deleteQuickChip(${chip.id}, '${safeName}')" title="حذف هذا المستطيل">🗑️ حذف</button>
+          <button type="button" class="btn-chip-tool btn-chip-tool-del" onclick="deleteQuickChip(${chip.id}, '${safeName}')" title="حذف هذا المستطيل">✕ حذف</button>
 
         </div>
 
@@ -1643,7 +1674,7 @@ async function saveQuickChip(e) {
 
 async function deleteQuickChip(id, name) {
 
-  if (!confirm(`هل أنت متأكد من حذف المستطيل "${name}" نهائياً من شريط الأحكام السريعة؟`)) {
+  if (!(await tibyanConfirm(`هل أنت متأكد من إزالة المستطيل "${name}" نهائياً من شريط الأحكام السريعة؟`, { title: 'إزالة مستطيل حكم سريع', tone: 'danger', confirmText: 'إزالة' }))) {
 
     return;
 
@@ -1691,7 +1722,7 @@ async function deleteQuickChip(id, name) {
 
 async function resetQuickChips() {
 
-  if (!confirm('هل تريد بالتأكيد استعادة مستطيلات الأحكام السريعة العشرة الأصلية والافتراضية؟ سيتم استبدال أي تعديلات بتوليفة المصنع.')) {
+  if (!(await tibyanConfirm('هل تريد بالتأكيد استعادة مستطيلات الأحكام السريعة العشرة الأصلية والافتراضية؟ سيتم استبدال أي تعديلات بتوليفة المصنع.', { title: 'استعادة الإعدادات الافتراضية', tone: 'warning', confirmText: 'استعادة' }))) {
 
     return;
 
@@ -2170,7 +2201,7 @@ function renderStudentsTable(students) {
 
           <button class="btn btn-outline btn-sm" onclick="openStudentModal(${s.id})" title="تعديل">✏️</button>
 
-          <button class="btn btn-danger btn-sm" onclick="deleteStudent(${s.id})" title="حذف">🗑️</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteStudent(${s.id})" title="حذف">✕</button>
 
         </div>
 
@@ -3334,7 +3365,7 @@ async function deleteStudent(studentId) {
 
   const nameStr = student ? `"${student.name}"` : 'هذا الطالب';
 
-  if (!confirm(`هل أنت متأكد من نقل ${nameStr} إلى قسم المحذوفات؟\n(لن يظهر في اختيار الطلاب للجلسات اليومية، ويمكنك استعادته في أي وقت من قسم المحذوفات)`)) {
+  if (!(await tibyanConfirm(`هل أنت متأكد من طي قيد ${nameStr} ونقله إلى ديوان الأرشيف؟\n(لن يظهر في اختيار الطلاب للجلسات اليومية، وتبقى كافة جلساته وإجازاته محفوظة ويمكنك استعادته في أي وقت من ديوان الأرشيف)`, { title: 'طي قيد الطالب ونقله للأرشيف', tone: 'archive', confirmText: 'نقل للأرشيف' }))) {
 
     return;
 
@@ -3346,7 +3377,7 @@ async function deleteStudent(studentId) {
 
     if (res.ok) {
 
-      showToast('تم نقل الطالب إلى قسم المحذوفات بنجاح', 'success');
+      showToast('تم نقل الطالب إلى ديوان الأرشيف بنجاح', 'success');
 
       await loadStudents();
 
@@ -3364,7 +3395,7 @@ async function deleteStudent(studentId) {
 
       const data = await res.json();
 
-      showToast(data.detail || 'تعذر نقل الطالب إلى قسم المحذوفات', 'error');
+      showToast(data.detail || 'تعذر نقل الطالب إلى ديوان الأرشيف', 'error');
 
     }
 
@@ -4333,29 +4364,42 @@ function formatTimeAgo(isoString) {
 
 }
 
+function normalizeWaitingQueue(rawQueue) {
+  if (!Array.isArray(rawQueue)) return [];
+  return rawQueue.filter(item => item && typeof item === 'object' && item.student_id != null);
+}
+
 function renderWaitingQueue() {
 
-  const queue = appState.waitingQueue || [];
+  const queue = normalizeWaitingQueue(appState.waitingQueue);
+  appState.waitingQueue = queue;
+
+  const card = document.getElementById('waitingQueueCard');
 
   const badge = document.getElementById('waitingQueueCountBadge');
 
   const container = document.getElementById('waitingQueueList');
 
+  const isEmpty = queue.length === 0;
+
   if (badge) badge.textContent = queue.length;
 
-  if (!container) return;
+  if (card) {
+    card.classList.toggle('hidden', isEmpty);
+    card.hidden = isEmpty;
+    card.setAttribute('aria-hidden', isEmpty ? 'true' : 'false');
+  }
 
-  if (queue.length === 0) {
+  if (!container) {
+    if (typeof syncSidebarHeight === 'function') syncSidebarHeight();
+    return;
+  }
 
-    container.innerHTML = `
+  if (isEmpty) {
 
-      <div class="waiting-empty-msg">
+    container.innerHTML = '';
 
-        لا يوجد طلاب في قائمة الانتظار حالياً. عند مغادرة أي طالب أثناء التسميع، اضغط زر "وضع في قائمة الانتظار" لحفظ قراءته واستئنافها فور عودته.
-
-      </div>
-
-    `;
+    if (typeof syncSidebarHeight === 'function') syncSidebarHeight();
 
     return;
 
@@ -4423,7 +4467,7 @@ function renderWaitingQueue() {
 
           <button type="button" class="btn-remove-waiting" onclick="removeFromWaitingQueue(${item.student_id})" title="إلغاء وحذف من قائمة الانتظار">
 
-            <img class="app-icon app-icon-btn" src="/static/assets/icons/trash.png" alt="حذف"> حذف
+            ✕ حذف
 
           </button>
 
@@ -4434,6 +4478,8 @@ function renderWaitingQueue() {
     `;
 
   }).join('');
+
+  if (typeof syncSidebarHeight === 'function') syncSidebarHeight();
 
 }
 
@@ -5103,6 +5149,11 @@ function initSessionFormEvents() {
 
     }
 
+    if (appState.activeSessionStudentId && String(appState.activeSessionStudentId) !== String(studentId)) {
+      showToast('⚠️ تعارض في تحديد الطالب النشط: يرجى إعادة اختيار الطالب المقصود قبل الحفظ.', 'error', 6000);
+      return;
+    }
+
     const attendanceRadio = document.querySelector('input[name="attendanceStatus"]:checked');
 
     const attendanceVal = attendanceRadio ? attendanceRadio.value : 'present';
@@ -5117,92 +5168,18 @@ function initSessionFormEvents() {
 
     const sessionDate = document.getElementById('sessDate').value;
 
-    // صمام أمان حديدي: إذا اختار المقرئ "حاضر"، يستحيل الحفظ بدون تحديد السورة
-
+    // صمام أمان حديدي: عند الحضور، يجب استكمال سورة البداية وآية البداية وسورة النهاية وآية النهاية والتحقق من النطاق
     if (isPresent) {
-
-      const selectedSurah = (document.getElementById('sessSurah')?.value || '').trim();
-
-      if (!selectedSurah) {
-
-        showToast('⚠️ لا يمكن حفظ جلسة الحضور بدون تحديد السورة الكريمة المقروءة', 'warning', 5000);
-
-        const surahEl = document.getElementById('sessSurah');
-
-        if (surahEl) {
-
-          surahEl.focus();
-
-          surahEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-
-        }
-
+      const validationOk = validateRecitationRangeAndFields({
+        surahEl: document.getElementById('sessSurah'),
+        fromVerseEl: document.getElementById('sessFromVerse'),
+        toSurahEl: document.getElementById('sessToSurah'),
+        toVerseEl: document.getElementById('sessToVerse')
+      });
+      if (!validationOk) {
         return;
-
       }
-
-    
-
-      // صمام أمان مسار التلاوة القرآني أحادي الاتجاه
-
-      let toSurahVal = (document.getElementById('sessToSurah')?.value || '').trim();
-
-      const fromVerseVal = parseInt(document.getElementById('sessFromVerse')?.value) || 0;
-
-      const toVerseVal = parseInt(document.getElementById('sessToVerse')?.value) || 0;
-
-      if (selectedSurah && fromVerseVal > 0 && toVerseVal > 0) {
-
-        const fromIdx = typeof getSurahIndex === 'function' ? getSurahIndex(selectedSurah) : -1;
-
-        const fromMax = typeof getSurahAyasCount === 'function' ? getSurahAyasCount(selectedSurah) : 0;
-
-        const surahsList = appState.surahs || (appState.surahsInfo ? appState.surahsInfo.map(s => s.name) : []);
-
-        // صمام الأمان المعماري: إذا كانت سورة النهاية فارغة ولكن آية النهاية تتجاوز آيات سورة البداية (مثل الفاتحة 25)
-        if (!toSurahVal && fromMax > 0 && toVerseVal > fromMax) {
-
-          if (fromIdx !== -1 && fromIdx + 1 < surahsList.length) {
-
-            const nextSurahName = surahsList[fromIdx + 1];
-
-            const nextMax = typeof getSurahAyasCount === 'function' ? getSurahAyasCount(nextSurahName) : 286;
-
-            if (toVerseVal <= nextMax) {
-
-              toSurahVal = nextSurahName;
-
-              const toSurahEl = document.getElementById('sessToSurah');
-
-              if (toSurahEl) toSurahEl.value = nextSurahName;
-
-            }
-
-          }
-
-        }
-
-        const toIdx = toSurahVal ? (typeof getSurahIndex === 'function' ? getSurahIndex(toSurahVal) : -1) : fromIdx;
-
-        if (toIdx !== -1 && fromIdx !== -1 && toIdx < fromIdx) {
-
-          showToast(`⚠️ خطأ في مسار التلاوة: سورة النهاية (${toSurahVal}) تسبق سورة البداية (${selectedSurah}). التلاوة تسير للأمام دائماً.`, 'error', 6000);
-
-          return;
-
-        }
-
-        if (toIdx === fromIdx && toVerseVal < fromVerseVal) {
-
-          showToast(`⚠️ خطأ في مسار التلاوة: آية النهاية (${toVerseVal}) أقل من آية البداية (${fromVerseVal}) في نفس سورة ${selectedSurah}. لا يمكن القراءة إلى الخلف.`, 'error', 6000);
-
-          return;
-
-        }
-
-      }
-
-}
+    }
 
     const ayahText = isPresent && appState.currentAyahData ? appState.currentAyahData.ayah_text : null;
 
@@ -5544,6 +5521,125 @@ function initSessionFormEvents() {
 
 }
 
+// =========================================================
+// التحقق الموحد من اكتمال حقول القراءة ونطاق الآيات والسور
+// =========================================================
+let _pendingValidationFocusEl = null;
+
+function clearFieldValidationErrors(elements) {
+  (elements || []).forEach(el => {
+    if (el) el.classList.remove('field-validation-error');
+  });
+}
+
+function markFieldValidationError(el) {
+  if (!el) return;
+  el.classList.add('field-validation-error');
+  const clearOnce = () => {
+    el.classList.remove('field-validation-error');
+    el.removeEventListener('input', clearOnce);
+    el.removeEventListener('change', clearOnce);
+  };
+  el.addEventListener('input', clearOnce);
+  el.addEventListener('change', clearOnce);
+}
+
+function openSessionValidationModal(errorsList, firstInvalidEl) {
+  _pendingValidationFocusEl = firstInvalidEl || null;
+  const modal = document.getElementById('sessionValidationModal');
+  const listEl = document.getElementById('sessionValidationErrorList');
+  if (modal && listEl) {
+    listEl.innerHTML = '';
+    errorsList.forEach(msg => {
+      const li = document.createElement('li');
+      li.textContent = msg;
+      listEl.appendChild(li);
+    });
+    modal.classList.add('active');
+    modal.style.display = 'flex';
+  } else if (typeof showToast === 'function') {
+    showToast(errorsList.join(' — '), 'error', 6000);
+    if (firstInvalidEl) {
+      firstInvalidEl.focus();
+      firstInvalidEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+}
+
+function closeSessionValidationModal() {
+  const modal = document.getElementById('sessionValidationModal');
+  if (modal) {
+    modal.classList.remove('active');
+    modal.style.display = 'none';
+  }
+  if (_pendingValidationFocusEl) {
+    try {
+      _pendingValidationFocusEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      _pendingValidationFocusEl.focus();
+    } catch (e) {}
+    _pendingValidationFocusEl = null;
+  }
+}
+window.closeSessionValidationModal = closeSessionValidationModal;
+
+function validateRecitationRangeAndFields({ surahEl, fromVerseEl, toSurahEl, toVerseEl }) {
+  const fields = [surahEl, fromVerseEl, toSurahEl, toVerseEl];
+  clearFieldValidationErrors(fields);
+
+  const errors = [];
+  let firstInvalid = null;
+  const addErr = (el, msg) => {
+    errors.push(msg);
+    markFieldValidationError(el);
+    if (!firstInvalid && el) firstInvalid = el;
+  };
+
+  const fromSurah = (surahEl?.value || '').trim();
+  const rawToSurah = (toSurahEl?.value || '').trim();
+  // إذا كان حقل سورة النهاية على الخيار الافتراضي (-- نفس السورة --)، فالمقصود نفس سورة البداية
+  const toSurah = rawToSurah || fromSurah;
+  const fromVerseRaw = (fromVerseEl?.value || '').trim();
+  const toVerseRaw = (toVerseEl?.value || '').trim();
+  const fv = parseInt(fromVerseRaw, 10);
+  const tv = parseInt(toVerseRaw, 10);
+
+  if (!fromSurah) addErr(surahEl, 'تحديد سورة بداية القراءة.');
+  if (!fromVerseRaw || isNaN(fv) || fv < 1) addErr(fromVerseEl, 'تحديد رقم آية بداية القراءة بشكل صحيح.');
+  if (!toSurah) addErr(toSurahEl, 'تحديد سورة نهاية القراءة.');
+  if (!toVerseRaw || isNaN(tv) || tv < 1) addErr(toVerseEl, 'تحديد رقم آية نهاية القراءة بشكل صحيح.');
+
+  if (errors.length === 0) {
+    const fromIdx = typeof getSurahIndex === 'function' ? getSurahIndex(fromSurah) : -1;
+    const toIdx = typeof getSurahIndex === 'function' ? getSurahIndex(toSurah) : -1;
+    const fromMax = typeof getSurahAyasCount === 'function' ? getSurahAyasCount(fromSurah) : 0;
+    const toMax = typeof getSurahAyasCount === 'function' ? getSurahAyasCount(toSurah) : 0;
+
+    if (fromMax > 0 && (fv < 1 || fv > fromMax)) {
+      addErr(fromVerseEl, `آية البداية (${fv}) خارج نطاق سورة ${fromSurah} (من 1 إلى ${fromMax}).`);
+    }
+    if (toMax > 0 && (tv < 1 || tv > toMax)) {
+      addErr(toVerseEl, `آية النهاية (${tv}) خارج نطاق سورة ${toSurah} (من 1 إلى ${toMax}).`);
+    }
+
+    if (fromIdx !== -1 && toIdx !== -1) {
+      // السماح بالالتفاف من أواخر المصحف (جزء عمّ حتى الناس) إلى بدايته (الفاتحة / البقرة) لإتمام الختمة
+      const isKhatmahWrap = (fromIdx >= 77 && toIdx <= 1);
+      if (toIdx < fromIdx && !isKhatmahWrap) {
+        addErr(toSurahEl, `سورة النهاية (${toSurah}) تسبق سورة البداية (${fromSurah}) في ترتيب المصحف.`);
+      } else if (toIdx === fromIdx && tv < fv) {
+        addErr(toVerseEl, `آية النهاية (${tv}) أقل من آية البداية (${fv}) في نفس سورة ${fromSurah}.`);
+      }
+    }
+  }
+
+  if (errors.length > 0) {
+    openSessionValidationModal(errors, firstInvalid);
+    return false;
+  }
+  return true;
+}
+window.validateRecitationRangeAndFields = validateRecitationRangeAndFields;
+
 /* --- دوال أسباب الغياب المصاغة والمعيارية --- */
 
 async function loadAbsenceReasons() {
@@ -5714,3 +5810,50 @@ function onSelectEditAbsenceReason(reasonText) {
 
 }
 
+
+/* تكيّف النوافذ المنبثقة تلقائياً مع لوحة المفاتيح على الأجهزة اللمسية */
+(function initMobileKeyboardModalSupport() {
+  if (typeof window === 'undefined' || !window.document) return;
+  var baselineHeight = window.innerHeight || 0;
+
+  function syncVisualViewport() {
+    try {
+      var vv = window.visualViewport;
+      var vh = vv ? vv.height : window.innerHeight;
+      var vw = vv ? vv.width : window.innerWidth;
+      if (vh > baselineHeight && vw >= 600) {
+        baselineHeight = vh;
+      }
+      var isTouch = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+      var keyboardLikelyOpen = isTouch && ((baselineHeight - vh > 110) || vh < 430);
+      document.documentElement.style.setProperty('--visual-vh', Math.round(vh) + 'px');
+      document.body.classList.toggle('keyboard-open', !!keyboardLikelyOpen);
+      document.querySelectorAll('.modal-overlay').forEach(function (ov) {
+        ov.classList.toggle('keyboard-open', !!keyboardLikelyOpen);
+      });
+    } catch (e) {}
+  }
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncVisualViewport);
+    window.visualViewport.addEventListener('scroll', syncVisualViewport);
+  }
+  window.addEventListener('resize', syncVisualViewport);
+
+  document.addEventListener('focusin', function (ev) {
+    var target = ev.target;
+    if (!target || !target.matches || !target.matches('input, textarea, select')) return;
+    var modal = target.closest('.modal-overlay, .modal');
+    if (!modal) return;
+    setTimeout(function () {
+      syncVisualViewport();
+      try {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } catch (e) {}
+    }, 180);
+  });
+
+  document.addEventListener('focusout', function () {
+    setTimeout(syncVisualViewport, 180);
+  });
+})();

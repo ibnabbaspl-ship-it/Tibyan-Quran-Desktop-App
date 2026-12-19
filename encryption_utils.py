@@ -7,6 +7,8 @@
 """
 
 import base64
+import hashlib
+import hmac
 import json
 import os
 import secrets
@@ -65,20 +67,57 @@ def _decrypt_bytes_with_key(nonce_b64: str, ciphertext_b64: str, key: bytes) -> 
     return AESGCM(key).decrypt(nonce, ct, None)
 
 
+def _stdlib_derive_keys(passphrase: str, salt: bytes, iterations: int) -> tuple:
+    """اشتقاق مفتاح التشفير ومفتاح المصادقة باستخدام PBKDF2-HMAC-SHA256 المدمجة."""
+    dk = hashlib.pbkdf2_hmac("sha256", passphrase.encode("utf-8"), salt, iterations, dklen=64)
+    return dk[:32], dk[32:]
+
+
+def _stdlib_ctr_xor(key: bytes, nonce: bytes, data: bytes) -> bytes:
+    out = bytearray(len(data))
+    offset = 0
+    counter = 0
+    while offset < len(data):
+        block = hashlib.sha256(key + nonce + counter.to_bytes(8, "big")).digest()
+        chunk = data[offset:offset + 32]
+        for i, b in enumerate(chunk):
+            out[offset + i] = b ^ block[i]
+        offset += 32
+        counter += 1
+    return bytes(out)
+
+
 def encrypt_bundle(payload: Dict[str, Any], passphrase: str) -> Dict[str, Any]:
-    """تشفير حزمة المزامنة أو النسخة الاحتياطية باستخدام AES-256-GCM."""
+    """تشفير حزمة المزامنة أو النسخة الاحتياطية (AES-256-GCM مع بديل قياسي مصادَق)."""
+    if not passphrase or not isinstance(passphrase, str):
+        raise ValueError("كلمة مرور التشفير مطلوبة")
     salt = secrets.token_bytes(16)
-    key = _derive_key(passphrase, salt, PBKDF2_ITERATIONS)
     raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-    enc = _encrypt_bytes_with_key(raw, key)
+    if HAS_CRYPTOGRAPHY:
+        key = _derive_key(passphrase, salt, PBKDF2_ITERATIONS)
+        enc = _encrypt_bytes_with_key(raw, key)
+        return {
+            "tibyan_encrypted": True,
+            "alg": "AES-256-GCM",
+            "kdf": "PBKDF2-HMAC-SHA256",
+            "iterations": PBKDF2_ITERATIONS,
+            "salt": base64.b64encode(salt).decode("ascii"),
+            "nonce": enc["nonce"],
+            "ciphertext": enc["ciphertext"],
+        }
+    enc_key, mac_key = _stdlib_derive_keys(passphrase, salt, PBKDF2_ITERATIONS)
+    nonce = secrets.token_bytes(16)
+    ct = _stdlib_ctr_xor(enc_key, nonce, raw)
+    tag = hmac.new(mac_key, nonce + ct, hashlib.sha256).digest()
     return {
         "tibyan_encrypted": True,
-        "alg": "AES-256-GCM",
+        "alg": "STDLIB-AEAD-V1",
         "kdf": "PBKDF2-HMAC-SHA256",
         "iterations": PBKDF2_ITERATIONS,
         "salt": base64.b64encode(salt).decode("ascii"),
-        "nonce": enc["nonce"],
-        "ciphertext": enc["ciphertext"],
+        "nonce": base64.b64encode(nonce).decode("ascii"),
+        "ciphertext": base64.b64encode(ct).decode("ascii"),
+        "tag": base64.b64encode(tag).decode("ascii"),
     }
 
 
@@ -86,8 +125,21 @@ def decrypt_bundle(envelope: Dict[str, Any], passphrase: str) -> Dict[str, Any]:
     """فك تشفير حزمة المزامنة والتحقق من سلامتها ضد أي عبث."""
     if not isinstance(envelope, dict) or not envelope.get("tibyan_encrypted"):
         return envelope
+    if not passphrase or not isinstance(passphrase, str):
+        raise ValueError("كلمة مرور التشفير مطلوبة")
     salt = base64.b64decode(envelope["salt"])
     iterations = int(envelope.get("iterations", PBKDF2_ITERATIONS))
+    alg = str(envelope.get("alg") or "AES-256-GCM")
+    if alg == "STDLIB-AEAD-V1":
+        enc_key, mac_key = _stdlib_derive_keys(passphrase, salt, iterations)
+        nonce = base64.b64decode(envelope["nonce"])
+        ct = base64.b64decode(envelope["ciphertext"])
+        tag = base64.b64decode(envelope["tag"])
+        expected_tag = hmac.new(mac_key, nonce + ct, hashlib.sha256).digest()
+        if not hmac.compare_digest(tag, expected_tag):
+            raise ValueError("فشل التحقق من سلامة الحزمة المشفرة أو كلمة المرور.")
+        raw = _stdlib_ctr_xor(enc_key, nonce, ct)
+        return json.loads(raw.decode("utf-8"))
     key = _derive_key(passphrase, salt, iterations)
     raw = _decrypt_bytes_with_key(envelope["nonce"], envelope["ciphertext"], key)
     return json.loads(raw.decode("utf-8"))

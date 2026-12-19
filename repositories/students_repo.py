@@ -425,6 +425,7 @@ def get_all_students(search: str = "", sheikh_id: Optional[int] = None) -> List[
                 GROUP BY student_id
             ) p ON s.id = p.student_id
             WHERE (s.is_deleted = 0 OR s.is_deleted IS NULL)
+              AND (sh.id IS NULL OR COALESCE(sh.is_deleted, 0) = 0)
               AND s.assigned_sheikh_id = ?
               AND (s.name LIKE ? OR s.nickname LIKE ? OR s.nationality LIKE ? OR s.student_number LIKE ? OR s.country LIKE ? OR s.address LIKE ? OR s.enrollment_date LIKE ? OR s.gender LIKE ?)
             GROUP BY s.id
@@ -458,6 +459,7 @@ def get_all_students(search: str = "", sheikh_id: Optional[int] = None) -> List[
                 GROUP BY student_id
             ) p ON s.id = p.student_id
             WHERE (s.is_deleted = 0 OR s.is_deleted IS NULL)
+              AND (sh.id IS NULL OR COALESCE(sh.is_deleted, 0) = 0)
               AND s.assigned_sheikh_id = ?
             GROUP BY s.id
             ORDER BY 
@@ -1011,21 +1013,15 @@ def auto_archive_long_absent_students(threshold_days: int = 60) -> Dict[str, Any
     cursor.execute("""
 
     SELECT s.id, s.name, s.enrollment_date, s.restored_at, s.standing_excuse_type,
-
            (
-
-               SELECT MAX(sess.session_date) 
-
-               FROM sessions sess 
-
+               SELECT MAX(sess.session_date)
+               FROM sessions sess
                WHERE sess.student_id = s.id AND sess.attendance_status = 'present'
-
            ) as last_present_date
-
     FROM students s
-
+    LEFT JOIN sheikhs sh ON s.assigned_sheikh_id = sh.id
     WHERE (s.is_deleted = 0 OR s.is_deleted IS NULL)
-
+      AND (sh.id IS NULL OR COALESCE(sh.is_deleted, 0) = 0)
     """)
 
     students = cursor.fetchall()
@@ -1084,7 +1080,7 @@ def auto_archive_long_absent_students(threshold_days: int = 60) -> Dict[str, Any
 
         if diff_days > threshold_days:
 
-            reason = f"نُقل تلقائياً لقسم المحذوفات لتجاوز الغياب شهرين ({diff_days} يوماً) - آخر تلاوة: {last_present or 'لم يسجل تلاوة'}"
+            reason = f"طُوي القيد تلقائياً في ديوان الأرشيف لتجاوز الانقطاع شهرين ({diff_days} يوماً) - آخر تلاوة: {last_present or 'لم يسجل تلاوة'}"
 
             cursor.execute("""
 
@@ -1126,43 +1122,40 @@ def auto_archive_long_absent_students(threshold_days: int = 60) -> Dict[str, Any
 
 
 def permanent_delete_student(student_id: int) -> bool:
-
-    """حذف الطالب نهائياً بلا عودة مع حذف كافة جلساته وأخطائه وإجازاته المسجلة"""
-
+    """إزالة مسودة طالب فارغة نهائياً (مع تطبيق الحصانة الأرشيفية التلقائية لأي طالب له جلسات أو إجازات)"""
     conn = get_connection()
-
     cursor = conn.cursor()
 
-    cursor.execute("SELECT assigned_sheikh_id FROM students WHERE id = ?", (student_id,))
+    cursor.execute("SELECT assigned_sheikh_id, name FROM students WHERE id = ?", (student_id,))
     _st = cursor.fetchone()
     if not _st:
         conn.close()
         return False
     _acting_sh = get_current_sheikh_id()
-    if _acting_sh is not None and _st["assigned_sheikh_id"] != _acting_sh:
+    if _acting_sh is not None and _st["assigned_sheikh_id"] and _st["assigned_sheikh_id"] != _acting_sh:
+        # السماح للمشرف من ديوان الأرشيف إذا كان مقرئ الطالب مطوي القيد
+        sh_del = cursor.execute("SELECT COALESCE(is_deleted, 0) FROM sheikhs WHERE id = ?", (_st["assigned_sheikh_id"],)).fetchone()
+        if not sh_del or int(sh_del[0]) == 0:
+            conn.close()
+            raise PermissionError("غير مصرح: لا يمكن إزالة طالب تابع لمقرئ آخر.")
+
+    ij_cnt = cursor.execute("SELECT COUNT(*) FROM ijazahs WHERE student_id = ?", (student_id,)).fetchone()[0]
+    sess_cnt = cursor.execute("SELECT COUNT(*) FROM sessions WHERE student_id = ?", (student_id,)).fetchone()[0]
+    if ij_cnt > 0 or sess_cnt > 0:
         conn.close()
-        raise PermissionError("غير مصرح: لا يمكن حذف طالب تابع لمقرئ آخر نهائياً.")
+        raise PermissionError(
+            f"حصانة أرشيفية دائمة: الطالب يمتلك سجلاً علمياً موثقاً ({ij_cnt} إجازة و {sess_cnt} جلسة)؛ يُحفظ في ديوان الأرشيف للمركز ولا يُمحى نهائياً حفاظاً على تاريخه وشهاداته."
+        )
 
-    cursor.execute("DELETE FROM session_errors WHERE student_id = ?", (student_id,))
-
-    cursor.execute("DELETE FROM sessions WHERE student_id = ?", (student_id,))
-
-    cursor.execute("DELETE FROM ijazahs WHERE student_id = ?", (student_id,))
-
+    cursor.execute("DELETE FROM student_circle_enrollments WHERE student_id = ?", (student_id,))
     cursor.execute("DELETE FROM student_reading_paths WHERE student_id = ?", (student_id,))
-
     cursor.execute("DELETE FROM student_khatmahs WHERE student_id = ?", (student_id,))
-
     cursor.execute("DELETE FROM reading_appointments WHERE student_id = ?", (student_id,))
-
     cursor.execute("DELETE FROM students WHERE id = ?", (student_id,))
 
     deleted = cursor.rowcount > 0
-
     conn.commit()
-
     conn.close()
-
     return deleted
 
 

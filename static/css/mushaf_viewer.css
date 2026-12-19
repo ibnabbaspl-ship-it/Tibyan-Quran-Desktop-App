@@ -1,0 +1,1819 @@
+/* ==========================================================================
+   مصحف التبيان الجامع للقراءات العشر (مصحف الكويت + الشواهد والغريب والمتشابهات)
+   إخراج مصحفي فاخر • Viewport-Fit كامل بلا اقتطاع • RTL-First • تجاوب الشاشات الثلاث
+   ========================================================================== */
+
+@font-face {
+  font-family: 'TibyanHafs';
+  src: url('/static/assets/mushaf_fonts/UthmanicHafs-v-3.0.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'KuwaitKn1';
+  src: url('/static/assets/fonts/kn_quran_1.ttf') format('truetype');
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'KuwaitKn2';
+  src: url('/static/assets/fonts/kn_quran_2.ttf') format('truetype');
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'KuwaitKn3';
+  src: url('/static/assets/fonts/kn_quran_3.ttf') format('truetype');
+  font-display: block;
+}
+
+.mushaf-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  background: rgba(15, 23, 42, 0.92);
+  backdrop-filter: blur(6px);
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100dvh;
+  max-width: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+  direction: rtl;
+}
+
+.mushaf-modal-overlay.hidden {
+  display: none !important;
+}
+
+/* الشريط العلوي */
+.mushaf-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.7rem;
+  padding: 0.48rem 0.85rem;
+  background: linear-gradient(135deg, #064e3b 0%, #047857 100%);
+  color: #ffffff;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.35);
+  flex-shrink: 0;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.mushaf-toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.mushaf-brand-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 800;
+  font-size: 0.94rem;
+  white-space: nowrap;
+  color: #fef3c7;
+}
+
+.mushaf-mode-tabs {
+  display: inline-flex;
+  background: rgba(0, 0, 0, 0.24);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.mushaf-mode-btn {
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.86);
+  padding: 0.3rem 0.65rem;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+
+.mushaf-mode-btn.active {
+  background: #ffffff;
+  color: #065f46;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+
+.mushaf-nav-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+}
+
+.mushaf-btn {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border-radius: 7px;
+  padding: 0.3rem 0.58rem;
+  font-family: inherit;
+  font-size: 0.79rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.24rem;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.mushaf-btn:hover { background: rgba(255, 255, 255, 0.24); }
+.mushaf-btn.active-toggle {
+  background: #fef3c7;
+  color: #064e3b;
+  border-color: #f59e0b;
+}
+
+.mushaf-btn-close {
+  background: rgba(239, 68, 68, 0.3);
+  border-color: rgba(252, 165, 165, 0.5);
+}
+
+.mushaf-btn-close:hover { background: rgba(220, 38, 38, 0.88); }
+
+.mushaf-page-input {
+  width: 56px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.96);
+  color: #0f172a;
+  border: none;
+  border-radius: 6px;
+  padding: 0.26rem 0.28rem;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.mushaf-page-total {
+  font-size: 0.78rem;
+  opacity: 0.9;
+  white-space: nowrap;
+}
+
+/* مساحة العمل والورق */
+.mushaf-workspace {
+  flex: 1 1 0%;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  gap: 0.75rem;
+  padding: 0.55rem 0.9rem;
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(circle at center, #f3ecda 0%, #e5dac0 100%);
+  transition: background 0.2s ease;
+  box-sizing: border-box;
+}
+
+.mushaf-workspace[data-paper="light"] { background: #e4ebe8; }
+.mushaf-workspace[data-paper="cream"] { background: radial-gradient(circle at center, #f3ecda 0%, #e5dac0 100%); }
+.mushaf-workspace[data-paper="dark"]  { background: #0e1413; }
+
+/* مسرح مصحف الكويت الفاخر (100% Viewport-Fit بلا اقتطاع) */
+.mushaf-kuwait-stage {
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.15rem;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.mushaf-kuwait-stage.hidden { display: none !important; }
+
+.mushaf-spread-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  height: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 0;
+  transition: opacity 0.16s ease, transform 0.18s ease;
+}
+
+.mushaf-spread-container.is-turning {
+  opacity: 0.72;
+  transform: scale(0.992);
+}
+
+/* وضع الكتاب المفتوح: اتصال الصفحتين عند الكعب مع تدرج ظل واقعي */
+.mushaf-spread-container.is-book-spread {
+  gap: 0;
+  border-radius: 12px;
+  box-shadow: 0 18px 46px rgba(15, 23, 42, 0.24);
+}
+
+.mushaf-spread-container.is-book-spread #mushafPrimaryCard {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+  box-shadow:
+    inset 18px 0 28px -14px rgba(15, 23, 42, 0.14),
+    inset 0 0 0 1px rgba(197, 159, 71, 0.45);
+}
+
+.mushaf-spread-container.is-book-spread #mushafSecondaryCard {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  border-inline-start: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow:
+    inset -18px 0 28px -14px rgba(15, 23, 42, 0.14),
+    inset 0 0 0 1px rgba(197, 159, 71, 0.45);
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-spread-container.is-book-spread #mushafPrimaryCard {
+  box-shadow:
+    inset 22px 0 32px -14px rgba(0, 0, 0, 0.58),
+    inset 0 0 0 1px rgba(176, 137, 53, 0.35);
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-spread-container.is-book-spread #mushafSecondaryCard {
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    inset -22px 0 32px -14px rgba(0, 0, 0, 0.58),
+    inset 0 0 0 1px rgba(176, 137, 53, 0.35);
+}
+
+/* البطاقة المصحفية المزخرفة المحيطة بصورة الصفحة */
+.mushaf-ornate-card {
+  height: 100%;
+  max-height: 100%;
+  max-width: 100%;
+  aspect-ratio: 1080 / 1760;
+  width: auto;
+  display: flex;
+  flex-direction: column;
+  background: #fffdf6;
+  border-radius: 10px;
+  padding: 10px 14px 8px;
+  box-shadow:
+    0 14px 38px rgba(15, 23, 42, 0.24),
+    inset 0 0 0 2px #c59f47,
+    inset 0 0 0 5px #fffdf6,
+    inset 0 0 0 6.5px rgba(4, 120, 87, 0.45);
+  box-sizing: border-box;
+  min-height: 0;
+  min-width: 0;
+}
+
+.mushaf-ornate-card.hidden { display: none !important; }
+
+.mushaf-workspace[data-paper="light"] .mushaf-ornate-card {
+  background: #fbfcf8;
+  box-shadow:
+    0 12px 32px rgba(15, 23, 42, 0.14),
+    inset 0 0 0 1.5px rgba(13, 104, 88, 0.22),
+    inset 0 0 0 4px #fbfcf8,
+    inset 0 0 0 5px rgba(197, 159, 71, 0.32);
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-ornate-card {
+  background: #171f1d;
+  box-shadow:
+    0 16px 44px rgba(0, 0, 0, 0.65),
+    inset 0 0 0 1.5px rgba(98, 205, 182, 0.22),
+    inset 0 0 0 4px #171f1d,
+    inset 0 0 0 5px rgba(176, 137, 53, 0.3);
+}
+
+.mushaf-card-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 10px 4px;
+  flex-shrink: 0;
+  gap: 0.5rem;
+}
+
+.mushaf-meta-pill {
+  font-family: 'Amiri', serif;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #065f46;
+  background: linear-gradient(90deg, rgba(212, 175, 55, 0.14), rgba(4, 120, 87, 0.08));
+  border: 1px solid rgba(197, 159, 71, 0.55);
+  border-radius: 999px;
+  padding: 1px 12px;
+  white-space: nowrap;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-meta-pill {
+  color: #fde68a;
+  background: rgba(212, 175, 55, 0.14);
+  border-color: rgba(212, 175, 55, 0.45);
+}
+
+/* حاوية الصورة بنسبة 1024 / 1656 مضمونة بلا اقتطاع */
+.mushaf-img-wrap {
+  position: relative;
+  flex: 1 1 0%;
+  min-height: 0;
+  aspect-ratio: 1024 / 1656;
+  max-width: 100%;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.mushaf-kuwait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  mix-blend-mode: multiply;
+  transition: filter 0.2s ease;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-kuwait-img {
+  mix-blend-mode: normal;
+  filter: invert(0.92) hue-rotate(180deg) contrast(1.02);
+}
+
+.mushaf-workspace.mono-mode .mushaf-kuwait-img {
+  filter: grayscale(1) contrast(1.18);
+}
+
+.mushaf-workspace[data-paper="dark"].mono-mode .mushaf-kuwait-img {
+  filter: grayscale(1) invert(0.92) contrast(1.1);
+}
+
+/* طبقة النقر التفاعلية فوق الكلمات الحمراء */
+.mushaf-hotspots-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* تظليل الآية المعنية أثناء قراءة الطالب (شفاف جداً وهادئ) */
+.mushaf-ayah-highlight-band {
+  position: absolute;
+  pointer-events: none;
+  background: rgba(13, 104, 88, 0.055);
+  border-radius: 6px;
+  transition: opacity 0.2s ease;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-ayah-highlight-band {
+  background: rgba(98, 205, 182, 0.09);
+}
+
+.mushaf-ayah-inline.is-target-ayah {
+  background: rgba(13, 104, 88, 0.13);
+  border-radius: 8px;
+  padding-inline: 6px;
+  box-shadow: inset 0 -2px 0 rgba(13, 104, 88, 0.45);
+}
+
+.mushaf-hotspot-btn {
+  position: absolute;
+  pointer-events: auto;
+  background: transparent;
+  border: 1.5px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  padding: 0;
+  z-index: 2;
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.mushaf-ayah-hit-band {
+  position: absolute;
+  pointer-events: auto;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  padding: 0;
+  z-index: 1;
+  transition: background 0.15s ease;
+}
+
+.mushaf-ayah-hit-band:hover {
+  background: rgba(13, 104, 88, 0.08);
+}
+
+.mushaf-hotspot-btn:hover,
+.mushaf-hotspot-btn.active {
+  background: rgba(220, 38, 38, 0.14);
+  border-color: rgba(220, 38, 38, 0.65);
+  box-shadow: 0 0 0 2px rgba(254, 226, 226, 0.45);
+}
+
+.mushaf-card-bottom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 0 2px;
+  flex-shrink: 0;
+}
+
+.mushaf-page-medallion {
+  font-family: 'Amiri', serif;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #7c5b1b;
+  border: 1px solid rgba(197, 159, 71, 0.65);
+  background: rgba(212, 175, 55, 0.12);
+  border-radius: 999px;
+  padding: 0 14px;
+  line-height: 1.45;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-page-medallion {
+  color: #fcd34d;
+  border-color: rgba(212, 175, 55, 0.5);
+}
+
+/* الدرج العلمي المنظّم (بطاقة عائمة نقية بأسلوب مبين وبنفس عرض عمود المصحف) */
+.mushaf-scholarly-drawer {
+  height: 100%;
+  max-height: 100%;
+  aspect-ratio: 1080 / 1760;
+  width: auto;
+  min-width: 420px;
+  max-width: 48vw;
+  background: #ffffff;
+  border: 1px solid #cfd9d5;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex-shrink: 0;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+  overflow: hidden;
+  z-index: 15;
+}
+
+.mushaf-scholarly-drawer.hidden { display: none !important; }
+
+.mushaf-workspace[data-paper="dark"] .mushaf-scholarly-drawer {
+  background: #162033;
+  border-inline-start-color: #2d3c56;
+  color: #f8fafc;
+}
+
+.mushaf-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.7rem 0.9rem;
+  border-bottom: 1px solid #e2e8f0;
+  background: #f8fafc;
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: #065f46;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-drawer-header {
+  background: #0f172a;
+  border-bottom-color: #2d3c56;
+  color: #fde68a;
+}
+
+.mushaf-drawer-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+  padding: 0.4rem;
+  background: #f1f5f9;
+  border-bottom: 1px solid #e2e8f0;
+  flex-shrink: 0;
+}
+
+.mushaf-scope-bar {
+  display: inline-flex;
+  background: #e2e8f0;
+  border-radius: 999px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.mushaf-scope-btn {
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.18rem 0.65rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.mushaf-scope-btn.active {
+  background: #0d6858;
+  color: #ffffff;
+}
+
+.mushaf-subpills-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.32rem;
+  padding: 0.45rem 0.75rem;
+  border-bottom: 1px solid #e2e8f0;
+  background: #fbfcf8;
+  flex-shrink: 0;
+}
+
+.mushaf-subpills-bar.hidden { display: none !important; }
+
+.mushaf-subpill {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-family: inherit;
+  font-size: 0.73rem;
+  font-weight: 700;
+  padding: 0.2rem 0.62rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.mushaf-subpill.active {
+  background: #0d6858;
+  color: #ffffff;
+  border-color: #0d6858;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-scope-bar { background: #1e293b; }
+.mushaf-workspace[data-paper="dark"] .mushaf-scope-btn { color: #cbd5e1; }
+.mushaf-workspace[data-paper="dark"] .mushaf-subpills-bar { background: #131b2c; border-bottom-color: #2d3c56; }
+.mushaf-workspace[data-paper="dark"] .mushaf-subpill { background: #1e293b; border-color: #334155; color: #cbd5e1; }
+.mushaf-workspace[data-paper="dark"] .mushaf-subpill.active { background: #0d6858; color: #ffffff; border-color: #10b981; }
+
+.mushaf-prose-box {
+  font-family: 'Amiri', 'Cairo', serif;
+  font-size: 1.02rem;
+  line-height: 1.9;
+  color: #1e293b;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 0.75rem 0.85rem;
+  text-align: justify;
+  text-align-last: start;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-prose-box {
+  background: #1c2624;
+  border-color: #2d3c56;
+  color: #e7ece8;
+}
+
+/* أسلوب القراءة النظيف للتفسير والمعاني والإعراب (مثل مبين) */
+.mushaf-source-caption {
+  font-size: 0.74rem;
+  color: #5d6b67;
+  padding-bottom: 0.25rem;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-source-caption { color: #9aa9a4; }
+
+.mushaf-clean-prose {
+  font-family: 'Amiri', 'Cairo', serif;
+  font-size: 1.06rem;
+  line-height: 1.92;
+  color: #1e293b;
+  padding: 0.2rem 0.15rem;
+  text-align: justify;
+  text-align-last: start;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-clean-prose { color: #e7ece8; }
+
+.mushaf-clean-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.mushaf-clean-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.55rem 0.15rem;
+  border-bottom: 1px solid #e5ebe8;
+}
+
+.mushaf-clean-row:last-child { border-bottom: none; }
+
+.mushaf-workspace[data-paper="dark"] .mushaf-clean-row { border-bottom-color: #2b3835; }
+
+.mushaf-clean-word {
+  font-family: 'TibyanHafs', 'Amiri', serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #0d6858;
+  min-width: 84px;
+  flex-shrink: 0;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-clean-word { color: #62cdb6; }
+
+.mushaf-clean-desc {
+  font-family: 'Amiri', 'Cairo', serif;
+  font-size: 1.02rem;
+  line-height: 1.9;
+  color: #1e293b;
+  flex: 1;
+  min-width: 0;
+  text-align: justify;
+  text-align-last: start;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-clean-desc { color: #e7ece8; }
+
+.mushaf-root-tag {
+  color: #5d6b67;
+  font-size: 0.75rem;
+}
+
+/* بطاقات إحصاءات السورة داخل نطاق السورة */
+.mushaf-surah-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.4rem;
+}
+
+.mushaf-stat-pill {
+  background: #fbfcf8;
+  border: 1px solid #d5e0dc;
+  border-radius: 8px;
+  padding: 0.4rem 0.6rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.78rem;
+  color: #1e293b;
+}
+
+.mushaf-stat-pill strong {
+  color: #0d6858;
+  font-weight: 800;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-stat-pill {
+  background: #1c2624;
+  border-color: #2d3c56;
+  color: #e7ece8;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-stat-pill strong {
+  color: #62cdb6;
+}
+
+.mushaf-tawjih-note {
+  margin-top: 0.42rem;
+  padding: 0.45rem 0.6rem;
+  background: rgba(13, 104, 88, 0.06);
+  border-inline-start: 3px solid #0d6858;
+  border-radius: 6px;
+  font-family: 'Amiri', 'Cairo', serif;
+  font-size: 0.98rem;
+  line-height: 1.85;
+  color: #1e293b;
+  text-align: justify;
+  text-align-last: start;
+}
+
+.mushaf-tawjih-note strong {
+  color: #0d6858;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-tawjih-note {
+  background: rgba(98, 205, 182, 0.1);
+  border-inline-start-color: #62cdb6;
+  color: #e7ece8;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-tawjih-note strong {
+  color: #62cdb6;
+}
+
+/* بطاقة رصد التجويد وملاحظات الشيخ داخل اللوح الجانبي */
+.mushaf-record-card {
+  background: #fbfcf8;
+  border: 1px solid rgba(13, 104, 88, 0.25);
+  border-radius: 10px;
+  padding: 0.7rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-record-card {
+  background: #1c2624;
+  border-color: rgba(98, 205, 182, 0.28);
+}
+
+.mushaf-record-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.mushaf-record-chip {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  border-radius: 999px;
+  padding: 0.16rem 0.55rem;
+  font-family: inherit;
+  font-size: 0.71rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mushaf-record-chip:hover {
+  border-color: #0d6858;
+  color: #0d6858;
+  background: rgba(13, 104, 88, 0.06);
+}
+
+.mushaf-record-textarea {
+  width: 100%;
+  min-height: 62px;
+  box-sizing: border-box;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0.48rem 0.6rem;
+  font-family: inherit;
+  font-size: 0.82rem;
+  resize: vertical;
+  background: #ffffff;
+  color: #1e293b;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-record-textarea {
+  background: #0f172a;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+.mushaf-record-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.mushaf-record-save-btn {
+  border: none;
+  background: #0d6858;
+  color: #ffffff;
+  border-radius: 8px;
+  padding: 0.4rem 0.78rem;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mushaf-record-save-btn:hover { background: #065f46; }
+
+.mushaf-record-status {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #0d6858;
+}
+
+.mushaf-voice-btn {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #1e293b;
+  border-radius: 8px;
+  padding: 0.34rem 0.62rem;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.mushaf-voice-btn.is-active {
+  background: #fee2e2;
+  border-color: #ef4444;
+  color: #b91c1c;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-voice-btn {
+  background: #1e293b;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+.mushaf-voice-player {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+}
+
+.mushaf-voice-player audio {
+  flex: 1;
+  height: 32px;
+  min-width: 0;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-drawer-tabs {
+  background: #0b1220;
+  border-bottom-color: #2d3c56;
+}
+
+.mushaf-dtab {
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.38rem 0.2rem;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-dtab { color: #cbd5e1; }
+
+.mushaf-dtab.active {
+  background: #047857;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(4, 120, 87, 0.25);
+}
+
+.mushaf-drawer-body {
+  flex: 1 1 0%;
+  overflow-y: auto;
+  padding: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  min-width: 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(13, 104, 88, 0.28) transparent;
+}
+
+.mushaf-drawer-body::-webkit-scrollbar {
+  width: 5px;
+}
+
+.mushaf-drawer-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.mushaf-drawer-body::-webkit-scrollbar-thumb {
+  background: rgba(13, 104, 88, 0.25);
+  border-radius: 999px;
+}
+
+.mushaf-drawer-body::-webkit-scrollbar-thumb:hover {
+  background: rgba(13, 104, 88, 0.45);
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-drawer-body {
+  scrollbar-color: rgba(98, 205, 182, 0.3) transparent;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-drawer-body::-webkit-scrollbar-thumb {
+  background: rgba(98, 205, 182, 0.28);
+}
+
+/* البطاقة المثبتة للآية/الكلمة المختارة (أسلوب مبين) */
+.mushaf-pinned-ayah-card {
+  margin: 0.55rem 0.75rem 0;
+  padding: 0.65rem 0.8rem;
+  background: #fbfcf8;
+  border: 1px solid rgba(13, 104, 88, 0.24);
+  border-radius: 10px;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+.mushaf-pinned-ayah-card.hidden { display: none !important; }
+
+.mushaf-workspace[data-paper="dark"] .mushaf-pinned-ayah-card {
+  background: #1c2624;
+  border-color: rgba(98, 205, 182, 0.28);
+}
+
+.mushaf-pinned-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #0d6858;
+  margin-bottom: 0.35rem;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-pinned-meta { color: #62cdb6; }
+
+.mushaf-pinned-text {
+  font-family: 'TibyanHafs', 'Amiri', serif;
+  font-size: 1.12rem;
+  line-height: 1.85;
+  color: #1b2321;
+  text-align: center;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-pinned-text { color: #e7ece8; }
+
+.mushaf-drawer-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  border-top: 1px solid #e2e8f0;
+  background: #f8fafc;
+  flex-shrink: 0;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-drawer-footer {
+  background: #0f172a;
+  border-top-color: #2d3c56;
+}
+
+.mushaf-drawer-nav-btn {
+  flex: 1;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #1e293b;
+  border-radius: 8px;
+  padding: 0.38rem 0.6rem;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.mushaf-drawer-nav-btn:hover {
+  background: rgba(13, 104, 88, 0.08);
+  border-color: #0d6858;
+  color: #0d6858;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-drawer-nav-btn {
+  background: #1e293b;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+@media (max-width: 768px) {
+  .mushaf-workspace {
+    flex-direction: column;
+  }
+  .mushaf-scholarly-drawer {
+    width: 100%;
+    max-width: 100%;
+    height: 54dvh;
+    border-inline-start: none;
+    border-top: 1.5px solid #cbd5e1;
+    border-start-start-radius: 14px;
+    border-start-end-radius: 14px;
+    box-shadow: 0 -8px 28px rgba(15, 23, 42, 0.22);
+  }
+}
+
+.mushaf-sch-section-title {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #065f46;
+  padding-bottom: 0.25rem;
+  border-bottom: 1.5px solid rgba(4, 120, 87, 0.25);
+  margin-top: 0.25rem;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-sch-section-title {
+  color: #6ee7b7;
+  border-bottom-color: rgba(110, 231, 183, 0.25);
+}
+
+.mushaf-sim-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 0.68rem 0.78rem;
+  background: #fffdf7;
+}
+
+.mushaf-sim-card.highlighted-word {
+  border-color: #dc2626;
+  background: #fef2f2;
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.15);
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-sim-card {
+  background: #0f172a;
+  border-color: #2d3c56;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-sim-card.highlighted-word {
+  border-color: #f87171;
+  background: #2b141a;
+}
+
+.mushaf-sim-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin-bottom: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #047857;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-sim-card-head { color: #6ee7b7; }
+
+.mushaf-qiraah-word-badge {
+  display: inline-block;
+  font-family: 'TibyanHafs', 'Amiri', serif;
+  font-size: 1.15rem;
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-qiraah-word-badge { color: #fca5a5; }
+
+.mushaf-qiraah-line {
+  font-family: 'Amiri', 'Cairo', serif;
+  font-size: 1rem;
+  line-height: 1.88;
+  color: #1e293b;
+  padding: 0.35rem 0.5rem;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.03);
+  margin-top: 0.3rem;
+  text-align: start;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-qiraah-line {
+  color: #e2e8f0;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.mushaf-riwayat-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.38rem;
+  padding-top: 0.3rem;
+  border-top: 1px dashed rgba(4, 120, 87, 0.18);
+}
+
+.mushaf-riwayah-tag {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #065f46;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: 999px;
+  padding: 0.08rem 0.55rem;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-riwayah-tag {
+  color: #a7f3d0;
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(110, 231, 183, 0.35);
+}
+
+.mushaf-shahed-verse {
+  font-family: 'Amiri', serif;
+  font-size: 1.05rem;
+  line-height: 1.9;
+  color: #1e293b;
+  padding: 0.35rem 0.55rem;
+  border-inline-start: 3px solid #d4af37;
+  background: rgba(212, 175, 55, 0.08);
+  border-radius: 4px;
+  margin-top: 0.3rem;
+  text-align: start;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-shahed-verse {
+  color: #f8fafc;
+  background: rgba(212, 175, 55, 0.12);
+}
+
+.mushaf-sim-card-text {
+  font-family: 'TibyanHafs', 'Amiri Quran', serif;
+  font-size: 1.18rem;
+  line-height: 1.85;
+  color: #0f172a;
+  text-align: justify;
+  text-align-last: start;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-sim-card-text { color: #f1f5f9; }
+
+.mushaf-sim-jump-btn {
+  border: 1px solid #047857;
+  background: rgba(4, 120, 87, 0.08);
+  color: #047857;
+  border-radius: 6px;
+  padding: 0.2rem 0.5rem;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mushaf-sim-jump-btn:hover { background: #047857; color: #ffffff; }
+
+/* وضع التجويد الملوّن */
+.mushaf-tajweed-stage {
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 1rem 1.25rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+.mushaf-tajweed-stage.hidden { display: none !important; }
+
+.mushaf-tajweed-sheet {
+  width: 100%;
+  max-width: 820px;
+  background: #fffdf7;
+  border: 2px solid #d4af37;
+  border-radius: 14px;
+  padding: 1.25rem 1.5rem;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-tajweed-sheet {
+  background: #1e293b;
+  border-color: #b45309;
+  color: #f8fafc;
+}
+
+.mushaf-tajweed-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.9rem;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.45);
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #065f46;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-tajweed-meta { color: #fcd34d; }
+
+.mushaf-tajweed-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.55rem;
+  padding: 0.55rem 0.75rem;
+  margin-bottom: 0.95rem;
+  border-radius: 10px;
+  background: rgba(6, 95, 70, 0.06);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-tajweed-legend { background: rgba(255, 255, 255, 0.06); }
+.tajweed-legend-pill { display: inline-flex; align-items: center; gap: 0.28rem; }
+.tajweed-legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+
+.mushaf-surah-banner {
+  text-align: center;
+  padding: 0.45rem 0.9rem;
+  margin: 0.85rem 0 0.75rem;
+  background: linear-gradient(90deg, rgba(4, 120, 87, 0.08), rgba(212, 175, 55, 0.22), rgba(4, 120, 87, 0.08));
+  border: 1px solid rgba(212, 175, 55, 0.65);
+  border-radius: 10px;
+  font-family: 'Amiri', serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #065f46;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-surah-banner { color: #fde68a; }
+
+.mushaf-tajweed-flow {
+  font-family: 'TibyanHafs', 'Amiri Quran', 'Scheherazade New', serif;
+  font-size: var(--mushaf-text-size, 1.85rem);
+  line-height: 2.25;
+  text-align: justify;
+  word-spacing: 2px;
+  color: #111827;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-tajweed-flow { color: #f1f5f9; }
+.mushaf-ayah-inline { display: inline; border-radius: 6px; padding-inline: 2px; }
+.mushaf-ayah-inline:hover { background: rgba(212, 175, 55, 0.16); }
+
+.mushaf-ayah-num-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Cairo', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #065f46;
+  background: rgba(4, 120, 87, 0.1);
+  border: 1px solid rgba(4, 120, 87, 0.3);
+  border-radius: 999px;
+  padding: 0 0.42rem;
+  margin-inline: 0.2rem;
+  vertical-align: middle;
+  line-height: 1.5;
+}
+
+.mushaf-sim-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.18rem;
+  font-family: 'Cairo', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #92400e;
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  border-radius: 999px;
+  padding: 0.05rem 0.45rem;
+  margin-inline-end: 0.25rem;
+  vertical-align: middle;
+  cursor: pointer;
+  line-height: 1.5;
+}
+
+/* ألوان أحكام التجويد */
+.tj-lamShamsiyah, .tj-droppedLetter, .tj-hamzatWaslSilent { color: #94a3b8; }
+.tj-idghamBilaGhunnah { color: #64748b; }
+.tj-idghamGhunnah, .tj-generalGhunnah { color: #16a34a; }
+.tj-ikhfaaLight, .tj-ikhfaaHeavy { color: #db2777; }
+.tj-iqlaab { color: #0284c7; }
+.tj-qalqalah { color: #2563eb; }
+.tj-tafkhim { color: #0f766e; }
+.tj-maddNatural, .tj-maddNaturalMiniature { color: #d97706; }
+.tj-maddSukoon { color: #ea580c; }
+.tj-maddSeparated { color: #e11d48; }
+.tj-maddConnected { color: #dc2626; }
+.tj-maddNecessary { color: #991b1b; font-weight: 700; }
+
+.mushaf-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.34rem 0.9rem;
+  background: #0f172a;
+  color: #cbd5e1;
+  font-size: 0.78rem;
+  flex-shrink: 0;
+}
+
+.btn-mushaf-viewer-ayah {
+  background: linear-gradient(135deg, #047857, #065f46);
+  color: #ffffff;
+  border: none;
+  border-radius: 7px;
+  padding: 0.32rem 0.7rem;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+@media (max-width: 900px) {
+  #btnMushafSpread { display: none !important; }
+  .mushaf-scholarly-drawer {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: 340px;
+    min-width: 0;
+    max-width: 92vw;
+    aspect-ratio: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .mushaf-toolbar { padding: 0.42rem 0.55rem; gap: 0.35rem; }
+  .mushaf-brand-title { display: none; }
+  .mushaf-ornate-card { padding: 5px 7px 4px; }
+  .mushaf-tajweed-sheet { padding: 0.9rem 1rem; }
+  .mushaf-tajweed-flow { font-size: var(--mushaf-text-size, 1.5rem); }
+  .mushaf-scholarly-drawer {
+    position: static;
+    width: 100%;
+    max-width: 100%;
+    height: 54dvh;
+    aspect-ratio: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .mushaf-mode-btn, .mushaf-btn { font-size: 0.72rem; padding: 0.25rem 0.42rem; }
+  .mushaf-kuwait-stage { padding: 0.25rem; }
+  .mushaf-status-bar { font-size: 0.7rem; }
+}
+
+/* =====================================================================
+   تنسيق جدول الأصول والشواهد والهوامش وألوان أوجه القراءات (مصحف الكويت)
+   ===================================================================== */
+.mushaf-osoul-table {
+  display: flex;
+  flex-direction: column;
+  border: 1.5px solid #d6cbb5;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fffdf8;
+  margin-top: 0.35rem;
+}
+
+.mushaf-osoul-row {
+  display: grid;
+  grid-template-columns: 108px 1fr;
+  border-bottom: 1px solid #e7decb;
+}
+
+.mushaf-osoul-row:last-child {
+  border-bottom: none;
+}
+
+.mushaf-osoul-key {
+  padding: 0.7rem 0.65rem;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #b91c1c;
+  background: rgba(245, 238, 224, 0.55);
+  border-inline-end: 1px solid #e7decb;
+  display: flex;
+  align-items: flex-start;
+}
+
+.mushaf-osoul-val {
+  padding: 0.65rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.mushaf-osoul-entry {
+  padding-bottom: 0.4rem;
+  border-bottom: 1px dashed rgba(148, 163, 184, 0.28);
+}
+
+.mushaf-osoul-entry:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.mushaf-osoul-word {
+  font-family: 'TibyanHafs', 'Amiri', serif;
+  font-size: 1.06rem;
+  font-weight: 700;
+  color: #0369a1;
+}
+
+.mushaf-osoul-ayah {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #64748b;
+  margin-inline-start: 0.25rem;
+}
+
+.mushaf-osoul-notes {
+  font-size: 0.82rem;
+  line-height: 1.65;
+  color: #1e293b;
+  margin-top: 0.15rem;
+}
+
+.mushaf-kuwait-red {
+  color: #e2001a;
+  font-weight: 800;
+}
+
+/* أنماط النصوص الغنية لمصحف الكويت (الشواهد، الهوامش، القراءات) — WebKit Shaping Safe */
+.mushaf-rt-red {
+  color: #e2001a;
+}
+
+.mushaf-rt-red-bold {
+  color: #e2001a;
+  font-weight: 800;
+}
+
+.mushaf-rt-bold {
+  font-weight: 800;
+}
+
+.mushaf-rt-blue {
+  color: #006ab3;
+}
+
+.mushaf-rt-green {
+  color: #047857;
+}
+
+.mushaf-rt-uth,
+.mushaf-rt-blue-uth,
+.mushaf-rt-green-uth,
+.mushaf-rt-red-uth {
+  font-family: 'TibyanHafs', 'Amiri', serif;
+  font-size: 1.12em;
+  font-weight: 400;
+}
+
+.mushaf-rt-blue-uth {
+  color: #006ab3;
+}
+
+.mushaf-rt-green-uth {
+  color: #047857;
+}
+
+.mushaf-rt-red-uth {
+  color: #e2001a;
+}
+
+/* عزل صارم لخطوط الضبط القرائي الخاصة (212 KB) بلا تعريض اصطناعي */
+.mushaf-kn-1,
+.mushaf-kn-2,
+.mushaf-kn-3 {
+  font-weight: 400 !important;
+  font-style: normal !important;
+  font-size: 1.18em;
+  line-height: 1.4;
+  display: inline-block;
+  vertical-align: baseline;
+}
+
+.mushaf-kn-1 { font-family: 'KuwaitKn1'; }
+.mushaf-kn-2 { font-family: 'KuwaitKn2'; }
+.mushaf-kn-3 { font-family: 'KuwaitKn3'; }
+
+/* بطاقات الهوامش والشواهد والقراءات بأسلوب مصحف الكويت */
+.mushaf-hawamesh-card {
+  padding: 0.72rem 0.85rem;
+}
+
+.mushaf-hawamesh-line {
+  font-family: 'Amiri', 'Traditional Arabic', serif;
+  font-size: 0.98rem;
+  line-height: 1.95;
+  text-align: start;
+  margin-bottom: 0.25rem;
+  color: #1e293b;
+}
+
+.mushaf-hawamesh-line:last-child {
+  margin-bottom: 0;
+}
+
+.mushaf-shawahed-card {
+  padding: 0.7rem 0.85rem;
+}
+
+.mushaf-kuwait-qiraat-card {
+  padding: 0.72rem 0.85rem;
+}
+
+.mushaf-kuwait-qiraat-head {
+  font-family: 'Amiri', 'Traditional Arabic', serif;
+  font-size: 1.05rem;
+  line-height: 1.8;
+  margin-bottom: 0.45rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px dashed rgba(148, 163, 184, 0.35);
+  text-align: start;
+}
+
+.mushaf-kuwait-reading-line {
+  font-family: 'Amiri', 'Traditional Arabic', serif;
+  font-size: 0.98rem;
+  line-height: 1.85;
+  text-align: start;
+  margin-bottom: 0.3rem;
+  color: #1e293b;
+}
+
+.mushaf-kuwait-reading-line:last-child {
+  margin-bottom: 0;
+}
+
+/* قسم التفصيل الموسوعي القابل للطي (بلا تكرار) */
+.mushaf-enc-details {
+  margin-top: 0.85rem;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 12px;
+  background: rgba(248, 250, 252, 0.65);
+  overflow: hidden;
+}
+
+.mushaf-enc-summary {
+  cursor: pointer;
+  padding: 0.62rem 0.85rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #0f766e;
+  list-style: none;
+  user-select: none;
+}
+
+.mushaf-enc-summary::-webkit-details-marker {
+  display: none;
+}
+
+.mushaf-enc-body {
+  padding: 0.45rem 0.65rem 0.65rem;
+  border-top: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.mushaf-face-green {
+  color: #047857;
+}
+
+.mushaf-face-blue {
+  color: #0369a1;
+}
+
+.mushaf-shahed-durrah {
+  border-inline-start-color: #047857 !important;
+  margin-top: 0.35rem;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-osoul-table {
+  background: #0f172a;
+  border-color: #334155;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-osoul-row {
+  border-bottom-color: #1e293b;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-osoul-key {
+  background: rgba(30, 41, 59, 0.75);
+  border-inline-end-color: #334155;
+  color: #fca5a5;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-osoul-word {
+  color: #38bdf8;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-osoul-notes {
+  color: #e2e8f0;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-kuwait-red,
+.mushaf-workspace[data-paper="dark"] .mushaf-rt-red,
+.mushaf-workspace[data-paper="dark"] .mushaf-rt-red-bold,
+.mushaf-workspace[data-paper="dark"] .mushaf-rt-red-uth {
+  color: #fb7185;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-face-green,
+.mushaf-workspace[data-paper="dark"] .mushaf-rt-green,
+.mushaf-workspace[data-paper="dark"] .mushaf-rt-green-uth {
+  color: #34d399;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-face-blue,
+.mushaf-workspace[data-paper="dark"] .mushaf-rt-blue,
+.mushaf-workspace[data-paper="dark"] .mushaf-rt-blue-uth {
+  color: #38bdf8;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-hawamesh-line,
+.mushaf-workspace[data-paper="dark"] .mushaf-kuwait-reading-line,
+.mushaf-workspace[data-paper="dark"] .mushaf-kuwait-qiraat-head {
+  color: #e2e8f0;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-enc-details {
+  background: rgba(15, 23, 42, 0.65);
+  border-color: #334155;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-enc-summary {
+  color: #5eead4;
+}
+
+/* ضمان عدم التمرير الأفقي على مقاس الهاتف 375px */
+@media (max-width: 480px) {
+  .mushaf-drawer-tabs .mushaf-dtab {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-inline: 0.25rem;
+    font-size: 0.72rem;
+  }
+  .mushaf-sim-card-head {
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+}
+
+
+/* ============================================================================
+   علامات الركوع (ع) ومتشابهات العبارات في عارض المصحف الجامع
+   ============================================================================ */
+.mushaf-ruku-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.3em;
+  height: 1.3em;
+  margin-inline: 0.18em;
+  border-radius: 50%;
+  background: rgba(2, 132, 199, 0.12);
+  color: #0369a1;
+  border: 1px solid rgba(2, 132, 199, 0.42);
+  font-family: 'Amiri', serif;
+  font-size: 0.68em;
+  font-weight: 800;
+  vertical-align: middle;
+  cursor: help;
+}
+.mushaf-workspace[data-paper="dark"] .mushaf-ruku-mark {
+  background: rgba(56, 189, 248, 0.16);
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.45);
+}
+
+.mushaf-ruku-info-pill {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding: 0.42rem 0.7rem;
+  border-radius: 9px;
+  background: rgba(2, 132, 199, 0.08);
+  border: 1px solid rgba(2, 132, 199, 0.25);
+  color: #0369a1;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.mushaf-ruku-info-pill.is-end {
+  background: rgba(5, 150, 105, 0.09);
+  border-color: rgba(5, 150, 105, 0.3);
+  color: #047857;
+}
+.mushaf-ruku-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: currentColor;
+  color: #ffffff !important;
+  font-family: 'Amiri', serif;
+  font-size: 0.85rem;
+}
+.mushaf-ruku-mini::first-letter { color: #ffffff; }
+
+.mushaf-mut-subtabs {
+  display: flex;
+  gap: 0.45rem;
+  margin-block: 0.35rem;
+}
+.mushaf-mut-subtab {
+  flex: 1;
+  padding: 0.42rem 0.65rem;
+  border-radius: 9px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.mushaf-mut-subtab.active {
+  background: #047857;
+  border-color: #047857;
+  color: #ffffff;
+}
+
+.mushaf-phrase-card {
+  border-inline-start: 3px solid #0284c7;
+}
+.mushaf-phrase-title {
+  font-family: 'TibyanHafs', 'Amiri', serif;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #0369a1;
+}
+.mushaf-phrase-count {
+  font-size: 0.76rem;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(2, 132, 199, 0.1);
+  color: #0369a1;
+  font-weight: 700;
+}
+.mushaf-ending-badge {
+  font-size: 0.74rem;
+  padding: 0.12rem 0.48rem;
+  border-radius: 999px;
+  background: rgba(217, 119, 6, 0.12);
+  color: #b45309;
+  font-weight: 700;
+}
+.mushaf-phrase-matches {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.45rem;
+}
+.mushaf-phrase-match-row {
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.03);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+.mushaf-phrase-mark {
+  background: rgba(245, 158, 11, 0.24);
+  color: inherit;
+  padding: 0.02rem 0.22rem;
+  border-radius: 4px;
+}
+.mushaf-reason-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+.mushaf-reason-pill {
+  font-size: 0.74rem;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(15, 118, 110, 0.1);
+  color: #0f766e;
+  font-weight: 700;
+}
+
+.mushaf-workspace[data-paper="dark"] .mushaf-mut-subtab {
+  background: #1e293b;
+  border-color: #334155;
+  color: #cbd5e1;
+}
+.mushaf-workspace[data-paper="dark"] .mushaf-mut-subtab.active {
+  background: #059669;
+  border-color: #10b981;
+  color: #ffffff;
+}
+.mushaf-workspace[data-paper="dark"] .mushaf-phrase-title {
+  color: #38bdf8;
+}
+.mushaf-workspace[data-paper="dark"] .mushaf-phrase-match-row {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(148, 163, 184, 0.18);
+}
+.mushaf-workspace[data-paper="dark"] .mushaf-phrase-mark {
+  background: rgba(245, 158, 11, 0.32);
+  color: #fef08a;
+}

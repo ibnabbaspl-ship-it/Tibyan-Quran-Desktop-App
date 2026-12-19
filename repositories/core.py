@@ -532,6 +532,32 @@ def get_resolved_albahes_db_path() -> str:
 ALBAHES_DB_PATH = get_resolved_albahes_db_path()
 
 
+def get_resolved_reference_db_path() -> str:
+    """استكشاف ديناميكي مرن لمسار القاعدة المرجعية القرآنية quran_reference.db"""
+    env_path = os.environ.get("REFERENCE_DB_PATH")
+    if env_path and os.path.exists(env_path):
+        return env_path
+
+    main_db = os.environ.get("QURAN_DB_PATH", DB_PATH)
+    if main_db:
+        sibling_path = os.path.join(os.path.dirname(os.path.abspath(main_db)), "quran_reference.db")
+        if os.path.exists(sibling_path):
+            return sibling_path
+
+    local_data_path = os.path.join(DB_DIR, "quran_reference.db")
+    if os.path.exists(local_data_path):
+        return local_data_path
+
+    adjacent_path = os.path.join(PROJECT_ROOT_DIR, "quran_reference.db")
+    if os.path.exists(adjacent_path):
+        return adjacent_path
+
+    return os.path.join(os.path.dirname(os.path.abspath(main_db)), "quran_reference.db") if main_db else local_data_path
+
+
+REFERENCE_DB_PATH = get_resolved_reference_db_path()
+
+
 BACKUP_ROOT_DIR = os.path.join(PROJECT_ROOT_DIR, "backups")
 
 
@@ -674,12 +700,42 @@ def restore_database_from_backup(filename: str) -> Dict[str, Any]:
             print(f"[تحذير] تعذر حفظ نسخة ما قبل الاسترجاع عبر backup API: {e}")
             import shutil
             shutil.copy2(DB_PATH, pre_restore_path)
+
+        # تدوير نسخ ما قبل الاسترجاع والاحتفاظ بآخر 5 نسخ فقط لحفظ مساحة القرص
+        try:
+            pre_existing = [
+                os.path.join(AUTO_BACKUP_DIR, f) for f in os.listdir(AUTO_BACKUP_DIR)
+                if f.startswith("quran_tajweed_pre_restore_") and f.endswith(".db")
+            ]
+            pre_existing.sort(key=os.path.getmtime)
+            while len(pre_existing) > 5:
+                oldest_pre = pre_existing.pop(0)
+                try:
+                    os.remove(oldest_pre)
+                except OSError:
+                    pass
+        except Exception:
+            pass
             
-    # 2. إغلاق كافة الاتصالات النشطة
+    # 0. التحقق المسبق من سلامة ملف النسخة الاحتياطية قبل المساس بالقاعدة الحية
+    try:
+        chk_src = sqlite3.connect(f"file:{target_backup_path}?mode=ro", uri=True, timeout=10.0)
+        try:
+            ic_src = chk_src.execute("PRAGMA integrity_check;").fetchone()[0]
+            if ic_src != "ok":
+                raise ValueError(f"ملف النسخة الاحتياطية تالف (integrity_check={ic_src})")
+        finally:
+            chk_src.close()
+    except Exception as e:
+        raise ValueError(f"تعذر التحقق من سلامة النسخة الاحتياطية: {e}")
+
+    # 2. إغلاق كافة الاتصالات النشطة وإعادة تهيئة حالة WAL للمسار
     close_all_active_connections()
+    with _connections_lock:
+        _wal_initialized_paths.discard(DB_PATH)
     
     # 3. إزالة ملفات WAL القديمة إن وجدت لمنع تداخل الصفحات مع القاعدة المستعادة
-    for ext in ["-wal", "-shm"]:
+    for ext in ["-wal", "-shm", "-journal"]:
         p = DB_PATH + ext
         if os.path.exists(p):
             try:
@@ -694,14 +750,21 @@ def restore_database_from_backup(filename: str) -> Dict[str, Any]:
     dst_b.close()
     src_b.close()
     
-    # 5. تنظيف وضبط الوضع المتسق للقاعدة المستعادة حديثاً
+    # 5. ترقية النسخة المستعادة تلقائياً (بما في ذلك النسخ القديمة بحجم 30 MB ما قبل v005) وضبط الوضع المتسق
     try:
-        c_post = sqlite3.connect(DB_PATH, timeout=10.0)
-        c_post.execute("PRAGMA wal_checkpoint(TRUNCATE);")
-        c_post.execute("PRAGMA optimize;")
-        c_post.close()
-    except Exception:
-        pass
+        c_post = sqlite3.connect(DB_PATH, timeout=15.0)
+        try:
+            c_post.execute("PRAGMA journal_mode=WAL;")
+            c_post.execute("PRAGMA synchronous=NORMAL;")
+            c_post.execute("PRAGMA foreign_keys=ON;")
+            from repositories.migrations import run_migrations
+            run_migrations(c_post)
+            c_post.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+            c_post.execute("PRAGMA optimize;")
+        finally:
+            c_post.close()
+    except Exception as e:
+        print(f"[تحذير] خطأ غير قاتل أثناء ترقية القاعدة بعد الاستعادة: {e}")
     
     return {
         "success": True,
@@ -713,6 +776,69 @@ def restore_database_from_backup(filename: str) -> Dict[str, Any]:
 _active_connections = set()
 _connections_lock = threading.Lock()
 _wal_initialized_paths = set()
+
+_ref_thread_local = threading.local()
+_ref_all_connections = set()
+_ref_lock = threading.Lock()
+
+
+class _ReadOnlyProxyConnection:
+    """غلاف اتصال خفيف للقراءة فقط يمنع إغلاقه الفردي لإعادة استخدامه بكفاءة داخل الخيط نفسه"""
+    def __init__(self, conn: sqlite3.Connection):
+        self._conn = conn
+
+    def close(self):
+        pass
+
+    def __getattr__(self, name):
+        return getattr(self._conn, name)
+
+
+def close_reference_connections():
+    """إغلاق كافة اتصالات القاعدة المرجعية quran_reference.db عند الإغلاق التام للنظام"""
+    with _ref_lock:
+        conns = list(_ref_all_connections)
+        _ref_all_connections.clear()
+    for c in conns:
+        try:
+            c.close()
+        except Exception:
+            pass
+    if hasattr(_ref_thread_local, "conn"):
+        _ref_thread_local.conn = None
+    if hasattr(_ref_thread_local, "path"):
+        _ref_thread_local.path = None
+
+
+def get_reference_connection() -> sqlite3.Connection:
+    """
+    الحصول على اتصال للقراءة فقط (Read-Only) للقاعدة المرجعية quran_reference.db
+    معزولاً بالخيط (threading.local) لتفادي تعارض المؤشرات في FastAPI.
+    عند عدم توفر quran_reference.db (مثلاً في بيئة اختبارية معزولة)، يتم الرجوع لـ get_connection().
+    """
+    resolved = get_resolved_reference_db_path()
+    if not os.path.exists(resolved):
+        return get_connection()
+
+    cur_conn = getattr(_ref_thread_local, "conn", None)
+    cur_path = getattr(_ref_thread_local, "path", None)
+    if cur_conn is not None and cur_path == resolved:
+        try:
+            cur_conn.execute("SELECT 1;")
+            return _ReadOnlyProxyConnection(cur_conn)
+        except Exception:
+            _ref_thread_local.conn = None
+
+    conn = sqlite3.connect(f"file:{resolved}?mode=ro", uri=True, timeout=15.0)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA query_only = ON;")
+    conn.execute("PRAGMA cache_size = -16000;")
+    conn.execute("PRAGMA temp_store = MEMORY;")
+    with _ref_lock:
+        _ref_all_connections.add(conn)
+    _ref_thread_local.conn = conn
+    _ref_thread_local.path = resolved
+    return _ReadOnlyProxyConnection(conn)
 
 
 class TrackedConnection(sqlite3.Connection):
@@ -744,10 +870,12 @@ def get_connection() -> sqlite3.Connection:
     with _connections_lock:
         if db_path not in _wal_initialized_paths:
             conn.execute("PRAGMA journal_mode = WAL;")
+            conn.execute("PRAGMA synchronous = NORMAL;")
             _wal_initialized_paths.add(db_path)
         _active_connections.add(conn)
     conn.execute("PRAGMA busy_timeout = 60000;")
     conn.execute("PRAGMA foreign_keys = ON;")
+    conn.execute("PRAGMA temp_store = MEMORY;")
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -766,24 +894,32 @@ def get_db():
 
 def checkpoint_and_close_all_databases() -> Dict[str, Any]:
     """
-    تحرير كامل لكافة ملفات وقواعد بيانات ويندوز عبر تقليص سجلات WAL
-    (PRAGMA wal_checkpoint(TRUNCATE)) وإغلاق أي اتصالات نشطة،
-    مما يضمن عدم بقاء أي ملف مقفل في ويندوز نهائياً.
+    تحرير كامل لكافة ملفات وقواعد بيانات ويندوز عبر إغلاق جميع اتصالات القراءة فقط
+    وتقليص سجلات WAL لقاعدة النشاط اليومي القابلة للكتابة فقط (PRAGMA wal_checkpoint(TRUNCATE)).
     """
     close_all_active_connections()
-    from repositories.quran_albahes_repo import close_albahes_connection
-    close_albahes_connection()
-    db_files = [DB_PATH, get_resolved_albahes_db_path()]
+    close_reference_connections()
+    try:
+        from repositories.quran_albahes_repo import close_albahes_connection
+        close_albahes_connection()
+    except Exception:
+        pass
+    try:
+        from routers.mushaf import close_mushaf_connections
+        close_mushaf_connections()
+    except Exception:
+        pass
+
     results = {}
-    for p in db_files:
-        if os.path.exists(p):
-            try:
-                c = sqlite3.connect(p, timeout=5.0)
-                c.execute("PRAGMA wal_checkpoint(TRUNCATE);")
-                c.execute("PRAGMA optimize;")
-                c.close()
-                results[os.path.basename(p)] = "checkpointed_and_released"
-            except Exception as e:
-                results[os.path.basename(p)] = f"error: {str(e)}"
+    active_rw_path = os.environ.get("QURAN_DB_PATH", DB_PATH)
+    if active_rw_path and os.path.exists(active_rw_path):
+        try:
+            c = sqlite3.connect(active_rw_path, timeout=5.0)
+            c.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+            c.execute("PRAGMA optimize;")
+            c.close()
+            results[os.path.basename(active_rw_path)] = "checkpointed_and_released"
+        except Exception as e:
+            results[os.path.basename(active_rw_path)] = f"error: {str(e)}"
     return results
 

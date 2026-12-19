@@ -14,6 +14,19 @@ SHELL_PATH = os.path.join(TEMPLATES_DIR, "index.shell.html")
 OUTPUT_HTML_PATH = os.path.join(BASE_DIR, "static", "index.html")
 
 
+def get_app_version() -> str:
+    """قراءة رقم الإصدار المعتمد من security_utils.py كمصدر حقيقة وحيد."""
+    sec_path = os.path.join(BASE_DIR, "security_utils.py")
+    if os.path.exists(sec_path):
+        with open(sec_path, "r", encoding="utf-8") as sf:
+            for line in sf:
+                if "APP_VERSION" in line and "=" in line:
+                    m = re.search(r'["\']([^"\']+)["\']', line)
+                    if m:
+                        return m.group(1).lstrip("v")
+    return "1.0.0"
+
+
 def build_index_html() -> str:
     if not os.path.exists(SHELL_PATH):
         raise FileNotFoundError(f"القالب الرئيسي غير موجود: {SHELL_PATH}")
@@ -30,6 +43,7 @@ def build_index_html() -> str:
             return pf.read().rstrip("\n")
 
     assembled = re.sub(r"<!--\s*@include\s+([^\s]+)\s*-->", _replace_include, shell_content)
+    assembled = assembled.replace("{{APP_VERSION}}", get_app_version())
 
     with open(OUTPUT_HTML_PATH, "w", encoding="utf-8") as out:
         out.write(assembled)

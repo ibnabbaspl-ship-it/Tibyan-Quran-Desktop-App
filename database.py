@@ -455,7 +455,7 @@ def init_db():
 
         for row in rows_to_update:
 
-            div = get_quran_division(surah=row["surah"], ayah=row["from_verse"], page=row["page_number"], conn=conn)
+            div = get_quran_division(surah=row["surah"], ayah=row["from_verse"], page=row["page_number"])
 
             if div:
 
@@ -885,45 +885,27 @@ def init_db():
 
         """)
 
-    # 7. جدول المصحف الشريف للبحث المباشر عن الآيات (Quran Mushaf)
-
-    cursor.execute("""
-
-    CREATE TABLE IF NOT EXISTS quran_mushaf (
-
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-
-        surah_number INTEGER,
-
-        surah_name TEXT NOT NULL,
-
-        ayah_number INTEGER NOT NULL,
-
-        page_number INTEGER NOT NULL,
-
-        ayah_text TEXT NOT NULL
-
-    );
-
-    """)
-
-    cursor.execute("CREATE INDEX IF NOT EXISTS idx_mushaf_lookup ON quran_mushaf (surah_name, ayah_number);")
-
-    # 8. التحقق من وجود جداول التقسيم القرآني وتعبئتها إن كانت فارغة
-
-    cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='quran_rub';")
-
-    if not cursor.fetchone():
-
-        try:
-
-            from populate_quran_divisions import setup_quran_divisions
-
-            setup_quran_divisions()
-
-        except Exception as e:
-
-            print(f"Warning during setup_quran_divisions: {e}")
+    # 7-8. الجداول المرجعية (quran_mushaf و quran_rub) أصبحت في القاعدة المرجعية المنفصلة quran_reference.db
+    # لا نعيد إنشاءها داخل quran_tajweed.db عند توفر القاعدة المرجعية المنفصلة
+    if not os.path.exists(get_resolved_reference_db_path()):
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS quran_mushaf (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            surah_number INTEGER,
+            surah_name TEXT NOT NULL,
+            ayah_number INTEGER NOT NULL,
+            page_number INTEGER NOT NULL,
+            ayah_text TEXT NOT NULL
+        );
+        """)
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_mushaf_lookup ON quran_mushaf (surah_name, ayah_number);")
+        cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='quran_rub';")
+        if not cursor.fetchone():
+            try:
+                from populate_quran_divisions import setup_quran_divisions
+                setup_quran_divisions()
+            except Exception as e:
+                print(f"Warning during setup_quran_divisions: {e}")
 
     # 9. جدول المسارات القرائية للطالب (Student Reading Paths)
 

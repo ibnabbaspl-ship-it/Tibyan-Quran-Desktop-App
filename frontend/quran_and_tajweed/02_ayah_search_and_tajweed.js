@@ -597,6 +597,18 @@ function updateQuranDivisionUI(div) {
 
     if (divOverall) divOverall.textContent = div.rub_overall ? `الربع ${div.rub_overall} عام` : '';
 
+    const divRuku = document.getElementById('divRukuPill');
+    if (divRuku) {
+      if (div.ruku_number) {
+        divRuku.textContent = div.is_ruku_end
+          ? `ع الركوع ${div.surah_ruku_number} • نهاية ركوع`
+          : `ع الركوع ${div.surah_ruku_number} (${div.ruku_number} عام)`;
+        divRuku.style.display = 'inline-flex';
+      } else {
+        divRuku.style.display = 'none';
+      }
+    }
+
     if (divText) divText.textContent = `۞ ${div.rub_start_text || div.start_text || '...'}`;
 
     if (divLoc) {
@@ -981,7 +993,12 @@ function displayLiveAyah(data) {
 
   const pageInput = document.getElementById('sessPageNumber');
 
-  if (viewer) viewer.style.display = 'block';
+  if (viewer) {
+    viewer.style.display = 'block';
+    if (typeof initLiveAyahViewerCollapse === 'function') {
+      initLiveAyahViewerCollapse();
+    }
+  }
 
   if (surahNameEl) surahNameEl.textContent = `سورة ${data.surah_name}`;
 
@@ -1609,6 +1626,7 @@ async function onSessionStudentChanged(forceSwitch = false) {
         if (badgeEl) {
 
           let formattedDate = last.session_date || '--';
+          let dayName = '';
 
           if (last.session_date && last.session_date.includes('-')) {
 
@@ -1617,12 +1635,17 @@ async function onSessionStudentChanged(forceSwitch = false) {
             if (parts.length === 3 && parts[0].length === 4) {
 
               formattedDate = `${parts[2]}-${parts[1]}-${parts[0]}`;
+              const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+              if (!isNaN(d.getTime())) {
+                const days = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+                dayName = days[d.getDay()];
+              }
 
             }
 
           }
 
-          badgeEl.textContent = `بتاريخ: ${formattedDate}`;
+          badgeEl.textContent = dayName ? `${dayName} | ${formattedDate}` : `بتاريخ: ${formattedDate}`;
 
           const gradeStr = last.grade ? ` | التقدير: ${last.grade}` : '';
 
@@ -1632,7 +1655,7 @@ async function onSessionStudentChanged(forceSwitch = false) {
 
             : (last.surah ? ` | سورة ${last.surah}` : '');
 
-          badgeEl.title = `تاريخ الجلسة: ${formattedDate}${surahPart}${gradeStr}`;
+          badgeEl.title = `تاريخ الجلسة: ${dayName ? `${dayName} ` : ''}${formattedDate}${surahPart}${gradeStr}`;
 
         }
 

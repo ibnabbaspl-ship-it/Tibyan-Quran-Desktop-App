@@ -1,0 +1,120 @@
+<!-- ======================================================================== -->
+<!-- نافذة مصحف التبيان الجامع للقراءات العشر (مصحف الكويت + الشواهد والغريب) -->
+<!-- ======================================================================== -->
+<div id="mushafFullViewerModal" class="mushaf-modal-overlay hidden" hidden aria-hidden="true" role="dialog" aria-label="مصحف التبيان الجامع للقراءات العشر">
+  <div class="mushaf-toolbar">
+    <div class="mushaf-toolbar-group">
+      <span class="mushaf-brand-title">📖 مصحف التبيان الجامع</span>
+      <div class="mushaf-mode-tabs" role="tablist">
+        <button type="button" id="btnMushafModeKuwait" class="mushaf-mode-btn active" onclick="setMushafViewerMode('kuwait')" title="مصحف القراءات العشر الملوّن (الوجه الكامل بلا اقتطاع)">📖 المصحف الملوّن</button>
+        <button type="button" id="btnMushafModeTajweed" class="mushaf-mode-btn" onclick="setMushafViewerMode('tajweed')" title="وضع النص العثماني الملوّن بأحكام التجويد">🎨 التجويد الملوّن</button>
+      </div>
+    </div>
+
+    <div class="mushaf-toolbar-group mushaf-nav-controls">
+      <button type="button" class="mushaf-btn" onclick="stepMushafPage(-1)" title="الصفحة السابقة (السهم الأيمن)">▶ السابقة</button>
+      <input type="number" id="mushafPageInput" class="mushaf-page-input" min="1" max="604" value="1" onchange="goToMushafPage(this.value)" aria-label="رقم صفحة المصحف">
+      <span class="mushaf-page-total">/ 604</span>
+      <button type="button" class="mushaf-btn" onclick="stepMushafPage(1)" title="الصفحة التالية (السهم الأيسر)">التالية ◀</button>
+    </div>
+
+    <div class="mushaf-toolbar-group">
+      <button type="button" id="btnMushafSpread" class="mushaf-btn" onclick="toggleMushafSpreadMode()" title="التبديل بين عرض وجه واحد وعرض وجهين متقابلين">📖 وجهان</button>
+      <button type="button" id="btnMushafMono" class="mushaf-btn" onclick="toggleKuwaitMonochrome()" title="التبديل بين المصحف الملوّن للقراءات والأسود النقي">🔴 ملوّن</button>
+      <button type="button" id="btnMushafFontDown" class="mushaf-btn hidden" onclick="adjustMushafTextSize(-0.15)" title="تصغير الخط">A-</button>
+      <button type="button" id="btnMushafFontUp" class="mushaf-btn hidden" onclick="adjustMushafTextSize(0.15)" title="تكبير الخط">A+</button>
+      <button type="button" id="btnMushafScholarlyToggle" class="mushaf-btn" onclick="toggleMushafScholarlyDrawer()" title="إظهار أو إخفاء الدرج العلمي (القراءات، الشواهد، الغريب، المتشابهات)">📚 الدرج العلمي</button>
+      <button type="button" id="btnMushafPaperToggle" class="mushaf-btn" onclick="cycleMushafPaperTheme()" title="تبديل خلفية الورق (كريمي / أبيض / ليلي)">📜 كريمي</button>
+      <button type="button" class="mushaf-btn mushaf-btn-close" onclick="closeMushafViewer()" title="إغلاق (Esc)">✕ إغلاق</button>
+    </div>
+  </div>
+
+  <div id="mushafWorkspace" class="mushaf-workspace" data-paper="cream">
+    <!-- مسرح عرض مصحف الكويت الفاخر (الوجه الكامل بلا اقتطاع + نقاط النقر التفاعلية) -->
+    <div id="mushafKuwaitStage" class="mushaf-kuwait-stage">
+      <div id="mushafSpreadContainer" class="mushaf-spread-container">
+        <!-- الصفحة الأساسية (اليمين في وضع الوجهين) -->
+        <div class="mushaf-ornate-card" id="mushafPrimaryCard">
+          <div class="mushaf-card-top-bar">
+            <span class="mushaf-meta-pill" id="mushafTopSurah">سورة الفاتحة</span>
+            <span class="mushaf-meta-pill" id="mushafTopJuz">الجزء ١</span>
+          </div>
+          <div class="mushaf-img-wrap" id="mushafPrimaryImgWrap">
+            <img id="mushafKuwaitImg" class="mushaf-kuwait-img" src="" alt="صفحة المصحف الشريف" draggable="false">
+            <div id="mushafHotspotsLayer" class="mushaf-hotspots-layer"></div>
+          </div>
+          <div class="mushaf-card-bottom-bar">
+            <span class="mushaf-page-medallion" id="mushafBottomPageNum">١</span>
+          </div>
+        </div>
+
+        <!-- الصفحة المقابلة (اليسار في وضع الوجهين على الشاشات العريضة) -->
+        <div class="mushaf-ornate-card hidden" id="mushafSecondaryCard">
+          <div class="mushaf-card-top-bar">
+            <span class="mushaf-meta-pill" id="mushafTopSurah2">سورة البقرة</span>
+            <span class="mushaf-meta-pill" id="mushafTopJuz2">الجزء ١</span>
+          </div>
+          <div class="mushaf-img-wrap" id="mushafSecondaryImgWrap">
+            <img id="mushafKuwaitImg2" class="mushaf-kuwait-img" src="" alt="الصفحة المقابلة" draggable="false">
+          </div>
+          <div class="mushaf-card-bottom-bar">
+            <span class="mushaf-page-medallion" id="mushafBottomPageNum2">٢</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- مسرح وضع التجويد الملوّن (اختياري) -->
+    <div id="mushafTajweedStage" class="mushaf-tajweed-stage hidden">
+      <div class="mushaf-tajweed-sheet">
+        <div class="mushaf-tajweed-meta">
+          <span id="mushafTajweedSurahsTitle">سورة الفاتحة</span>
+          <span id="mushafTajweedPageMeta">صفحة 1 • الجزء 1</span>
+        </div>
+        <div class="mushaf-tajweed-legend" aria-label="دليل ألوان التجويد">
+          <span class="tajweed-legend-pill"><span class="tajweed-legend-dot" style="background:#16a34a;"></span>غنة / إدغام بغنة</span>
+          <span class="tajweed-legend-pill"><span class="tajweed-legend-dot" style="background:#db2777;"></span>إخفاء</span>
+          <span class="tajweed-legend-pill"><span class="tajweed-legend-dot" style="background:#0284c7;"></span>إقلاب</span>
+          <span class="tajweed-legend-pill"><span class="tajweed-legend-dot" style="background:#2563eb;"></span>قلقلة</span>
+          <span class="tajweed-legend-pill"><span class="tajweed-legend-dot" style="background:#0f766e;"></span>تفخيم</span>
+          <span class="tajweed-legend-pill"><span class="tajweed-legend-dot" style="background:#d97706;"></span>مد طبيعي</span>
+          <span class="tajweed-legend-pill"><span class="tajweed-legend-dot" style="background:#dc2626;"></span>مد واجب / لازم / منفصل</span>
+          <span class="tajweed-legend-pill"><span class="tajweed-legend-dot" style="background:#94a3b8;"></span>حرف غير منطوق</span>
+        </div>
+        <div id="mushafTajweedContent" class="mushaf-tajweed-flow"></div>
+      </div>
+    </div>
+
+    <!-- الدرج العلمي المنظّم (4 تبويبات: القراءات والأصول • الشواهد • الغريب • المتشابهات) -->
+    <aside id="mushafScholarlyDrawer" class="mushaf-scholarly-drawer hidden" aria-label="الدرج العلمي للمصحف">
+      <div class="mushaf-drawer-header">
+        <span id="mushafDrawerTitle">📚 علوم صفحة 1</span>
+        <div class="mushaf-scope-bar" role="group" aria-label="نطاق العرض">
+          <button type="button" class="mushaf-scope-btn active" data-scope="ayah" onclick="setMushafDrawerScope('ayah')">الآية</button>
+          <button type="button" class="mushaf-scope-btn" data-scope="surah" onclick="setMushafDrawerScope('surah')">السورة</button>
+          <button type="button" class="mushaf-scope-btn" data-scope="page" onclick="setMushafDrawerScope('page')">الصفحة</button>
+        </div>
+        <button type="button" class="mushaf-sim-jump-btn" onclick="closeMushafScholarlyDrawer()" title="إغلاق الدرج">✕</button>
+      </div>
+      <div class="mushaf-drawer-tabs" role="tablist">
+        <button type="button" class="mushaf-dtab active" data-tab="tafsir" onclick="setMushafDrawerTab('tafsir')">التفسير</button>
+        <button type="button" class="mushaf-dtab" data-tab="lang" onclick="setMushafDrawerTab('lang')">اللغة</button>
+        <button type="button" class="mushaf-dtab" data-tab="tajweed" onclick="setMushafDrawerTab('tajweed')">التجويد</button>
+        <button type="button" class="mushaf-dtab" data-tab="mutashabihat" onclick="setMushafDrawerTab('mutashabihat')">المتشابهات</button>
+        <button type="button" class="mushaf-dtab" data-tab="qiraat" onclick="setMushafDrawerTab('qiraat')">القراءات</button>
+      </div>
+      <div id="mushafDrawerSubPills" class="mushaf-subpills-bar hidden"></div>
+      <div id="mushafPinnedAyahCard" class="mushaf-pinned-ayah-card hidden"></div>
+      <div id="mushafDrawerBody" class="mushaf-drawer-body"></div>
+      <div id="mushafDrawerFooter" class="mushaf-drawer-footer">
+        <button type="button" class="mushaf-drawer-nav-btn" onclick="stepSelectedAyah(-1)">▶ الآية السابقة</button>
+        <button type="button" class="mushaf-drawer-nav-btn" onclick="stepSelectedAyah(1)">الآية التالية ◀</button>
+      </div>
+    </aside>
+  </div>
+
+  <div class="mushaf-status-bar">
+    <span id="mushafStatusLeft">مصحف التبيان الجامع للقراءات العشر • صفحة 1 من 604</span>
+    <span id="mushafStatusRight">انقر على أي كلمة حمراء لعرض قراءاتها وشواهدها • الأسهم ◀ ▶ للتقليب • Esc للإغلاق</span>
+  </div>
+</div>

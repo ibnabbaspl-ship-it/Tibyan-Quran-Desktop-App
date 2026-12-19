@@ -74,7 +74,7 @@ function renderIjazahsTable(ijazahs) {
 
           <button class="btn btn-outline btn-sm" onclick="openIjazahModal(${ij.id})" title="تعديل الإجازة" style="color: #047857; border-color: #a7f3d0;">✏️ تعديل</button>
 
-          <button class="btn btn-danger btn-sm" onclick="deleteIjazah(${ij.id})" title="حذف">🗑️</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteIjazah(${ij.id})" title="حذف">✕</button>
 
         </div>
 
@@ -292,7 +292,7 @@ function initIjazahModalEvents() {
 
 async function deleteIjazah(ijazahId) {
 
-  if (!confirm('هل أنت متأكد من حذف هذا السجل للإجازة؟')) return;
+  if (!(await tibyanConfirm('هل أنت متأكد من حذف هذا السجل للإجازة؟', { title: 'حذف سجل إجازة', tone: 'danger', confirmText: 'حذف السجل' }))) return;
 
   try {
 
@@ -1496,13 +1496,18 @@ function initEditSessionModalEvents() {
 
     const revisitNotes = document.getElementById('editSessionRevisitNotes')?.value || null;
 
-    const surah = document.getElementById('editSessionSurah')?.value || null;
+    const surah = (document.getElementById('editSessionSurah')?.value || '').trim() || null;
 
-    const toSurah = document.getElementById('editSessionToSurah')?.value || null;
+    const toSurah = (document.getElementById('editSessionToSurah')?.value || '').trim() || null;
 
     const fromVerse = parseInt(document.getElementById('editSessionFromVerse')?.value) || null;
 
     const toVerse = parseInt(document.getElementById('editSessionToVerse')?.value) || null;
+
+    if (isPresent && !surah) {
+      showToast('⚠️ يرجى تحديد سورة بداية القراءة قبل حفظ التعديل', 'warning');
+      return;
+    }
 
     const pageNumber = parseInt(document.getElementById('editSessionPage')?.value) || null;
 
@@ -1546,7 +1551,7 @@ function initEditSessionModalEvents() {
 
       surah: attendanceStatus === 'present' ? surah : null,
 
-      to_surah: (attendanceStatus === 'present' && toSurah && toSurah !== surah) ? toSurah : null,
+      to_surah: attendanceStatus === 'present' ? toSurah : null,
 
       from_verse: attendanceStatus === 'present' ? fromVerse : null,
 
@@ -1603,8 +1608,10 @@ function initEditSessionModalEvents() {
         }
 
         const activeStudentSelect = document.getElementById('sessStudentSelect');
+        const hasLiveUnsaved = (typeof hasUnsavedSessionChanges === 'function' && hasUnsavedSessionChanges());
+        const isLiveTimerRunning = (typeof sessionTimerState !== 'undefined' && sessionTimerState && sessionTimerState.isRunning);
 
-        if (activeStudentSelect && activeStudentSelect.value == studentId) {
+        if (activeStudentSelect && String(activeStudentSelect.value) === String(studentId) && !hasLiveUnsaved && !isLiveTimerRunning) {
 
           await onSessionStudentChanged();
 
@@ -1642,7 +1649,7 @@ async function deleteSessionFromModal() {
 
 async function deleteSessionDirect(sessionId, fromModal = false) {
 
-  if (!confirm('هل أنت متأكد من رغبتك في حذف هذه الجلسة نهائياً من سجل المقرأة؟')) {
+  if (!(await tibyanConfirm('هل أنت متأكد من رغبتك في حذف هذه الجلسة نهائياً من سجل المقرأة؟', { title: 'حذف جلسة قراءة', tone: 'danger', confirmText: 'حذف الجلسة' }))) {
 
     return;
 
@@ -1784,7 +1791,7 @@ function renderDeletedStudentsTable(students) {
 
         <td colspan="10" class="text-center" style="padding: 2.5rem; color: #64748b;">
 
-          <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">🎉 سلة المحذوفات فارغة</div>
+          <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">🎉 ديوان الأرشيف فارغة</div>
 
           <p style="font-size: 0.9rem;">لا يوجد أي طلاب محذوفين في هذا القسم حالياً.</p>
 
@@ -1866,9 +1873,7 @@ function renderDeletedStudentsTable(students) {
 
 async function restoreStudentDirect(studentId, studentName) {
 
-  if (!confirm(`هل تريد استعادة الطالب "${studentName}" إلى قائمة الطلاب النشطين؟
-
-سيظهر مجدداً في اختيار الطلاب للجلسات اليومية وسجل المقرأة.`)) {
+  if (!(await tibyanConfirm(`هل تريد استعادة الطالب "${studentName}" إلى قائمة الطلاب النشطين؟\n\nسيظهر مجدداً في اختيار الطلاب للجلسات اليومية وسجل المقرأة.`, { title: 'إعادة قيد الطالب', tone: 'confirm', confirmText: 'استعادة الطالب' }))) {
 
     return;
 
@@ -1912,11 +1917,7 @@ async function restoreStudentDirect(studentId, studentName) {
 
 async function permanentDeleteStudentDirect(studentId, studentName) {
 
-  const confirmed = confirm(`⚠️ تحذير شديد وقاطع!
-
-هل أنت متأكد تماماً من حذف الطالب "${studentName}" نهائياً بلا عودة؟
-
-هذا الإجراء سيقوم بمسح الطالب وكافة سجلاته وجلساته وأخطائه التجويدية وإجازاته من قاعدة البيانات بشكل كامل ولا يمكن التراجع عنه!`);
+  const confirmed = await tibyanConfirm(`هل أنت متأكد من إزالة سجل الطالب "${studentName}" نهائياً من قاعدة البيانات؟\n\n(يُسمح بالإزالة النهائية فقط للسجلات التجريبية الفارغة التي لا تحتوي على جلسات أو إجازات موثقة.)`, { title: 'إزالة مسودة فارغة نهائياً', tone: 'danger', confirmText: 'إزالة نهائياً' });
 
   if (!confirmed) return;
 
@@ -1958,9 +1959,7 @@ async function permanentDeleteStudentDirect(studentId, studentName) {
 
 async function confirmDeleteStudentFromProfile(studentId, studentName) {
 
-  if (!confirm(`هل أنت متأكد من حذف الطالب "${studentName}" ونقله إلى قسم المحذوفات؟
-
-(لن يظهر في اختيار الطلاب للجلسات اليومية، ويمكنك استعادته لاحقاً من قسم المحذوفات)`)) {
+  if (!(await tibyanConfirm(`هل أنت متأكد من طي قيد الطالب "${studentName}" ونقله إلى ديوان الأرشيف؟\n\n(لن يظهر في اختيار الطلاب للجلسات اليومية، وتبقى كافة جلساته وإجازاته محفوظة ويمكنك استعادته لاحقاً من ديوان الأرشيف)`, { title: 'طي قيد الطالب ونقله للأرشيف', tone: 'archive', confirmText: 'نقل للأرشيف' }))) {
 
     return;
 
@@ -1972,7 +1971,7 @@ async function confirmDeleteStudentFromProfile(studentId, studentName) {
 
     if (res.ok) {
 
-      showToast(`تم نقل الطالب "${studentName}" إلى قسم المحذوفات بنجاح`, 'success');
+      showToast(`تم نقل الطالب "${studentName}" إلى ديوان الأرشيف بنجاح`, 'success');
 
       await loadStudents();
 
@@ -1986,7 +1985,7 @@ async function confirmDeleteStudentFromProfile(studentId, studentName) {
 
       const data = await res.json();
 
-      showToast(data.detail || 'تعذر نقل الطالب إلى قسم المحذوفات', 'error');
+      showToast(data.detail || 'تعذر نقل الطالب إلى ديوان الأرشيف', 'error');
 
     }
 
@@ -2240,7 +2239,9 @@ async function saveCurrentConditionsAsTemplate() {
 
   const defaultTitle = content.length > 50 ? content.substring(0, 50) + '...' : content;
 
-  const title = prompt('أدخل اسماً أو عنواناً مختصراً لهذه الصيغة ليظهر في القائمة:', defaultTitle) || defaultTitle;
+  const titleInput = await tibyanPrompt('أدخل اسماً أو عنواناً مختصراً لهذه الصيغة ليظهر في القائمة:', defaultTitle, { title: 'حفظ صيغة شروط الإجازة', tone: 'edit', confirmText: 'حفظ الصيغة' });
+  if (titleInput === null) return;
+  const title = titleInput.trim() || defaultTitle;
 
   try {
 
@@ -2308,7 +2309,7 @@ async function editSelectedTypeTemplate() {
 
   if (!tpl) return;
 
-  const newContent = prompt('تعديل نص نوع الإجازة في القائمة المحفوظة:', tpl.content);
+  const newContent = await tibyanPrompt('تعديل نص نوع الإجازة في القائمة المحفوظة:', tpl.content, { title: 'تعديل نوع الإجازة', tone: 'edit', confirmText: 'حفظ التعديل' });
 
   if (newContent === null) return;
 
@@ -2380,7 +2381,7 @@ async function deleteSelectedTypeTemplate() {
 
   const tpl = appState.ijazahTypeTemplates.find(t => t.id === tplId);
 
-  if (!confirm(`هل أنت متأكد من حذف الخيار "${tpl ? (tpl.title || tpl.content) : ''}" نهائياً من القائمة المحفوظة؟`)) {
+  if (!(await tibyanConfirm(`هل أنت متأكد من حذف الخيار "${tpl ? (tpl.title || tpl.content) : ''}" نهائياً من القائمة المحفوظة؟`, { title: 'حذف خيار محفوظ', tone: 'danger', confirmText: 'حذف' }))) {
 
     return;
 
@@ -2424,7 +2425,7 @@ async function editSelectedConditionsTemplate() {
 
   if (!tpl) return;
 
-  const newContent = prompt('تعديل صيغة شروط الإجازة في القائمة المحفوظة:', tpl.content);
+  const newContent = await tibyanPrompt('تعديل صيغة شروط الإجازة في القائمة المحفوظة:', tpl.content, { title: 'تعديل صيغة شروط الإجازة', tone: 'edit', confirmText: 'حفظ التعديل' });
 
   if (newContent === null) return;
 
@@ -2496,7 +2497,7 @@ async function deleteSelectedConditionsTemplate() {
 
   const tpl = appState.ijazahConditionsTemplates.find(t => t.id === tplId);
 
-  if (!confirm(`هل أنت متأكد من حذف هذه الصيغة نهائياً من القائمة المحفوظة؟`)) {
+  if (!(await tibyanConfirm(`هل أنت متأكد من حذف هذه الصيغة نهائياً من القائمة المحفوظة؟`, { title: 'حذف صيغة محفوظة', tone: 'danger', confirmText: 'حذف' }))) {
 
     return;
 
@@ -2618,7 +2619,7 @@ function renderTemplatesManagerTable() {
 
           <button class="btn btn-outline btn-sm" onclick="startEditTemplate(${t.id})" title="تعديل">✏️</button>
 
-          <button class="btn btn-danger btn-sm" onclick="deleteTemplateFromModal(${t.id})" title="حذف">🗑️</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteTemplateFromModal(${t.id})" title="حذف">✕</button>
 
         </div>
 
@@ -2740,7 +2741,7 @@ async function saveTemplateFromModal() {
 
 async function deleteTemplateFromModal(tplId) {
 
-  if (!confirm('هل أنت متأكد من حذف هذا القالب نهائياً من القائمة المحفوظة؟')) return;
+  if (!(await tibyanConfirm('هل أنت متأكد من حذف هذا القالب نهائياً من القائمة المحفوظة؟', { title: 'حذف قالب محفوظ', tone: 'danger', confirmText: 'حذف القالب' }))) return;
 
   try {
 
@@ -2950,7 +2951,7 @@ function openCurrentSessionSheikhModal() {
 
     } else {
 
-      alert('يرجى اختيار مقرئ أولاً من القائمة لتعديل بياناته');
+      tibyanAlert('يرجى اختيار مقرئ أولاً من القائمة لتعديل بياناته', { title: 'تنبيه', tone: 'info' });
 
     }
 
@@ -3004,7 +3005,7 @@ function openCurrentSessionStudentModal() {
 
     } else {
 
-      alert('يرجى اختيار طالب أولاً من القائمة لتعديل بياناته');
+      tibyanAlert('يرجى اختيار طالب أولاً من القائمة لتعديل بياناته', { title: 'تنبيه', tone: 'info' });
 
     }
 
@@ -3335,7 +3336,7 @@ async function syncGlobalActiveSheikh(sheikhId, preserveStudentId = null) {
       if (shRes.ok) {
         const shData = await shRes.json();
         if (shData && shData.has_pin) {
-          const enteredPin = window.prompt(`حساب المقرئ (${shData.name || ''}) محمي برمز سري.\nيرجى إدخال الرمز السري للمتابعة:`);
+          const enteredPin = await tibyanPrompt(`حساب المقرئ (${shData.name || ''}) محمي برمز سري.\nيرجى إدخال الرمز السري للمتابعة:`, '', { title: 'التحقق من الرمز السري', tone: 'pin', inputType: 'password', placeholder: 'أدخل الرمز السري...', confirmText: 'دخول' });
           if (enteredPin === null) {
             const prevStr = appState.activeSheikhId ? String(appState.activeSheikhId) : '';
             const sessSheikh = document.getElementById('sessSheikhSelect');
@@ -3748,7 +3749,10 @@ function renderSheikhsTable(sheikhs) {
           ${!isApproved ? `<button type="button" class="btn btn-outline btn-sm" onclick="setActiveApprovedSheikh(${s.id})" title="اعتماد هذا الشيخ كمقرئ رئيسي للحلقات وجلسات التسميع">⭐ اعتماد</button>` : ''}
           <button type="button" class="btn btn-outline btn-sm" onclick="openSheikhPinDialog(${s.id}, ${s.has_pin ? 'true' : 'false'}, '${(s.name || '').replace(/'/g, "\\'")}')" title="إدارة الرمز السري الاختياري">${s.has_pin ? '🔐 محمي' : '🔓 رمز سري'}</button>
           <button type="button" class="btn btn-outline btn-sm" onclick="openSheikhModal(${s.id})" title="تعديل بيانات الشيخ">✏️ تعديل</button>
-          <button type="button" class="btn btn-danger btn-sm" onclick="deleteSheikhDirect(${s.id}, '${(s.name || '').replace(/'/g, "\\'")}')" title="حذف الشيخ">🗑️</button>
+          <button type="button" class="btn btn-outline btn-sm archive-action-btn" onclick="openSheikhArchiveTriageModal(${s.id})" title="طي قيد المقرئ وحفظ منظومته في ديوان الأرشيف">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>
+            <span>أرشفة</span>
+          </button>
         </div>
       </td>
     </tr>
@@ -4016,7 +4020,7 @@ async function saveSheikh(event) {
 
 async function deleteSheikhDirect(sheikhId, name) {
 
-  if (!confirm(`هل أنت متأكد من حذف الشيخ المقرئ "${name}"؟\n\nلن يتم حذف جلسات التسميع أو الإجازات المسجلة سابقاً، بل ستبقى محفوظة في السجلات.`)) {
+  if (!(await tibyanConfirm(`هل أنت متأكد من طي قيد الشيخ المقرئ "${name}" ونقله إلى ديوان الأرشيف؟\n\nلن تُحذف جلسات التسميع أو الإجازات المسجلة سابقاً، بل ستبقى محفوظة في السجلات.`, { title: 'طي قيد المقرئ', tone: 'archive', confirmText: 'نقل للأرشيف' }))) {
 
     return;
 
@@ -4088,13 +4092,15 @@ async function openSheikhPinDialog(sheikhId, hasPin, sheikhName) {
   try {
     let currentPin = null;
     if (hasPin) {
-      currentPin = window.prompt(`أدخل الرمز السري الحالي للمقرئ (${sheikhName}):`);
+      currentPin = await tibyanPrompt(`أدخل الرمز السري الحالي للمقرئ (${sheikhName}):`, '', { title: 'الرمز السري الحالي', tone: 'pin', inputType: 'password', placeholder: 'الرمز السري الحالي...', confirmText: 'متابعة' });
       if (currentPin === null) return;
     }
-    const newPin = window.prompt(
+    const newPin = await tibyanPrompt(
       hasPin
         ? `أدخل الرمز السري الجديد (4 خانات فأكثر) للمقرئ (${sheikhName})، أو اتركه فارغاً لإلغاء القفل:`
-        : `أدخل الرمز السري الجديد (4 خانات فأكثر) لحماية حساب المقرئ (${sheikhName}):`
+        : `أدخل الرمز السري الجديد (4 خانات فأكثر) لحماية حساب المقرئ (${sheikhName}):`,
+      '',
+      { title: hasPin ? 'تغيير أو إلغاء الرمز السري' : 'تعيين رمز سري للمقرئ', tone: 'pin', inputType: 'password', placeholder: '4 خانات فأكثر...', confirmText: 'حفظ الرمز' }
     );
     if (newPin === null) return;
 

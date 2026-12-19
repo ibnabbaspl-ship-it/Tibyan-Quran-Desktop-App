@@ -306,7 +306,7 @@
 
             <strong style="color: #475569; font-size: 0.84rem; display: block; margin-bottom: 0.35rem;">
 
-              🗑️ الأعذار الحالية في القائمة (اضغط على سلة المهملات لحذف العذر):
+              📋 الأعذار الحالية في القائمة (اضغط على زر الإزالة لحذف العذر):
 
             </strong>
 
@@ -1053,7 +1053,7 @@
 
               <button type="button" class="btn btn-outline btn-sm" id="btnEditSelectedType" onclick="editSelectedTypeTemplate()" title="تعديل هذا الخيار في القائمة المحفوظة" style="display:none; white-space:nowrap;">✏️ تعديل</button>
 
-              <button type="button" class="btn btn-danger btn-sm" id="btnDeleteSelectedType" onclick="deleteSelectedTypeTemplate()" title="حذف هذا الخيار من القائمة" style="display:none;">🗑️</button>
+              <button type="button" class="btn btn-danger btn-sm" id="btnDeleteSelectedType" onclick="deleteSelectedTypeTemplate()" title="حذف هذا الخيار من القائمة" style="display:none;">✕</button>
 
             </div>
 
@@ -1121,7 +1121,7 @@
 
               <button type="button" class="btn btn-outline btn-sm" id="btnEditSelectedConditions" onclick="editSelectedConditionsTemplate()" title="تعديل هذه الصيغة في القائمة" style="display:none; white-space:nowrap;">✏️ تعديل</button>
 
-              <button type="button" class="btn btn-danger btn-sm" id="btnDeleteSelectedConditions" onclick="deleteSelectedConditionsTemplate()" title="حذف هذه الصيغة من القائمة" style="display:none;">🗑️</button>
+              <button type="button" class="btn btn-danger btn-sm" id="btnDeleteSelectedConditions" onclick="deleteSelectedConditionsTemplate()" title="حذف هذه الصيغة من القائمة" style="display:none;">✕</button>
 
             </div>
 
@@ -1493,7 +1493,7 @@
 
         <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center;">
 
-          <button type="button" class="btn btn-outline" style="color: #ef4444; border-color: #fca5a5;" onclick="deleteSessionFromModal()">🗑️ حذف هذه الجلسة</button>
+          <button type="button" class="btn btn-outline" style="color: #ef4444; border-color: #fca5a5;" onclick="deleteSessionFromModal()">✕ حذف هذه الجلسة</button>
 
           <div style="display: flex; gap: 0.5rem;">
 
@@ -1512,4 +1512,28 @@
   </div>
 
   <!-- 4. نافذة إضافة/تعديل شيخ مقرئ -->
+
+  <!-- 5. نافذة تنبيه استكمال بيانات الجلسة ونطاق القراءة -->
+  <div id="sessionValidationModal" class="modal session-validation-modal">
+    <div class="modal-content session-validation-dialog">
+      <div class="modal-header session-validation-header">
+        <div style="display: flex; align-items: center; gap: 0.55rem;">
+          <span style="font-size: 1.15rem;">📝</span>
+          <h3 style="margin: 0; font-size: 0.96rem; font-weight: 700;">استكمال بيانات الجلسة</h3>
+        </div>
+        <button type="button" class="btn-close session-validation-close" onclick="closeSessionValidationModal()" aria-label="إغلاق">&times;</button>
+      </div>
+      <div class="modal-body session-validation-body">
+        <p id="sessionValidationLeadText" class="session-validation-lead">
+          لطفاً، يُرجى استكمال الحقول المحددة قبل حفظ الجلسة:
+        </p>
+        <ul id="sessionValidationErrorList" class="session-validation-list"></ul>
+      </div>
+      <div class="modal-footer session-validation-footer">
+        <button type="button" class="btn btn-primary session-validation-btn" id="btnCloseSessionValidationModal" onclick="closeSessionValidationModal()">
+          حسناً، سأستكملها
+        </button>
+      </div>
+    </div>
+  </div>
 

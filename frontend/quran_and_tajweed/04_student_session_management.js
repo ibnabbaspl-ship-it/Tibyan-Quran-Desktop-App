@@ -255,7 +255,7 @@ function renderAttendanceReport(data) {
 
           <button class="btn btn-outline btn-sm" onclick="openEditSessionModal(${r.id})" title="تعديل بيانات الجلسة" style="padding: 0.25rem 0.5rem; font-size: 0.8rem; border-color: #10b981; color: #047857;">✏️ تعديل</button>
 
-          <button class="btn btn-outline btn-sm" onclick="deleteSessionDirect(${r.id})" title="حذف الجلسة" style="padding: 0.25rem 0.5rem; font-size: 0.8rem; color: #ef4444; border-color: #fca5a5;">🗑️</button>
+          <button class="btn btn-outline btn-sm" onclick="deleteSessionDirect(${r.id})" title="حذف الجلسة" style="padding: 0.25rem 0.5rem; font-size: 0.8rem; color: #ef4444; border-color: #fca5a5;">✕</button>
 
         </div>
 

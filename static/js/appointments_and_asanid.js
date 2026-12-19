@@ -214,7 +214,7 @@ function renderAppointmentsTable() {
 
       <button type="button" class="btn btn-outline btn-edit-appt" onclick="openAppointmentModal(${appt.id})" title="تعديل الموعد">✏️</button>
 
-      <button type="button" class="btn btn-outline btn-del-appt text-danger" onclick="deleteAppointment(${appt.id})" title="حذف الموعد">🗑️</button>
+      <button type="button" class="btn btn-outline btn-del-appt text-danger" onclick="deleteAppointment(${appt.id})" title="حذف الموعد">✕</button>
 
     </div>`;
 
@@ -834,7 +834,7 @@ async function saveAppointment(event) {
 
 async function deleteAppointment(appointmentId) {
 
-  if (!confirm('هل أنت متأكد من رغبتك في حذف هذا الموعد؟')) {
+  if (!(await tibyanConfirm('هل أنت متأكد من رغبتك في حذف هذا الموعد؟', { title: 'حذف موعد', tone: 'danger', confirmText: 'حذف الموعد' }))) {
 
     return;
 
@@ -1828,6 +1828,28 @@ async function submitKhatmIjazah(event) {
 
       showToast(`🎉 هنيئاً ومبارك! تم توثيق إجازة «${studentName}» بنجاح في السجل وحفظها بقاعدة البيانات`, 'success', 6000);
 
+      // توثيق جلسة القراءة المرتبطة بإتمام الختمة تلقائياً إذا كانت معلقة من ميزان الإتقان
+      if (appState.pendingMizanSessionToSave && appState.pendingMizanSessionToSave.studentId == studentId && appState.pendingMizanSessionToSave.payload) {
+        const mizanSessionPayload = appState.pendingMizanSessionToSave.payload;
+        appState.pendingMizanSessionToSave = null;
+        try {
+          const sessRes = await fetch('/api/sessions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(mizanSessionPayload)
+          });
+          if (sessRes.ok) {
+            showToast(`📖 تم توثيق جلسة القراءة المرتبطة بإتمام الختمة لـ «${studentName}» تلقائياً`, 'success', 5000);
+            if (typeof loadRecentSessions === 'function') await loadRecentSessions();
+          } else if (sessRes.status !== 409) {
+            const sessErr = await sessRes.json().catch(() => ({}));
+            showToast(typeof sessErr.detail === 'string' ? sessErr.detail : 'تعذر تسجيل جلسة القراءة المرتبطة بالإجازة تلقائياً', 'warning', 6000);
+          }
+        } catch (sessEx) {
+          console.error('خطأ في حفظ جلسة الختمة المرتبطة بالإجازة:', sessEx);
+        }
+      }
+
       // إغلاق النافذة وتحديث الجداول والملفات الشخصية والإحصائيات
       closeKhatmIjazahModal();
 
@@ -2435,7 +2457,7 @@ function renderSheikhAsanidCards(asanid, sheikh) {
 
           <button type="button" class="btn btn-outline btn-sm" onclick="editSanad(${a.id})" title="تعديل السند">✏️ تعديل</button>
 
-          <button type="button" class="btn btn-danger btn-sm" onclick="deleteSanadRecord(${a.id})" title="حذف السند">🗑️</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="deleteSanadRecord(${a.id})" title="حذف السند">✕</button>
 
         </div>
 
@@ -2733,7 +2755,7 @@ async function submitSanadForm(event) {
 
 async function deleteSanadRecord(sanadId) {
 
-  if (!confirm('هل أنت متأكد من رغبتك في حذف هذا السند القرآني نهائياً من سجل الشيخ؟')) return;
+  if (!(await tibyanConfirm('هل أنت متأكد من رغبتك في حذف هذا السند القرآني نهائياً من سجل الشيخ؟', { title: 'حذف سند قرآني', tone: 'danger', confirmText: 'حذف السند' }))) return;
 
   try {
 
@@ -2955,7 +2977,7 @@ async function submitCustomFrame(event) {
 
 async function deleteCustomFrame(frameId, frameName) {
 
-  if (!confirm(`هل أنت متأكد من حذف الإطار «${frameName}» من المعرض؟`)) return;
+  if (!(await tibyanConfirm(`هل أنت متأكد من حذف الإطار «${frameName}» من المعرض؟`, { title: 'حذف إطار شهادة', tone: 'danger', confirmText: 'حذف الإطار' }))) return;
 
   try {
 
@@ -3082,19 +3104,16 @@ async function openRoyalIjazahStudio(ijazahIdOrData, customFrameStyle = null) {
         const asanid = await sRes.json();
 
         if (asanid && asanid.length > 0) {
-
-          const primary = asanid.find(a => a.is_primary == 1) || asanid[0];
-
-          ijazahData.sanad_chain = primary.sanad_chain;
-
+          const primary = (ijazahData.sanad_id ? asanid.find(a => String(a.id) === String(ijazahData.sanad_id)) : null)
+            || asanid.find(a => a.is_primary == 1 || a.is_default == 1)
+            || asanid[0];
+          ijazahData.sanad_chain = primary.sanad_chain || ijazahData.sheikh_sanad;
           ijazahData.direct_shuyookh = primary.direct_shuyookh;
-
           if (!ijazahData.conditions && primary.wasiyyah) {
-
             ijazahData.conditions = primary.wasiyyah;
-
           }
-
+        } else if (ijazahData.sheikh_sanad) {
+          ijazahData.sanad_chain = ijazahData.sheikh_sanad;
         }
 
       }
@@ -3915,7 +3934,13 @@ async function viewSheikhSanadChain(sheikhId) {
   const modal = document.getElementById('modalViewSheikhSanad');
   if (!modal) return;
 
-  const sheikh = (appState.sheikhs || []).find(s => s.id === sheikhId);
+  let sheikh = (appState.sheikhs || []).find(s => s.id === sheikhId);
+  if (!sheikh) {
+    try {
+      const shRes = await fetch(`/api/sheikhs/${sheikhId}`);
+      if (shRes.ok) sheikh = await shRes.json();
+    } catch (_) {}
+  }
   const sheikhName = sheikh ? sheikh.name : 'فضيلة الشيخ المقرئ';
 
   document.getElementById('sanadCertSheikhName').textContent = sheikhName;
@@ -4034,10 +4059,10 @@ function copyStudentAcademicId(event, studentNumber) {
         showToast(`تم نسخ الرقم الأكاديمي [${studentNumber}] للحافظة بنجاح`, 'success');
       }
     }).catch(() => {
-      prompt('الرقم الأكاديمي للطالب:', studentNumber);
+      tibyanPrompt('الرقم الأكاديمي للطالب (يمكنك نسخه من الحقل أدناه):', studentNumber, { title: 'الرقم الأكاديمي للطالب', tone: 'info', readOnly: true, confirmText: 'إغلاق', cancelText: 'إلغاء' });
     });
   } else {
-    prompt('الرقم الأكاديمي للطالب:', studentNumber);
+    tibyanPrompt('الرقم الأكاديمي للطالب (يمكنك نسخه من الحقل أدناه):', studentNumber, { title: 'الرقم الأكاديمي للطالب', tone: 'info', readOnly: true, confirmText: 'إغلاق', cancelText: 'إلغاء' });
   }
 }
 
@@ -4996,7 +5021,7 @@ async function submitKhatmNoIjazah(e) {
 
 async function deleteStudentKhatmahDirect(khatmahId, studentId) {
 
-  if (!confirm('هل أنت متأكد من رغبتك في حذف توثيق هذه الختمة من سجل الطالب؟')) return;
+  if (!(await tibyanConfirm('هل أنت متأكد من رغبتك في حذف توثيق هذه الختمة من سجل الطالب؟', { title: 'حذف توثيق ختمة', tone: 'danger', confirmText: 'حذف التوثيق' }))) return;
 
   try {
 
@@ -6103,7 +6128,7 @@ async function loadSheikhAbsenceReasons(selectedText = null) {
 
             <button type="button" class="btn-delete-excuse" title="حذف هذا العذر من القائمة" onclick="deleteSheikhExcuse(${r.id}, '${escapeHtml(r.reason_text)}')">
 
-              🗑️
+              ✕
 
             </button>
 
@@ -6357,7 +6382,7 @@ async function addCustomSheikhExcuse() {
 
 async function deleteSheikhExcuse(id, text) {
 
-  if (!confirm(`هل أنت متأكد من حذف هذا العذر من القائمة:\n"${text}"؟`)) {
+  if (!(await tibyanConfirm(`هل أنت متأكد من حذف هذا العذر من القائمة:\n"${text}"؟`, { title: 'حذف عذر محفوظ', tone: 'danger', confirmText: 'حذف' }))) {
 
     return;
 
@@ -6449,7 +6474,7 @@ async function executeSheikhBatchApology() {
 
     `اضغط موافق للتنفيذ فوراً.`;
 
-  if (!confirm(confirmMsg)) {
+  if (!(await tibyanConfirm(confirmMsg, { title: 'تأكيد الاعتذار الجماعي', tone: 'warning', confirmText: 'تأكيد الاعتذار' }))) {
 
     return;
 

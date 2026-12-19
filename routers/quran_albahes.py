@@ -107,9 +107,21 @@ def list_quran_arbaa(juz: Optional[int] = None, hizb: Optional[int] = None, rub_
 
 @router.get("/api/albahes/verse")
 def get_albahes_verse(surah: str = Query(...), ayah: int = Query(1)):
-    """جلب تفاصيل الآية الموسوعية: الكلمات، الجذور، الصرف، الإعراب، والتفاسير الستة"""
+    """جلب تفاصيل الآية الموسوعية: الكلمات، الجذور، الصرف، الإعراب، التفاسير الستة، الركوع، ومتشابهات العبارات"""
     try:
-        return db.get_albahes_verse_data(surah, ayah)
+        res = db.get_albahes_verse_data(surah, ayah)
+        if isinstance(res, dict) and res.get("found"):
+            try:
+                from routers.mushaf import get_ayah_ruku_and_phrases
+                s_num = int((res.get("ayah") or {}).get("surah_id") or 0)
+                a_num = int((res.get("ayah") or {}).get("ayah_number") or ayah)
+                if s_num > 0 and a_num > 0:
+                    extra = get_ayah_ruku_and_phrases(s_num, a_num)
+                    res["ruku"] = extra.get("ruku")
+                    res["phrase_mutashabihat"] = extra.get("phrase_mutashabihat", [])
+            except Exception:
+                pass
+        return res
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

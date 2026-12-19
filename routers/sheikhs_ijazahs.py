@@ -160,9 +160,36 @@ def delete_ijazah(ijazah_id: int):
     return {"message": "تم حذف الإجازة بنجاح"}
 
 
+class SheikhArchiveRequestModel(BaseModel):
+    reason: Optional[str] = ""
+    student_action: Optional[str] = "archive_with_sheikh"  # 'archive_with_sheikh' | 'transfer'
+    target_sheikh_id: Optional[int] = None
+
+
+class SheikhRestoreRequestModel(BaseModel):
+    restore_students: bool = True
+
+
+class ArchiveStudentRestoreModel(BaseModel):
+    target_sheikh_id: Optional[int] = None
+
+
 @router.get("/api/sheikhs")
 def list_sheikhs(search: str = ""):
     return db.get_all_sheikhs(search=search)
+
+
+@router.get("/api/sheikhs/deleted")
+def list_deleted_sheikhs():
+    return db.get_deleted_sheikhs()
+
+
+@router.get("/api/sheikhs/{sheikh_id}/impact")
+def get_sheikh_impact_endpoint(sheikh_id: int):
+    res = db.get_sheikh_archive_impact(sheikh_id)
+    if not res.get("found"):
+        raise HTTPException(status_code=404, detail="الشيخ المقرئ غير موجود")
+    return res
 
 
 @router.get("/api/sheikhs/{sheikh_id}")
@@ -191,12 +218,83 @@ def update_sheikh(sheikh_id: int, sheikh: SheikhModel):
     return {"message": "تم تحديث بيانات الشيخ المقرئ بنجاح"}
 
 
+@router.post("/api/sheikhs/{sheikh_id}/archive")
+def archive_sheikh_endpoint(sheikh_id: int, payload: SheikhArchiveRequestModel):
+    res = db.archive_sheikh_with_triage(
+        sheikh_id=sheikh_id,
+        reason=payload.reason or "",
+        student_action=payload.student_action or "archive_with_sheikh",
+        target_sheikh_id=payload.target_sheikh_id,
+    )
+    if res.get("not_found"):
+        raise HTTPException(status_code=404, detail=res.get("message", "المقرئ غير موجود"))
+    if res.get("blocked") or res.get("bad_request"):
+        raise HTTPException(status_code=400, detail=res.get("message", "تعذر طي القيد"))
+    return res
+
+
 @router.delete("/api/sheikhs/{sheikh_id}")
 def delete_sheikh(sheikh_id: int):
-    deleted = db.delete_sheikh(sheikh_id)
-    if not deleted:
-        raise HTTPException(status_code=404, detail="الشيخ المقرئ غير موجود")
-    return {"message": "تم حذف الشيخ المقرئ بنجاح"}
+    res = db.archive_sheikh_with_triage(sheikh_id=sheikh_id)
+    if res.get("not_found"):
+        raise HTTPException(status_code=404, detail=res.get("message", "الشيخ المقرئ غير موجود"))
+    if res.get("blocked"):
+        raise HTTPException(status_code=400, detail=res.get("message", "تعذر طي القيد"))
+    return res
+
+
+@router.post("/api/sheikhs/{sheikh_id}/restore")
+def restore_sheikh_endpoint(sheikh_id: int, payload: Optional[SheikhRestoreRequestModel] = None):
+    restore_stus = True if payload is None else bool(payload.restore_students)
+    res = db.restore_archived_sheikh(sheikh_id=sheikh_id, restore_students=restore_stus)
+    if res.get("not_found"):
+        raise HTTPException(status_code=404, detail=res.get("message", "المقرئ غير موجود"))
+    return res
+
+
+@router.delete("/api/sheikhs/{sheikh_id}/permanent")
+def permanent_delete_sheikh_endpoint(sheikh_id: int, request: Request):
+    verify_local_request(request)
+    res = db.permanent_delete_sheikh(sheikh_id)
+    if res.get("not_found"):
+        raise HTTPException(status_code=404, detail=res.get("message", "المقرئ غير موجود"))
+    if res.get("protected"):
+        raise HTTPException(status_code=403, detail=res.get("message"))
+    if res.get("bad_request"):
+        raise HTTPException(status_code=400, detail=res.get("message"))
+    return res
+
+
+@router.get("/api/archive/overview")
+def get_archive_overview_endpoint(search: str = "", category: str = "all"):
+    return db.get_institutional_archive_overview(search=search, category=category)
+
+
+@router.get("/api/archive/students/{student_id}/dossier")
+def get_archive_student_dossier_endpoint(student_id: int):
+    dossier = db.get_archived_student_dossier(student_id)
+    if not dossier:
+        raise HTTPException(status_code=404, detail="سجل الطالب غير موجود")
+    return dossier
+
+
+@router.get("/api/archive/sheikhs/{sheikh_id}/dossier")
+def get_archive_sheikh_dossier_endpoint(sheikh_id: int):
+    dossier = db.get_archived_sheikh_dossier(sheikh_id)
+    if not dossier:
+        raise HTTPException(status_code=404, detail="سجل المقرئ غير موجود")
+    return dossier
+
+
+@router.post("/api/archive/students/{student_id}/restore")
+def restore_or_transfer_archive_student_endpoint(student_id: int, payload: Optional[ArchiveStudentRestoreModel] = None):
+    target_sh = payload.target_sheikh_id if payload else None
+    res = db.restore_or_transfer_archived_student(student_id=student_id, target_sheikh_id=target_sh)
+    if res.get("not_found"):
+        raise HTTPException(status_code=404, detail=res.get("message"))
+    if res.get("requires_active_sheikh"):
+        raise HTTPException(status_code=400, detail=res.get("message"))
+    return res
 
 
 @router.post("/api/sheikhs/{sheikh_id}/pin")

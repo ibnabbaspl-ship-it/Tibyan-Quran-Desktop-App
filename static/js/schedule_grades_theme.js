@@ -1529,7 +1529,7 @@ async function executeDeleteSheikhTrack() {
 
       btnConfirm.disabled = false;
 
-      btnConfirm.innerHTML = '<span>🗑️</span> تأكيد حذف الحلقة';
+      btnConfirm.innerHTML = '<span>✕</span> تأكيد حذف الحلقة';
 
     }
 
@@ -1813,7 +1813,7 @@ async function executeGrantHoliday() {
 
   const scopeText = scopeSelect ? scopeSelect.options[scopeSelect.selectedIndex].text : 'كافة حلقات المقرأة';
 
-  if (!confirm(`هل أنت متأكد من اعتماد إجازة: "${title}" بتاريخ ${dateInput.value} لـ (${scopeText})؟\nسيتم رصد العذر الرسمي تلقائياً لجميع الطلاب المستحقين.`)) {
+  if (!(await tibyanConfirm(`هل أنت متأكد من اعتماد إجازة: "${title}" بتاريخ ${dateInput.value} لـ (${scopeText})؟\nسيتم رصد العذر الرسمي تلقائياً لجميع الطلاب المستحقين.`, { title: 'اعتماد إجازة رسمية', tone: 'confirm', confirmText: 'اعتماد الإجازة' }))) {
 
     return;
 
@@ -1931,7 +1931,7 @@ async function loadScheduleHolidaysLog() {
 
             <button type="button" class="btn btn-outline btn-sm" onclick="deleteHolidayRecord(${h.id}, '${safeTitle}')" style="color: #be123c; border-color: #fecdd3; padding: 0.25rem 0.5rem; font-size: 0.78rem;" title="إلغاء وحذف هذه الإجازة">
 
-              🗑️ إلغاء
+              ✕ إلغاء
 
             </button>
 
@@ -1957,7 +1957,7 @@ async function loadScheduleHolidaysLog() {
 
 async function deleteHolidayRecord(holidayId, title) {
 
-  if (!confirm(`هل أنت متأكد من رغبتك في إلغاء وحذف إجازة: "${title}"؟`)) {
+  if (!(await tibyanConfirm(`هل أنت متأكد من رغبتك في إلغاء وحذف إجازة: "${title}"؟`, { title: 'إلغاء إجازة رسمية', tone: 'danger', confirmText: 'إلغاء الإجازة' }))) {
 
     return;
 
@@ -3081,6 +3081,56 @@ async function openGuardianWhatsappLink() {
 window.copyGuardianWhatsappSummary = copyGuardianWhatsappSummary;
 window.openGuardianWhatsappLink = openGuardianWhatsappLink;
 
+let _syncLockoutTimer = null;
+
+function _populateLanSyncSheikhs() {
+  const sel = document.getElementById('lanSyncSheikhSelect');
+  if (!sel) return;
+  const activeSel = document.getElementById('sheikhSelect') || document.getElementById('recitationSheikhSelect');
+  const currentVal = activeSel ? activeSel.value : '';
+  sel.innerHTML = '';
+  const optAll = document.createElement('option');
+  optAll.value = '0';
+  optAll.textContent = 'كافة المقرئين (إدارة المقرأة الكاملة)';
+  sel.appendChild(optAll);
+  if (activeSel) {
+    Array.from(activeSel.options).forEach(o => {
+      if (!o.value) return;
+      const opt = document.createElement('option');
+      opt.value = o.value;
+      opt.textContent = o.textContent;
+      sel.appendChild(opt);
+    });
+  }
+  if (currentVal) {
+    sel.value = currentVal;
+  } else {
+    const savedSid = localStorage.getItem('tibyanLanSyncSheikhId');
+    if (savedSid !== null) sel.value = savedSid;
+  }
+}
+
+async function onLanSyncSheikhChanged() {
+  const sel = document.getElementById('lanSyncSheikhSelect');
+  const sid = sel ? (parseInt(sel.value, 10) || 0) : 0;
+  localStorage.setItem('tibyanLanSyncSheikhId', String(sid));
+  try {
+    const res = await fetch(`/api/sync/saved-credentials?sheikh_id=${sid}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    const item = (data.items || [])[0];
+    const idInp = document.getElementById('lanSyncIdInput');
+    const passInp = document.getElementById('lanSyncPassphraseInput');
+    if (item) {
+      if (idInp) idInp.value = item.sync_id || '';
+      if (passInp) passInp.value = item.passphrase || '';
+    } else {
+      if (idInp) idInp.value = '';
+      if (passInp) passInp.value = '';
+    }
+  } catch (e) {}
+}
+
 function openDeviceSyncModal() {
   if (typeof closeNavSettingsMenu === 'function') closeNavSettingsMenu();
   const modal = document.getElementById('deviceSyncModal');
@@ -3089,12 +3139,82 @@ function openDeviceSyncModal() {
     const savedPeer = localStorage.getItem('tibyanLanPeerUrl') || '';
     const inp = document.getElementById('lanSyncPeerUrl');
     if (inp && savedPeer) inp.value = savedPeer;
+    _populateLanSyncSheikhs();
+    onLanSyncSheikhChanged();
+    refreshSyncLockoutStatus();
+    const autoToggle = document.getElementById('lanAutoSyncToggle');
+    if (autoToggle) autoToggle.checked = localStorage.getItem('tibyanAutoLanSyncEnabled') === '1';
+    const lastSpan = document.getElementById('lanAutoSyncLastTime');
+    const lastTs = localStorage.getItem('tibyanAutoLanSyncLast') || '';
+    if (lastSpan) lastSpan.textContent = lastTs ? `آخر مزامنة تلقائية: ${lastTs}` : '';
   }
 }
 
 function closeDeviceSyncModal() {
   const modal = document.getElementById('deviceSyncModal');
   if (modal) modal.style.display = 'none';
+  if (_syncLockoutTimer) {
+    clearInterval(_syncLockoutTimer);
+    _syncLockoutTimer = null;
+  }
+}
+
+function toggleLanSyncPassVisibility() {
+  const inp = document.getElementById('lanSyncPassphraseInput');
+  const btn = document.getElementById('btnToggleLanSyncPass');
+  if (!inp) return;
+  const isPass = inp.type === 'password';
+  inp.type = isPass ? 'text' : 'password';
+  if (btn) btn.textContent = isPass ? '🙈' : '👁️';
+}
+
+function _isStrongSyncPassphrase(pass) {
+  if (!pass || pass.length < 8) return false;
+  return /[A-Z]/.test(pass) && /[a-z]/.test(pass) && /[0-9]/.test(pass) && /[^A-Za-z0-9\s]/.test(pass);
+}
+
+function _applySyncLockoutUI(lockout, msg) {
+  const banner = document.getElementById('lanSyncLockoutBanner');
+  const btn = document.getElementById('btnRunLanSync');
+  if (_syncLockoutTimer) {
+    clearInterval(_syncLockoutTimer);
+    _syncLockoutTimer = null;
+  }
+  if (!lockout || !lockout.locked || (lockout.remaining_seconds || 0) <= 0) {
+    if (banner) banner.style.display = 'none';
+    if (btn) btn.disabled = false;
+    return;
+  }
+  if (btn) btn.disabled = true;
+  let rem = parseInt(lockout.remaining_seconds, 10) || 0;
+  const renderCountdown = () => {
+    if (!banner) return;
+    if (rem <= 0) {
+      banner.style.display = 'none';
+      if (btn) btn.disabled = false;
+      clearInterval(_syncLockoutTimer);
+      _syncLockoutTimer = null;
+      return;
+    }
+    const hrs = Math.floor(rem / 3600);
+    const mins = Math.floor((rem % 3600) / 60);
+    const secs = rem % 60;
+    const clock = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    banner.style.display = 'block';
+    banner.textContent = `🔒 ${msg || 'تم إغلاق قسم المزامنة مؤقتاً بسبب تكرار المحاولات الفاشلة.'} — الوقت المتبقي: ${clock}`;
+    rem -= 1;
+  };
+  renderCountdown();
+  _syncLockoutTimer = setInterval(renderCountdown, 1000);
+}
+
+async function refreshSyncLockoutStatus() {
+  try {
+    const res = await fetch('/api/sync/lockout-status');
+    if (!res.ok) return;
+    const data = await res.json();
+    _applySyncLockoutUI(data.lockout, data.message);
+  } catch (e) {}
 }
 
 function _setSyncStatus(msg, isError = false) {
@@ -3106,31 +3226,178 @@ function _setSyncStatus(msg, isError = false) {
   box.textContent = msg;
 }
 
+async function clearSavedSyncCredentials() {
+  const sid = parseInt(document.getElementById('lanSyncSheikhSelect')?.value || '0', 10) || 0;
+  try {
+    const res = await fetch(`/api/sync/saved-credentials?sheikh_id=${sid}`, { method: 'DELETE' });
+    if (!res.ok) throw new Error('تعذر المسح');
+    const idInp = document.getElementById('lanSyncIdInput');
+    const passInp = document.getElementById('lanSyncPassphraseInput');
+    if (idInp) idInp.value = '';
+    if (passInp) passInp.value = '';
+    _setSyncStatus('✕ تم مسح بيانات المزامنة المحفوظة لهذا المقرئ من الجهاز.');
+  } catch (e) {
+    _setSyncStatus('تعذر مسح البيانات المحفوظة.', true);
+  }
+}
+
+function onDiscoveredPeerSelected(sel) {
+  const url = sel ? sel.value : '';
+  if (!url) return;
+  const urlInp = document.getElementById('lanSyncPeerUrl');
+  if (urlInp) urlInp.value = url;
+  const optText = sel.options[sel.selectedIndex]?.textContent || url;
+  _setSyncStatus(`تم اختيار الجهاز: ${optText}`);
+}
+
+async function saveLanSyncCredentials() {
+  const sid = parseInt(document.getElementById('lanSyncSheikhSelect')?.value || '0', 10) || 0;
+  const syncId = (document.getElementById('lanSyncIdInput')?.value || '').trim();
+  const pass = (document.getElementById('lanSyncPassphraseInput')?.value || '').trim();
+  if (syncId.length < 2) {
+    _setSyncStatus('يرجى إدخال معرّف المزامنة أولاً (لا يقل عن حرفين).', true);
+    return;
+  }
+  if (!_isStrongSyncPassphrase(pass)) {
+    _setSyncStatus('كلمة المرور يجب أن تحتوي على 8 خانات على الأقل: حرف كبير، حرف صغير، رقم، ورمز خاص (مثل SQe397Xk@).', true);
+    return;
+  }
+  localStorage.setItem('tibyanLanSyncId', syncId);
+  try {
+    const res = await fetch('/api/sync/register-beacon', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sync_id: syncId, passphrase: pass, sheikh_id: sid, save_local: true })
+    });
+    const raw = await res.text();
+    let data = {};
+    try { data = JSON.parse(raw); } catch (_) {}
+    if (!res.ok) {
+      const det = data.detail;
+      if (det && det.lockout) _applySyncLockoutUI(det.lockout, det.message);
+      _setSyncStatus((det && det.message) || det || raw || 'تعذر حفظ بيانات المزامنة.', true);
+      return;
+    }
+    const infoBox = document.getElementById('lanLocalIpInfo');
+    if (infoBox) {
+      const ips = (data.local_ips || []).map(ip => `http://${ip}:${data.port || 8000}`).join(' | ');
+      infoBox.style.display = 'block';
+      infoBox.innerHTML = `✅ تم الحفظ وتفعيل الاستقبال تلقائياً. ${ips ? `عنوان هذا الجهاز: <code dir="ltr">${ips}</code>` : ''}`;
+    }
+    _setSyncStatus('✅ تم حفظ المعرّف وكلمة المرور مشفرةً على هذا الجهاز وتفعيل الاستقبال.');
+  } catch (e) {
+    _setSyncStatus('تعذر حفظ بيانات المزامنة على هذا الجهاز.', true);
+  }
+}
+
+async function discoverLanPeers() {
+  const sid = parseInt(document.getElementById('lanSyncSheikhSelect')?.value || '0', 10) || 0;
+  const syncId = (document.getElementById('lanSyncIdInput')?.value || '').trim();
+  const pass = (document.getElementById('lanSyncPassphraseInput')?.value || '').trim();
+  const wrapBox = document.getElementById('lanDiscoveredPeerWrap');
+  const selBox = document.getElementById('lanDiscoveredPeerSelect');
+  const infoBox = document.getElementById('lanLocalIpInfo');
+  _setSyncStatus('🔍 جارٍ البحث عن أجهزة مقرأة التبيان المتصلة على نفس الشبكة المحلية...');
+  try {
+    // تفعيل استقبال هذا الجهاز تلقائياً في الذاكرة إذا أُدخلت بيانات صالحة
+    if (syncId.length >= 2 && _isStrongSyncPassphrase(pass)) {
+      fetch('/api/sync/register-beacon', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sync_id: syncId, passphrase: pass, sheikh_id: sid, save_local: false })
+      }).catch(() => {});
+    }
+    const q = syncId ? `?sync_id=${encodeURIComponent(syncId)}` : '';
+    const res = await fetch(`/api/sync/discover${q}`);
+    const data = await res.json();
+    if (infoBox && (data.local_ips || []).length) {
+      const ips = data.local_ips.map(ip => `http://${ip}:${data.port || 8000}`).join(' | ');
+      infoBox.style.display = 'block';
+      infoBox.innerHTML = `📡 عنوان هذا الجهاز على الشبكة: <code dir="ltr">${ips}</code>`;
+    }
+    const peers = data.peers || [];
+    if (selBox) {
+      if (wrapBox) wrapBox.style.display = 'block';
+      selBox.innerHTML = '';
+      if (peers.length) {
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = `-- اختر الجهاز المكتشف (${peers.length}) --`;
+        selBox.appendChild(placeholder);
+        let firstMatchedUrl = '';
+        peers.forEach(p => {
+          const opt = document.createElement('option');
+          opt.value = p.url;
+          const badge = p.matched ? '✅ متطابق المعرّف' : (p.has_beacon ? '🔒 معرّف مختلف' : '⏳ غير مفعّل');
+          opt.textContent = `${badge} — ${p.device || p.ip} (${p.url})`;
+          selBox.appendChild(opt);
+          if (p.matched && !firstMatchedUrl) firstMatchedUrl = p.url;
+        });
+        const chosenUrl = firstMatchedUrl || peers[0].url;
+        selBox.value = chosenUrl;
+        const urlInp = document.getElementById('lanSyncPeerUrl');
+        if (urlInp) urlInp.value = chosenUrl;
+        _setSyncStatus(`✅ تم اكتشاف ${peers.length} جهاز على الشبكة المحلية.`);
+      } else {
+        const emptyOpt = document.createElement('option');
+        emptyOpt.value = '';
+        emptyOpt.textContent = '-- لم يُعثر على أجهزة أخرى حالياً على الشبكة --';
+        selBox.appendChild(emptyOpt);
+        _setSyncStatus('لم يُكتشف جهاز آخر على الشبكة؛ تأكد من فتح البرنامج في الجهاز الآخر واتصاله بنفس الواي فاي، أو أدخل عنوانه يدوياً.', true);
+      }
+    }
+  } catch (e) {
+    _setSyncStatus('تعذر فحص الشبكة المحلية.', true);
+  }
+}
+
 async function runLanBidirectionalSync() {
+  const sid = parseInt(document.getElementById('lanSyncSheikhSelect')?.value || '0', 10) || 0;
   const inp = document.getElementById('lanSyncPeerUrl');
   const peerUrl = inp ? inp.value.trim() : '';
+  const syncId = (document.getElementById('lanSyncIdInput')?.value || '').trim();
+  const pass = (document.getElementById('lanSyncPassphraseInput')?.value || '').trim();
+  if (syncId.length < 2) {
+    _setSyncStatus('يرجى إدخال معرّف المزامنة أولاً.', true);
+    return;
+  }
+  if (!_isStrongSyncPassphrase(pass)) {
+    _setSyncStatus('كلمة المرور يجب أن تحتوي على 8 خانات على الأقل: حرف كبير، حرف صغير، رقم، ورمز خاص (مثل SQe397Xk@).', true);
+    return;
+  }
   if (!peerUrl) {
-    _setSyncStatus('يرجى إدخال عنوان الجهاز الآخر أولاً', true);
+    _setSyncStatus('يرجى اكتشاف الجهاز الآخر واختياره أو إدخال عنوانه أولاً.', true);
     return;
   }
   localStorage.setItem('tibyanLanPeerUrl', peerUrl);
-  _setSyncStatus('⏳ جارٍ الاتصال والدمج الذكي بين الجهازين...');
+  localStorage.setItem('tibyanLanSyncId', syncId);
+  _setSyncStatus('⏳ جارٍ الاتصال والدمج الذكي المشفّر (AES-256-GCM) للمقرئ المعني...');
   try {
     const res = await fetch('/api/sync/lan-sync', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ peer_url: peerUrl })
+      body: JSON.stringify({ peer_url: peerUrl, sheikh_id: sid, sync_id: syncId, passphrase: pass, save_local: false })
     });
-    const data = await res.json();
+    const rawText = await res.text();
+    let data = {};
+    try { data = JSON.parse(rawText); } catch (_) { data = { detail: rawText }; }
+    if (!res.ok) {
+      const det = data.detail;
+      if (det && det.lockout) _applySyncLockoutUI(det.lockout, det.message);
+      const errMsg = (det && det.message) || (typeof det === 'string' ? det : '') || `خطأ من الخادم (${res.status})`;
+      _setSyncStatus(`🔒 ${errMsg}`, true);
+      return;
+    }
     if (data.status === 'success') {
+      _applySyncLockoutUI({ locked: false }, '');
       const lm = data.local_merge || {};
-      _setSyncStatus(`✅ ${data.message} (أُضيف محلياً: ${lm.students_added || 0} طالب، ${lm.sessions_added || 0} جلسة جديدة).`);
-      if (typeof showToast === 'function') showToast('تمت المزامنة والدمج بنجاح', 'success');
+      _setSyncStatus(`✅ ${data.message} (أُضيف: ${lm.students_added || 0} طالب، ${lm.sessions_added || 0} جلسة، حُدّث: ${lm.sessions_updated || 0}).`);
+      if (typeof showToast === 'function') showToast('تمت المزامنة المشفرة والدمج بنجاح', 'success');
     } else {
       _setSyncStatus(`ℹ️ ${data.message || 'الجهاز الآخر غير متاح حالياً'}`, true);
     }
   } catch (e) {
-    _setSyncStatus('تعذر إتمام المزامنة الشبكية — بياناتك محفوظة محلياً بأمان.', true);
+    _setSyncStatus(`تعذر الاتصال بالخادم المحلي: ${e && e.message ? e.message : 'تحقق من الشبكة'}`, true);
   }
 }
 
@@ -3175,26 +3442,95 @@ async function importAndMergeSyncBundle(inputEl) {
 
 window.openDeviceSyncModal = openDeviceSyncModal;
 window.closeDeviceSyncModal = closeDeviceSyncModal;
+window.onLanSyncSheikhChanged = onLanSyncSheikhChanged;
+window.onDiscoveredPeerSelected = onDiscoveredPeerSelected;
+window.onToggleAutoLanSync = onToggleAutoLanSync;
+window.saveLanSyncCredentials = saveLanSyncCredentials;
+window.clearSavedSyncCredentials = clearSavedSyncCredentials;
+window.toggleLanSyncPassVisibility = toggleLanSyncPassVisibility;
+window.discoverLanPeers = discoverLanPeers;
 window.runLanBidirectionalSync = runLanBidirectionalSync;
 window.downloadSyncBundleFile = downloadSyncBundleFile;
 window.importAndMergeSyncBundle = importAndMergeSyncBundle;
 
+let _autoLanSyncInFlight = false;
+let _autoLanSyncIntervalId = null;
+
+function onToggleAutoLanSync(el) {
+  const enabled = Boolean(el && el.checked);
+  localStorage.setItem('tibyanAutoLanSyncEnabled', enabled ? '1' : '0');
+  if (enabled) {
+    _setSyncStatus('✅ تم تفعيل المزامنة التلقائية في الخلفية (كل 5 دقائق عند وجود جهاز متطابق المعرّف).');
+    setTimeout(runSilentAutoLanSync, 1500);
+  } else {
+    _setSyncStatus('⏸️ تم إيقاف المزامنة التلقائية في الخلفية.');
+  }
+}
+
+async function runSilentAutoLanSync() {
+  if (_autoLanSyncInFlight) return;
+  if (localStorage.getItem('tibyanAutoLanSyncEnabled') !== '1') return;
+  _autoLanSyncInFlight = true;
+  try {
+    const lockRes = await fetch('/api/sync/lockout-status');
+    if (!lockRes.ok) return;
+    const lockData = await lockRes.json();
+    if (lockData.lockout && lockData.lockout.locked) return;
+
+    const savedSid = parseInt(localStorage.getItem('tibyanLanSyncSheikhId') || '0', 10) || 0;
+    const credRes = await fetch(`/api/sync/saved-credentials?sheikh_id=${savedSid}`);
+    if (!credRes.ok) return;
+    const credData = await credRes.json();
+    const cred = (credData.items || [])[0];
+    if (!cred || !cred.sync_id || !cred.passphrase) return;
+
+    const discRes = await fetch(`/api/sync/discover?sync_id=${encodeURIComponent(cred.sync_id)}`);
+    if (!discRes.ok) return;
+    const discData = await discRes.json();
+    const matchedPeer = (discData.peers || []).find(p => p.matched);
+    if (!matchedPeer || !matchedPeer.url) return;
+
+    const syncRes = await fetch('/api/sync/lan-sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        peer_url: matchedPeer.url,
+        sheikh_id: cred.sheikh_id || 0,
+        sync_id: cred.sync_id,
+        passphrase: cred.passphrase,
+        save_local: false
+      })
+    });
+    if (!syncRes.ok) return;
+    const syncData = await syncRes.json();
+    if (syncData.status === 'success') {
+      const nowTxt = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' });
+      localStorage.setItem('tibyanAutoLanSyncLast', nowTxt);
+      const lastSpan = document.getElementById('lanAutoSyncLastTime');
+      if (lastSpan) lastSpan.textContent = `آخر مزامنة تلقائية: ${nowTxt}`;
+      const lm = syncData.local_merge || {};
+      if ((lm.sessions_added || 0) + (lm.sessions_updated || 0) + (lm.students_added || 0) > 0) {
+        if (typeof showToast === 'function') showToast('تمت المزامنة التلقائية بالخلفية بنجاح', 'success');
+      }
+    }
+  } catch (e) {
+    // تخطٍ صامت آمن عند عدم توفر الشبكة
+  } finally {
+    _autoLanSyncInFlight = false;
+  }
+}
+
+(function initAutoLanSyncScheduler() {
+  if (typeof window === 'undefined') return;
+  if (_autoLanSyncIntervalId) return;
+  setTimeout(runSilentAutoLanSync, 12000);
+  _autoLanSyncIntervalId = setInterval(runSilentAutoLanSync, 5 * 60 * 1000);
+})();
+
 /* --- وظائف الخروج الآمن وتحرير ملفات ويندوز بالكامل 100% --- */
 
 function confirmSystemShutdown() {
-
-  const modal = document.getElementById('shutdownConfirmModal');
-
-  if (modal) {
-
-    modal.style.display = 'flex';
-
-  } else if (confirm('هل تريد إغلاق منظومة المقرأة بالكامل وتحرير جميع الملفات في ويندوز؟')) {
-
-    executeSystemShutdown();
-
-  }
-
+  executeSystemShutdown();
 }
 
 function closeShutdownModal() {
@@ -3304,6 +3640,40 @@ function toggleMasterySection(forceOpen = null) {
   }
 }
 window.toggleMasterySection = toggleMasterySection;
+
+// ========================================================
+// دالة طي وفرد عارض الآيات القرآنية المباشر
+// ========================================================
+function toggleLiveAyahViewer(forceOpen = null) {
+  const viewer = document.getElementById('liveAyahViewer');
+  const header = document.getElementById('liveAyahHeaderToggle');
+  if (!viewer) return;
+
+  const willBeOpen = forceOpen !== null ? forceOpen : viewer.classList.contains('is-collapsed');
+
+  if (willBeOpen) {
+    viewer.classList.remove('is-collapsed');
+    viewer.classList.add('is-open');
+    if (header) header.title = 'اضغط لطي عارض الآيات';
+    localStorage.setItem('live_ayah_viewer_collapsed', 'false');
+  } else {
+    viewer.classList.add('is-collapsed');
+    viewer.classList.remove('is-open');
+    if (header) header.title = 'اضغط لعرض الآية وخياراتها';
+    localStorage.setItem('live_ayah_viewer_collapsed', 'true');
+  }
+}
+window.toggleLiveAyahViewer = toggleLiveAyahViewer;
+
+function initLiveAyahViewerCollapse() {
+  const viewer = document.getElementById('liveAyahViewer');
+  if (!viewer) return;
+  const saved = localStorage.getItem('live_ayah_viewer_collapsed');
+  // افتراضياً يكون مطوياً (مخفياً) ما لم يفتحه المستخدم يدوياً
+  const shouldOpen = (saved === 'false');
+  toggleLiveAyahViewer(shouldOpen);
+}
+window.initLiveAyahViewerCollapse = initLiveAyahViewerCollapse;
 
 // ============================================================================
 
@@ -3508,6 +3878,57 @@ async function handleMizanDecisionClick(decisionType) {
       fromVerse: startFromVerse,
       toVerse: startToVerse
     };
+
+    // التقاط جلسة القراءة الحالية المرتبطة بإتمام الختمة قبل تغيير حقول الاستمارة للختمة الجديدة
+    const curAttRadio = document.querySelector('input[name="attendanceStatus"]:checked');
+    const curAttVal = curAttRadio ? curAttRadio.value : 'present';
+    const curSurah = (document.getElementById('sessSurah')?.value || '').trim();
+    const curToSurah = (document.getElementById('sessToSurah')?.value || '').trim() || curSurah;
+    const curFromVerse = parseInt(document.getElementById('sessFromVerse')?.value) || 0;
+    const curToVerse = parseInt(document.getElementById('sessToVerse')?.value) || 0;
+    if (curAttVal === 'present' && curSurah && curToSurah && curFromVerse > 0 && curToVerse > 0) {
+      const curDate = document.getElementById('sessDate')?.value || new Date().toISOString().split('T')[0];
+      const curSheikh = (document.getElementById('headerSheikhSelect')?.value || document.getElementById('sessSheikhSelect')?.value);
+      const curTiming = (typeof finalizeSessionTimer === 'function') ? finalizeSessionTimer() : null;
+      appState.pendingMizanSessionToSave = {
+        studentId: studentId,
+        payload: {
+          student_id: studentId,
+          start_time: curTiming ? curTiming.start_time : null,
+          end_time: curTiming ? curTiming.end_time : null,
+          duration_minutes: curTiming ? curTiming.duration_minutes : null,
+          duration_display: curTiming ? curTiming.duration_display : null,
+          session_date: curDate,
+          attendance_status: 'present',
+          absence_reason: null,
+          surah: curSurah,
+          to_surah: curToSurah,
+          from_verse: curFromVerse,
+          to_verse: curToVerse,
+          page_number: document.getElementById('sessPageNumber')?.value ? parseInt(document.getElementById('sessPageNumber').value) : null,
+          juz_number: document.getElementById('sessJuzNumber')?.value ? parseInt(document.getElementById('sessJuzNumber').value) : null,
+          hizb_number: document.getElementById('sessHizbNumber')?.value ? parseInt(document.getElementById('sessHizbNumber').value) : null,
+          rub_number: document.getElementById('sessRubNumber')?.value ? parseInt(document.getElementById('sessRubNumber').value) : null,
+          rub_in_hizb: document.getElementById('sessRubNumber')?.value ? parseInt(document.getElementById('sessRubNumber').value) : null,
+          rub_overall: document.getElementById('sessRubOverallNumber')?.value ? parseInt(document.getElementById('sessRubOverallNumber').value) : null,
+          ayah_text: appState.currentAyahData ? appState.currentAyahData.ayah_text : null,
+          tajweed_errors_text: document.getElementById('tajweedErrorsArea')?.value || null,
+          grade: document.getElementById('sessGrade')?.value || null,
+          sheikh_id: curSheikh ? parseInt(curSheikh) : null,
+          appointment_id: appState.activeAppointmentId || null,
+          track_id: window.currentSessionCircleId || null,
+          lesson_type: document.getElementById('sessLessonTypeSelect')?.value || null,
+          reading_mode: document.querySelector('input[name="sessionReadingMode"]:checked')?.value || 'القراءة غيباً من الحفظ',
+          qari: document.getElementById('sessQariSelect')?.value || null,
+          rawi: document.getElementById('sessRawiSelect')?.value || null,
+          tareeq: document.getElementById('sessTareeqSelect')?.value || null,
+          passage_status: document.querySelector('input[name="sessionPassageStatus"]:checked')?.value || null,
+          revisit_notes: document.getElementById('sessRevisitNotes')?.value?.trim() || null
+        }
+      };
+    } else {
+      appState.pendingMizanSessionToSave = null;
+    }
   }
 
   // تطبيق موضع الابتداء فورياً على استمارة الجلسات الرئيسية
@@ -3788,7 +4209,7 @@ function renderGradeManagementList() {
           ✏️ تعديل
         </button>
         <button type="button" class="btn-grade-action delete" onclick="deleteGrade(${g.id})" title="حذف هذا التقدير">
-          🗑️ حذف
+          ✕ حذف
         </button>
       </div>
     </div>
@@ -3882,7 +4303,7 @@ async function editGrade(id) {
   if (!grade) return;
 
   const currentVal = document.getElementById('sessGrade')?.value;
-  const newText = prompt('تعديل نص التقدير:', grade.grade_text);
+  const newText = await tibyanPrompt('تعديل نص التقدير:', grade.grade_text, { title: 'تعديل التقدير', tone: 'edit', confirmText: 'حفظ التعديل' });
   if (newText === null) return;
   const trimmed = newText.trim();
   if (!trimmed) {
@@ -3916,7 +4337,7 @@ async function deleteGrade(id) {
   const grade = (appState.performanceGrades || []).find(g => g.id === id);
   if (!grade) return;
 
-  if (!confirm(`هل أنت متأكد من حذف التقدير: "${grade.grade_text}"؟`)) {
+  if (!(await tibyanConfirm(`هل أنت متأكد من حذف التقدير: "${grade.grade_text}"؟`, { title: 'حذف تقدير', tone: 'danger', confirmText: 'حذف' }))) {
     return;
   }
 
@@ -3939,7 +4360,7 @@ async function deleteGrade(id) {
 }
 
 async function resetDefaultGrades() {
-  if (!confirm('هل أنت متأكد من استعادة خيارات التقدير الافتراضية؟ سيتم إعادة تعيين القائمة إلى الجمل النموذجية الخمس.')) {
+  if (!(await tibyanConfirm('هل أنت متأكد من استعادة خيارات التقدير الافتراضية؟ سيتم إعادة تعيين القائمة إلى الجمل النموذجية الخمس.', { title: 'استعادة التقديرات الافتراضية', tone: 'warning', confirmText: 'استعادة' }))) {
     return;
   }
 
@@ -3976,7 +4397,7 @@ function copyFeedbackEmail() {
       if (typeof showToast === 'function') {
         showToast('تم نسخ البريد الإلكتروني بنجاح: ' + email, 'success');
       } else {
-        alert('تم نسخ البريد الإلكتروني: ' + email);
+        tibyanAlert('تم نسخ البريد الإلكتروني: ' + email, { title: 'تم النسخ', tone: 'info' });
       }
     }).catch(function() {
       fallbackCopyFeedbackEmail(email);
@@ -3999,10 +4420,10 @@ function fallbackCopyFeedbackEmail(text) {
     if (typeof showToast === 'function') {
       showToast('تم نسخ البريد الإلكتروني بنجاح: ' + text, 'success');
     } else {
-      alert('تم نسخ البريد الإلكتروني: ' + text);
+      tibyanAlert('تم نسخ البريد الإلكتروني: ' + text, { title: 'تم النسخ', tone: 'info' });
     }
   } catch (err) {
-    prompt('عنوان البريد الإلكتروني (انسخه من هنا):', text);
+    tibyanPrompt('عنوان البريد الإلكتروني (انسخه من هنا):', text, { title: 'البريد الإلكتروني', tone: 'info', readOnly: true, confirmText: 'إغلاق' });
   }
   document.body.removeChild(ta);
 }
@@ -4342,7 +4763,7 @@ window.executeDatabaseRestore = async function() {
     return;
   }
 
-  const ok = confirm(`تأكيد نهائي لاستعادة قاعدة البيانات:\n\nسيتم استرجاع سجلات المقرأة إلى تاريخ: (${selectedRestoreBackup.datetimeStr}).\nأي جلسات أو بيانات سُجلت بعد هذا التاريخ لن تظهر في النسخة المستعادة.\n\n(ملاحظة أمان: سيقوم النظام بحفظ نسخة احتياطية من حالتك الحالية فوراً قبل الاسترجاع).\n\nهل تريد المتابعة وتأكيد الاسترجاع الآن؟`);
+  const ok = await tibyanConfirm(`تأكيد نهائي لاستعادة قاعدة البيانات:\n\nسيتم استرجاع سجلات المقرأة إلى تاريخ: (${selectedRestoreBackup.datetimeStr}).\nأي جلسات أو بيانات سُجلت بعد هذا التاريخ لن تظهر في النسخة المستعادة.\n\n(ملاحظة أمان: سيقوم النظام بحفظ نسخة احتياطية من حالتك الحالية فوراً قبل الاسترجاع).\n\nهل تريد المتابعة وتأكيد الاسترجاع الآن؟`, { title: 'استرجاع قاعدة البيانات', tone: 'warning', confirmText: 'تأكيد الاسترجاع' });
   if (!ok) return;
 
   const btnConfirm = document.getElementById('btnConfirmRestore');
@@ -4372,7 +4793,7 @@ window.executeDatabaseRestore = async function() {
     }, 1200);
 
   } catch (err) {
-    alert(`تعذر استرجاع قاعدة البيانات: ${err.message}`);
+    await tibyanAlert(`تعذر استرجاع قاعدة البيانات: ${err.message}`, { title: 'تعذر الاسترجاع', tone: 'danger' });
     if (btnConfirm) {
       btnConfirm.disabled = false;
       btnConfirm.textContent = `تأكيد استرجاع نسخة (${selectedRestoreBackup.datetimeStr})`;

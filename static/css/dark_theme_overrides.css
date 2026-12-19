@@ -1567,6 +1567,10 @@
   border-bottom: 1px dashed rgba(245, 158, 11, 0.25) !important;
 }
 
+[data-theme="dark"] .live-ayah-viewer.is-collapsed .live-ayah-header {
+  border-bottom: none !important;
+}
+
 [data-theme="dark"] .ayah-badge-info {
   color: #fde68a !important;
 }
@@ -1575,6 +1579,24 @@
   background: rgba(245, 158, 11, 0.16) !important;
   color: #fde68a !important;
   border: 1px solid rgba(245, 158, 11, 0.35) !important;
+}
+
+[data-theme="dark"] .live-ayah-toggle-badge {
+  background: rgba(15, 23, 42, 0.8) !important;
+  color: #fbbf24 !important;
+  border-color: rgba(245, 158, 11, 0.55) !important;
+}
+
+[data-theme="dark"] .live-ayah-header-toggle:hover .live-ayah-toggle-badge {
+  background: #d97706 !important;
+  color: #ffffff !important;
+  border-color: #f59e0b !important;
+}
+
+[data-theme="dark"] .live-ayah-viewer.is-open .live-ayah-toggle-badge {
+  background: rgba(6, 78, 59, 0.4) !important;
+  color: #34d399 !important;
+  border-color: #059669 !important;
 }
 
 [data-theme="dark"] .live-ayah-content .quran-text {
@@ -2186,3 +2208,67 @@
 
 
 
+
+/* حقول التاريخ الميلادي في الشريط العلوي والنوافذ المنبثقة بالوضع الليلي */
+[data-theme="dark"] .top-date-picker-box,
+[data-theme="dark"] .modal-date-picker-box {
+  background-color: var(--bg-input) !important;
+  border-color: var(--input-border) !important;
+}
+
+[data-theme="dark"] .top-date-picker-box .sess-date-display-val,
+[data-theme="dark"] .modal-date-picker-box .modal-date-val {
+  color: #f8fafc !important;
+}
+
+[data-theme="dark"] .modal-date-picker-box .modal-date-val.empty-placeholder {
+  color: #94a3b8 !important;
+}
+
+[data-theme="dark"] input[type="date"] {
+  color-scheme: dark;
+}
+
+[data-theme="dark"] .session-validation-dialog {
+  background: #1e293b !important;
+  border-color: rgba(16, 185, 129, 0.4) !important;
+}
+
+[data-theme="dark"] .session-validation-body,
+[data-theme="dark"] .session-validation-footer {
+  background: #1e293b !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
+}
+
+[data-theme="dark"] .session-validation-lead {
+  color: #f1f5f9 !important;
+}
+
+[data-theme="dark"] .session-validation-list {
+  color: #fcd34d !important;
+}
+
+
+/* ── شريط كلمات الآية التفاعلي في النوافذ المكبّرة (الوضع الداكن) ── */
+[data-theme="dark"] .albahes-maximized-words-bar {
+  background: rgba(9, 19, 38, 0.88) !important;
+  border-color: rgba(56, 189, 248, 0.28) !important;
+}
+[data-theme="dark"] .albahes-max-word-chip {
+  background: #0d182b !important;
+  color: #f1f5f9 !important;
+  border-color: rgba(148, 163, 184, 0.25) !important;
+}
+[data-theme="dark"] .albahes-max-word-chip:hover {
+  background: #162642 !important;
+  border-color: rgba(56, 189, 248, 0.68) !important;
+}
+[data-theme="dark"] .albahes-max-word-chip.has-khilaf {
+  background: rgba(245, 158, 11, 0.12) !important;
+  border-color: rgba(245, 158, 11, 0.65) !important;
+}
+[data-theme="dark"] .albahes-max-word-chip.active {
+  background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%) !important;
+  border-color: #38bdf8 !important;
+  color: #ffffff !important;
+}

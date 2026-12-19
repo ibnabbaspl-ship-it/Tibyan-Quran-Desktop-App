@@ -84,13 +84,9 @@ def get_quran_division(surah: Optional[str] = None, ayah: Optional[int] = None, 
 
     """
 
-    should_close = False
-
-    if conn is None:
-
-        conn = get_connection()
-
-        should_close = True
+    # الجداول المرجعية (quran_mushaf و quran_rub) موجودة في quran_reference.db
+    conn = get_reference_connection()
+    should_close = True
 
     cursor = conn.cursor()
 
@@ -303,6 +299,36 @@ def get_quran_division(surah: Optional[str] = None, ayah: Optional[int] = None, 
             row = cursor.fetchone()
 
     finally:
+        ruku_data = None
+        if row:
+            try:
+                s_num = None
+                a_num = int(ayah) if ayah else None
+                if surah:
+                    s_num, clean_s = clean_surah_name(surah)
+                    if not s_num and clean_s:
+                        norm_s = clean_s.replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ة', 'ه')
+                        srow = cursor.execute(
+                            "SELECT surah_number FROM quran_mushaf WHERE surah_name = ? OR TRIM(surah_name) = ? OR REPLACE(REPLACE(REPLACE(REPLACE(surah_name, 'أ', 'ا'), 'إ', 'ا'), 'آ', 'ا'), 'ة', 'ه') = ? LIMIT 1",
+                            (clean_s, clean_s, norm_s),
+                        ).fetchone()
+                        if srow:
+                            s_num = int(srow[0])
+                if s_num and a_num:
+                    rk = cursor.execute(
+                        "SELECT ruku_number, surah_ruku_number, start_ayah, end_ayah, verses_count FROM quran_rukus WHERE surah = ? AND ? BETWEEN start_ayah AND end_ayah LIMIT 1",
+                        (int(s_num), int(a_num)),
+                    ).fetchone()
+                    if rk:
+                        ruku_data = {
+                            "ruku_number": int(rk["ruku_number"]),
+                            "surah_ruku_number": int(rk["surah_ruku_number"]),
+                            "ruku_start_ayah": int(rk["start_ayah"]),
+                            "ruku_end_ayah": int(rk["end_ayah"]),
+                            "is_ruku_end": int(rk["end_ayah"]) == int(a_num),
+                        }
+            except Exception:
+                ruku_data = None
 
         if should_close:
 
@@ -313,6 +339,8 @@ def get_quran_division(surah: Optional[str] = None, ayah: Optional[int] = None, 
         return None
 
     res = dict(row)
+    if ruku_data:
+        res.update(ruku_data)
 
     label = res.get("rub_in_hizb_label") or f"الربع {res['rub_in_hizb']}"
 
@@ -366,7 +394,7 @@ def lookup_quran_ayah(surah_name: str, ayah_number: int) -> Optional[Dict[str, A
 
         return None
 
-    conn = get_connection()
+    conn = get_reference_connection()
 
     cursor = conn.cursor()
 
@@ -505,7 +533,7 @@ def get_quran_page_ayahs(page_number: int) -> List[Dict[str, Any]]:
 
     """الحصول على جميع الآيات الموجودة في صفحة معينة من المصحف مع بيانات الجزء والحزب والربع الدقيقة"""
 
-    conn = get_connection()
+    conn = get_reference_connection()
 
     cursor = conn.cursor()
 
@@ -544,7 +572,7 @@ def get_surah_stats(surah_name: str) -> Optional[Dict[str, Any]]:
 
     """الحصول على إحصائيات السورة (عدد آياتها، وأول وآخر صفحة لها مع الجزء والحزب والربع)"""
 
-    conn = get_connection()
+    conn = get_reference_connection()
 
     cursor = conn.cursor()
 
@@ -659,7 +687,7 @@ def get_ayah_irab_and_tawjeeh(surah_identifier: Union[int, str], ayah_number: in
 
         # جلب اسم السورة المقابل
 
-        conn = get_connection()
+        conn = get_reference_connection()
 
         c = conn.cursor()
 
@@ -677,7 +705,7 @@ def get_ayah_irab_and_tawjeeh(surah_identifier: Union[int, str], ayah_number: in
 
         s_num, clean_s = clean_surah_name(surah_identifier)
 
-        conn = get_connection()
+        conn = get_reference_connection()
 
         c = conn.cursor()
 
@@ -789,8 +817,8 @@ def get_ayah_irab_and_tawjeeh(surah_identifier: Union[int, str], ayah_number: in
         finally:
             albahes_conn.close()
 
-    # 3. استعلام جذور الكلمات وتلخيصها من الجداول المدمجة في quran_tajweed.db أو albahes
-    conn_t = get_connection()
+    # 3. استعلام جذور الكلمات وتلخيصها من القاعدة المرجعية quran_reference.db
+    conn_t = get_reference_connection()
     try:
         summary_row = conn_t.execute(
             "SELECT roots_list, roots_count FROM ayah_roots_summary WHERE surah_number = ? AND ayah_number = ?",
@@ -861,9 +889,8 @@ def get_ayah_irab_and_tawjeeh(surah_identifier: Union[int, str], ayah_number: in
     return result
 
 
-_shared_albahes_conn: Optional[sqlite3.Connection] = None
-
-
+_albahes_thread_local = threading.local()
+_albahes_all_conns = set()
 _albahes_lock = threading.Lock()
 
 
@@ -873,7 +900,6 @@ class PersistentReadOnlyConnection:
         self._conn = conn
 
     def close(self):
-        # اتصال دائم محمي؛ يُمنع إغلاقه الفردي من قبل المستدعين لتفادي عبء I/O المتكرر
         pass
 
     def __getattr__(self, name):
@@ -881,50 +907,57 @@ class PersistentReadOnlyConnection:
 
 
 def close_albahes_connection():
-    """تحرير الاتصال المشترك بقاعدة الباحث القرآني عند الإغلاق التام للنظام"""
-    global _shared_albahes_conn
+    """تحرير كافة اتصالات قاعدة الباحث القرآني عند الإغلاق التام للنظام"""
     with _albahes_lock:
-        if _shared_albahes_conn is not None:
-            try:
-                _shared_albahes_conn.close()
-            except Exception:
-                pass
-            _shared_albahes_conn = None
+        conns = list(_albahes_all_conns)
+        _albahes_all_conns.clear()
+    for c in conns:
+        try:
+            c.close()
+        except Exception:
+            pass
+    if hasattr(_albahes_thread_local, "conn"):
+        _albahes_thread_local.conn = None
+    if hasattr(_albahes_thread_local, "path"):
+        _albahes_thread_local.path = None
 
 
 def get_albahes_connection() -> Optional[Any]:
-    """الاتصال بقاعدة بيانات الباحث الموسوعية quran_albahes.db باتصال قراءة دائم عالي الأداء دون عبء فتح متكرر"""
-    global _shared_albahes_conn, ALBAHES_DB_PATH
+    """الاتصال بقاعدة بيانات الباحث الموسوعية quran_albahes.db باتصال قراءة معزول بالخيط عالي الأداء"""
+    global ALBAHES_DB_PATH
     resolved_path = get_resolved_albahes_db_path()
     ALBAHES_DB_PATH = resolved_path
 
     if not os.path.exists(resolved_path):
         return None
 
-    if _shared_albahes_conn is not None:
+    cur_conn = getattr(_albahes_thread_local, "conn", None)
+    cur_path = getattr(_albahes_thread_local, "path", None)
+    if cur_conn is not None and cur_path == resolved_path:
         try:
-            _shared_albahes_conn.execute("SELECT 1;")
-            return PersistentReadOnlyConnection(_shared_albahes_conn)
+            cur_conn.execute("SELECT 1;")
+            return PersistentReadOnlyConnection(cur_conn)
         except Exception:
-            _shared_albahes_conn = None
+            _albahes_thread_local.conn = None
 
-    with _albahes_lock:
-        if _shared_albahes_conn is None:
-            try:
-                conn = sqlite3.connect(
-                    f"file:{resolved_path}?mode=ro",
-                    uri=True,
-                    timeout=15.0,
-                    check_same_thread=False
-                )
-                conn.row_factory = sqlite3.Row
-                conn.execute("PRAGMA query_only = ON;")
-                conn.execute("PRAGMA cache_size = -64000;")
-                _shared_albahes_conn = conn
-            except Exception as e:
-                print("Error connecting to quran_albahes.db:", e)
-                return None
-        return PersistentReadOnlyConnection(_shared_albahes_conn)
+    try:
+        conn = sqlite3.connect(
+            f"file:{resolved_path}?mode=ro",
+            uri=True,
+            timeout=15.0,
+        )
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA query_only = ON;")
+        conn.execute("PRAGMA cache_size = -64000;")
+        conn.execute("PRAGMA temp_store = MEMORY;")
+        with _albahes_lock:
+            _albahes_all_conns.add(conn)
+        _albahes_thread_local.conn = conn
+        _albahes_thread_local.path = resolved_path
+        return PersistentReadOnlyConnection(conn)
+    except Exception as e:
+        print("Error connecting to quran_albahes.db:", e)
+        return None
 
 
 def resolve_surah_num(surah_input: Any) -> int:
@@ -1372,9 +1405,9 @@ def search_albahes(query: str, limit: int = 30) -> List[Dict[str, Any]]:
 
 def get_all_quran_surahs() -> List[Dict[str, Any]]:
 
-    """استرجاع قائمة سور القرآن الكريم الـ 114 كاملة من قاعدة البيانات"""
+    """استرجاع قائمة سور القرآن الكريم الـ 114 كاملة من القاعدة المرجعية"""
 
-    conn = get_connection()
+    conn = get_reference_connection()
 
     cursor = conn.cursor()
 
@@ -1399,7 +1432,7 @@ def get_all_quran_juz() -> List[Dict[str, Any]]:
 
     """استرجاع أجزاء القرآن الكريم الـ 30 مع بداياتها ونهاياتها ونصوصها"""
 
-    conn = get_connection()
+    conn = get_reference_connection()
 
     cursor = conn.cursor()
 
@@ -1426,7 +1459,7 @@ def get_all_quran_ahzab() -> List[Dict[str, Any]]:
 
     """استرجاع أحزاب القرآن الكريم الـ 60 مع بداياتها ونهاياتها ونصوصها"""
 
-    conn = get_connection()
+    conn = get_reference_connection()
 
     cursor = conn.cursor()
 
@@ -1453,7 +1486,7 @@ def get_all_quran_arbaa(juz_number: Optional[int] = None, hizb_number: Optional[
 
     """استرجاع أرباع القرآن الكريم الـ 240 مفصلة بدقة مع إمكانية التصفية بالجزء أو الحزب أو رقم الربع التسلسلي"""
 
-    conn = get_connection()
+    conn = get_reference_connection()
 
     cursor = conn.cursor()
 

@@ -159,43 +159,45 @@ def delete_student(student_id: int):
     try:
         deleted = db.soft_delete_student(student_id)
         if not deleted:
-            raise HTTPException(status_code=404, detail="تعذر الحذف، الطالب غير موجود")
-        return {"message": "تم نقل الطالب إلى قسم المحذوفات بنجاح"}
+            raise HTTPException(status_code=404, detail="تعذر طي القيد، الطالب غير موجود")
+        return {"message": "تم طي قيد الطالب ونقله إلى ديوان الأرشيف بنجاح"}
     except PermissionError as e:
         raise HTTPException(status_code=403, detail=str(e))
 
 
 @router.post("/api/students/{student_id}/restore")
 def restore_student(student_id: int):
-    """استعادة الطالب من قسم المحذوفات"""
+    """استعادة الطالب من ديوان الأرشيف"""
     restored = db.restore_student(student_id)
     if not restored:
-        raise HTTPException(status_code=404, detail="تعذر الاستعادة، الطالب غير موجود في قسم المحذوفات")
+        raise HTTPException(status_code=404, detail="تعذر الاستعادة، الطالب غير موجود في ديوان الأرشيف")
     return {"message": "تمت استعادة الطالب بنجاح إلى قائمة الطلاب النشطين"}
 
 
 @router.delete("/api/students/{student_id}/permanent")
 def permanent_delete_student(student_id: int, request: Request):
-    """حذف الطالب نهائياً بلا عودة"""
+    """إزالة مسودة طالب فارغة نهائياً (مع حماية السجلات التاريخية والإجازات)"""
     verify_local_request(request)
     try:
         deleted = db.permanent_delete_student(student_id)
         if not deleted:
-            raise HTTPException(status_code=404, detail="تعذر الحذف النهائي، الطالب غير موجود")
-        return {"message": "تم حذف الطالب وجميع سجلاته نهائياً بلا عودة"}
+            raise HTTPException(status_code=404, detail="تعذر الإزالة، الطالب غير موجود")
+        return {"message": "تمت إزالة المسودة الفارغة نهائياً"}
     except PermissionError as e:
         raise HTTPException(status_code=403, detail=str(e))
 
 
 @router.get("/api/students/{student_id}/profile")
-def get_student_profile(student_id: int):
-    active_sh = db.get_current_sheikh_id()
-    if not active_sh:
-        raise HTTPException(status_code=403, detail="يرجى اختيار وتفعيل المقرئ أولاً لعرض ملف الطالب وسجل الإتقان")
+def get_student_profile(student_id: int, archive_view: bool = False):
     profile = db.get_student_profile(student_id)
     if not profile:
         raise HTTPException(status_code=404, detail="ملف الطالب غير موجود")
     stu_obj = profile.get("student") or profile
+    if archive_view:
+        return profile
+    active_sh = db.get_current_sheikh_id()
+    if not active_sh:
+        raise HTTPException(status_code=403, detail="يرجى اختيار وتفعيل المقرئ أولاً لعرض ملف الطالب وسجل الإتقان")
     if stu_obj.get("assigned_sheikh_id") and stu_obj["assigned_sheikh_id"] != active_sh:
         raise HTTPException(status_code=403, detail="ملف الطالب خاص بمقرئ آخر ولا يمكن الاطلاع عليه")
     return profile

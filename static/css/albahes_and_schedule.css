@@ -490,8 +490,14 @@
 
   gap: 0.85rem;
 
+  flex-wrap: wrap;
+
   margin-bottom: 0.45rem;
 
+}
+
+.albahes-word-lead .albahes-card-expand-btn {
+  margin-inline-start: auto;
 }
 
 .albahes-word-current {
@@ -614,7 +620,7 @@
 
   border-radius: 10px;
 
-  padding: 0.9rem 1.2rem;
+  padding: 0.9rem 1.5rem;
 
   margin-bottom: 1.2rem;
 
@@ -1662,6 +1668,27 @@
   background: linear-gradient(135deg, #091326 0%, #0f172a 100%) !important;
   border: 2px solid #3b82f6 !important;
   color: #ffffff !important;
+}
+
+.albahes-word-header.albahes-section-maximized {
+  background: #091326 !important;
+  border: 2px solid #38bdf8 !important;
+  color: #f8fafc !important;
+}
+
+.albahes-word-header.albahes-section-maximized .albahes-word-lead {
+  padding-bottom: 0.85rem;
+  margin-bottom: 1.15rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.albahes-word-header.albahes-section-maximized .albahes-word-current {
+  font-size: calc(2.1rem * var(--albahes-zoom-multiplier, 1));
+}
+
+.albahes-word-header.albahes-section-maximized .albahes-word-meaning {
+  font-size: calc(1.25rem * var(--albahes-zoom-multiplier, 1));
+  line-height: 2.1;
 }
 
 /* شريط الترويسة الطافي المدمج عند التكبير */
@@ -3898,3 +3925,234 @@
 
 }
 
+
+
+/* ============================================================================
+   شريط كلمات الآية التفاعلي داخل النوافذ المكبّرة (الأقسام الخمسة للكلمة)
+   RTL-First | عزل حجم الخط | حماية الآيات الطويلة | تمييز مواضع الخلاف
+   ============================================================================ */
+.albahes-maximized-words-bar {
+  direction: rtl;
+  text-align: start;
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  margin-block-end: 1rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.albahes-qeraat-filter-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-block-end: 0.6rem;
+}
+
+.albahes-qeraat-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.24rem 0.72rem;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.85);
+  color: #cbd5e1;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.albahes-qeraat-filter-btn:hover {
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #f8fafc;
+}
+
+.albahes-qeraat-filter-btn.active {
+  background: #0284c7;
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+.albahes-qeraat-filter-btn .khilaf-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f59e0b;
+  box-shadow: 0 0 6px rgba(245, 158, 11, 0.75);
+  display: inline-block;
+}
+
+.albahes-qeraat-filter-btn.active .khilaf-dot {
+  background: #fde68a;
+}
+
+.albahes-maximized-words-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  max-height: clamp(92px, 22vh, 155px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-inline-end: 0.2rem;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.albahes-max-word-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.35rem;
+  padding-block: 0.22rem 0.32rem;
+  padding-inline: 0.78rem;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: #0f1b2e;
+  color: #f1f5f9;
+  font-family: var(--albahes-quran-font, 'Amiri', 'Traditional Arabic', serif);
+  font-size: clamp(1.1rem, 1.35vw, 1.38rem);
+  font-weight: 600;
+  line-height: 1.7;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease;
+}
+
+.albahes-max-word-chip:hover {
+  background: #172742;
+  border-color: rgba(56, 189, 248, 0.65);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.albahes-max-word-chip.has-khilaf {
+  border-color: rgba(245, 158, 11, 0.62);
+  background: rgba(245, 158, 11, 0.09);
+}
+
+.albahes-max-word-chip.has-khilaf::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  inset-inline-start: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f59e0b;
+  box-shadow: 0 0 5px rgba(245, 158, 11, 0.8);
+}
+
+.albahes-max-word-chip.active {
+  background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%);
+  border-color: #38bdf8;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(14, 165, 233, 0.38);
+}
+
+.albahes-max-word-chip.active.has-khilaf::after {
+  background: #fef08a;
+}
+
+/* وضع عرض مواضع الخلاف فقط عبر CSS دون إعادة بناء DOM */
+.albahes-maximized-words-bar.khilaf-only .albahes-max-word-chip:not(.has-khilaf) {
+  display: none;
+}
+
+/* التجاوب للتابلت (~768px) */
+@media (max-width: 900px) {
+  .albahes-maximized-words-bar {
+    padding: 0.6rem 0.7rem;
+  }
+  .albahes-maximized-words-grid {
+    max-height: 125px;
+    gap: 0.38rem;
+  }
+  .albahes-max-word-chip {
+    font-size: 1.15rem;
+    padding-inline: 0.65rem;
+  }
+}
+
+/* التجاوب للجوال (~375px): شريط أفقي أحادي السطر يحفظ مساحة القراءة */
+@media (max-width: 600px) {
+  .albahes-maximized-words-bar {
+    padding: 0.5rem 0.6rem;
+    margin-block-end: 0.75rem;
+  }
+  .albahes-maximized-words-grid {
+    flex-wrap: nowrap;
+    max-height: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x proximity;
+    padding-block-end: 0.25rem;
+  }
+  .albahes-max-word-chip {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+    font-size: 1.08rem;
+    padding-inline: 0.62rem;
+  }
+}
+
+
+/* ============================================================================
+   توحيد ترويسة النوافذ المكبّرة (صف عنوان بارز + صف موحد للتنقل والخط)
+   وإخفاء العنوان المكرر والأيقونة داخل البطاقة عند التكبير
+   ============================================================================ */
+.albahes-section-maximized .albahes-maximized-toolbar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.65rem;
+  padding: 0.8rem 1.45rem 0.75rem 1.45rem !important;
+}
+
+.albahes-maximized-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.albahes-section-maximized .albahes-maximized-title-badge {
+  font-family: inherit;
+  font-size: 1.32rem !important;
+  font-weight: 800 !important;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+.albahes-maximized-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.albahes-maximized-controls-row .albahes-maximized-nav-wrap,
+.albahes-maximized-controls-row .albahes-maximized-actions-cluster {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+/* إخفاء سطر العنوان والأيقونة المكرر داخل البطاقة عند التكبير */
+.albahes-detail-card.albahes-section-maximized > .albahes-card-title,
+.albahes-tajweed-box.albahes-section-maximized > .albahes-tajweed-title,
+.albahes-extra-box.albahes-section-maximized > .albahes-extra-title {
+  display: none !important;
+}

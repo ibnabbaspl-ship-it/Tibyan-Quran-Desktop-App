@@ -78,13 +78,13 @@
 
 html {
 
-  overflow-x: hidden;
+  overflow-x: clip;
 
   overflow-y: auto;
 
   -webkit-overflow-scrolling: touch;
 
-  touch-action: pan-y pinch-zoom;
+  touch-action: pan-x pan-y pinch-zoom;
 
   scroll-behavior: smooth;
 
@@ -104,9 +104,9 @@ body {
 
   min-height: 100vh;
 
-  overflow-x: hidden;
+  overflow-x: clip;
 
-  touch-action: pan-y pinch-zoom;
+  touch-action: pan-x pan-y pinch-zoom;
 
 }
 
@@ -3282,6 +3282,57 @@ label {
   }
 }
 
+/* تكيّف النوافذ المنبثقة عند فتح لوحة المفاتيح على الهاتف والتابلت */
+body.keyboard-open .modal-overlay.active,
+.modal-overlay.keyboard-open.active {
+  height: var(--visual-vh, 100dvh);
+  bottom: auto;
+  align-items: flex-start;
+  padding: 0.35rem;
+}
+body.keyboard-open .modal-overlay.active .modal-dialog,
+body.keyboard-open .modal-overlay.active .modal-card,
+.modal-overlay.keyboard-open.active .modal-dialog,
+.modal-overlay.keyboard-open.active .modal-card {
+  display: block !important;
+  max-height: calc(var(--visual-vh, 100dvh) - 0.7rem) !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+body.keyboard-open .modal-overlay.active .modal-dialog > form,
+body.keyboard-open .modal-overlay.active .modal-card > form,
+.modal-overlay.keyboard-open.active .modal-dialog > form,
+.modal-overlay.keyboard-open.active .modal-card > form {
+  display: block !important;
+  overflow: visible !important;
+}
+body.keyboard-open .modal-overlay.active .modal-body,
+.modal-overlay.keyboard-open.active .modal-body {
+  max-height: none !important;
+  overflow: visible !important;
+}
+@media (max-height: 430px) {
+  .modal-overlay.active {
+    align-items: flex-start;
+    padding: 0.35rem;
+  }
+  .modal-overlay.active .modal-dialog,
+  .modal-overlay.active .modal-card {
+    display: block !important;
+    max-height: calc(100vh - 0.7rem) !important;
+    max-height: calc(100dvh - 0.7rem) !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .modal-overlay.active .modal-dialog > form,
+  .modal-overlay.active .modal-card > form,
+  .modal-overlay.active .modal-body {
+    display: block !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}
+
 /* التنبيهات المنبثقة (Toasts) */
 
 .toast-container {
@@ -3470,6 +3521,84 @@ label {
 
   margin-inline-start: 0.5rem;
 
+}
+
+/* =====================================================================
+
+   إخفاء وإظهار (طي وفرد) عارض الآيات المباشر
+
+   ===================================================================== */
+
+.live-ayah-header-toggle {
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.25s ease;
+}
+
+.ayah-header-left-group {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  margin-inline-start: auto;
+}
+
+.live-ayah-toggle-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: var(--bg-card, #ffffff);
+  border: 1px solid #d97706;
+  color: #b45309;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(180, 83, 9, 0.08);
+  transition: all 0.25s ease;
+  flex-shrink: 0;
+}
+
+.live-ayah-header-toggle:hover .live-ayah-toggle-badge {
+  background: #d97706;
+  color: #ffffff;
+  border-color: #b45309;
+}
+
+.live-ayah-toggle-arrow {
+  display: inline-block;
+  transition: transform 0.3s ease;
+  font-size: 0.75rem;
+  font-weight: bold;
+  line-height: 1;
+}
+
+.live-ayah-viewer.is-open .live-ayah-toggle-arrow {
+  transform: rotate(180deg);
+}
+
+.live-ayah-viewer.is-open .live-ayah-toggle-badge {
+  background: var(--bg-active, #ecfdf5);
+  color: #047857;
+  border-color: #6ee7b7;
+}
+
+.live-ayah-viewer.is-collapsed {
+  padding: 0.65rem 1rem;
+  margin: 0.75rem 0;
+}
+
+.live-ayah-viewer.is-collapsed .live-ayah-header {
+  margin-bottom: 0 !important;
+  padding-bottom: 0 !important;
+  border-bottom: none !important;
+}
+
+.live-ayah-viewer.is-collapsed .ayah-viewer-actions,
+.live-ayah-viewer.is-collapsed .live-ayah-content {
+  display: none !important;
 }
 
 /* =====================================================================
@@ -7011,5 +7140,131 @@ optgroup option {
   direction: rtl;
   text-align: right;
   unicode-bidi: plaintext;
+}
+
+/* =====================================================================
+   تمييز الحقول المطلوب استكمالها عند التحقق من صحة الجلسة
+   ===================================================================== */
+.field-validation-error {
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.22) !important;
+  background-color: rgba(254, 226, 226, 0.35) !important;
+  animation: fieldValidationShake 0.35s ease-in-out;
+}
+
+[data-theme="dark"] .field-validation-error {
+  border-color: #f87171 !important;
+  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.25) !important;
+  background-color: rgba(127, 29, 29, 0.28) !important;
+}
+
+@keyframes fieldValidationShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-3px); }
+}
+
+/* نافذة استكمال بيانات الجلسة (مدمجة، وسط الشاشة، هادئة ومتناسقة) */
+.session-validation-modal {
+  position: fixed !important;
+  inset: 0 !important;
+  display: none;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 1rem !important;
+  background: rgba(15, 23, 42, 0.52) !important;
+  backdrop-filter: blur(4px);
+  z-index: 12000 !important;
+}
+
+.session-validation-modal.active {
+  display: flex !important;
+}
+
+.session-validation-dialog {
+  width: 100% !important;
+  max-width: 390px !important;
+  margin: 0 !important;
+  border-radius: 14px !important;
+  overflow: hidden !important;
+  background: var(--bg-card, #ffffff) !important;
+  border: 1.5px solid rgba(16, 185, 129, 0.35) !important;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.25) !important;
+}
+
+.session-validation-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1.05rem !important;
+  background: linear-gradient(135deg, #065f46, #047857) !important;
+  color: #ffffff !important;
+  border-bottom: 2px solid rgba(251, 191, 36, 0.45) !important;
+}
+
+.session-validation-close {
+  color: rgba(255, 255, 255, 0.85) !important;
+  background: transparent !important;
+  border: none !important;
+  font-size: 1.35rem !important;
+  line-height: 1 !important;
+  cursor: pointer;
+}
+
+.session-validation-close:hover {
+  color: #ffffff !important;
+}
+
+.session-validation-body {
+  padding: 1rem 1.15rem !important;
+  background: var(--bg-card, #ffffff) !important;
+}
+
+.session-validation-lead {
+  margin: 0 0 0.65rem 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-primary, #1e293b);
+}
+
+.session-validation-list {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.75;
+  color: #b45309;
+}
+
+.session-validation-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0.75rem 1.15rem !important;
+  background: var(--bg-card, #ffffff) !important;
+  border-top: 1px solid var(--border-default, #e2e8f0) !important;
+}
+
+.session-validation-btn {
+  padding: 0.45rem 1.15rem !important;
+  font-size: 0.85rem !important;
+  font-weight: 700 !important;
+  border-radius: 8px !important;
+  background: linear-gradient(135deg, #059669, #047857) !important;
+  border-color: #047857 !important;
+  color: #ffffff !important;
+}
+
+/* توحيد مقاس ومحاذاة الأيقونات المرفقة محلياً عبر جميع الأنظمة والأجهزة */
+img.tibyan-emoji {
+  width: 1.18em;
+  height: 1.18em;
+  margin-inline: 0.08em;
+  vertical-align: -0.22em;
+  display: inline-block;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  flex-shrink: 0;
 }
 

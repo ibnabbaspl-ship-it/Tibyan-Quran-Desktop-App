@@ -97,15 +97,19 @@ async def tenant_sheikh_scope_middleware(request: Request, call_next):
 
     # التحقق من جلسة المقرئ المُوقّعة إذا كان المقرئ محمياً برمز سري (PIN)
     path = request.url.path
+    is_archive_read = path.startswith("/api/archive/") or path.startswith("/api/sheikhs/deleted") or path.endswith("/impact")
     is_exempt = (
         path.startswith("/static/")
         or path in ("/", "/favicon.ico", "/api/health", "/api/sheikhs")
         or path.endswith("/verify-pin")
+        or is_archive_read
     )
     if sheikh_id is not None and not is_exempt:
         try:
             sh_obj = db.get_sheikh_by_id(sheikh_id)
-            if sh_obj and sh_obj.get("has_pin"):
+            if sh_obj and int(sh_obj.get("is_deleted") or 0) == 1 and not path.startswith("/api/sheikhs/"):
+                sheikh_id = None
+            elif sh_obj and sh_obj.get("has_pin"):
                 sess_tok = request.cookies.get("tibyan_sheikh_session") or request.headers.get("X-Sheikh-Token") or ""
                 if not verify_sheikh_session(sess_tok, sheikh_id):
                     return JSONResponse(

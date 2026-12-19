@@ -324,7 +324,7 @@ function renderRecentSessionsList() {
 
           <div style="display: flex; align-items: center; gap: 0.55rem;">
 
-            <button class="btn btn-outline btn-sm btn-edit-session-card" onclick="openEditSessionModal(${s.id})" title="تعديل بيانات الجلسة">✏️ تعديل</button>
+            <button type="button" class="btn btn-outline btn-sm btn-edit-session-card" onclick="openEditSessionModal(${s.id})" title="تعديل بيانات الجلسة">✏️ تعديل</button>
 
             <div class="recent-session-date-group">
 
@@ -848,7 +848,7 @@ function renderStudentProfile(data) {
 
         <div>
 
-          <div class="deleted-student-alert-title">${isFemale ? "هذه الطالبة موجودة حالياً في قسم المحذوفات" : "هذا الطالب موجود حالياً في قسم المحذوفات"}</div>
+          <div class="deleted-student-alert-title">${isFemale ? "هذه الطالبة مطوي قيدها حالياً في ديوان الأرشيف" : "هذا الطالب مطوي قيده حالياً في ديوان الأرشيف"}</div>
 
           <div class="deleted-student-alert-desc">تاريخ الحذف: ${student.deleted_at || 'مؤخراً'}. ${isFemale ? "هذه الطالبة محجوبة ولا تظهر في اختيار الطالبات للجلسات اليومية النشطة." : "هذا الطالب محجوب ولا يظهر في اختيار الطلاب للجلسات اليومية النشطة."}</div>
 
@@ -946,7 +946,7 @@ function renderStudentProfile(data) {
 
                   <td>
 
-                    <button class="btn btn-outline btn-sm" onclick="openEditSessionModal(${p.id})" style="border-color: #ef4444; color: #b91c1c; padding: 0.2rem 0.5rem; font-size: 0.78rem;">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="openEditSessionModal(${p.id})" style="border-color: #ef4444; color: #b91c1c; padding: 0.2rem 0.5rem; font-size: 0.78rem;">
 
                       🔄 متابعة وتعديل
 
@@ -1156,7 +1156,7 @@ function renderStudentProfile(data) {
 
               <button class="btn btn-danger" style="width: 100%; border: 1px solid #fca5a5;" onclick="confirmDeleteStudentFromProfile(${student.id}, '${safeName}')">
 
-                🗑️ حذف ${isFemale ? "الطالبة" : "الطالب"} (نقل إلى قسم المحذوفات)
+                📁 طي قيد ${isFemale ? "الطالبة" : "الطالب"} (نقل إلى ديوان الأرشيف)
 
               </button>
 
@@ -1374,7 +1374,7 @@ function renderStudentProfile(data) {
 
                         <button type="button" class="btn btn-outline btn-xs" style="color: #dc2626; border-color: #fca5a5; font-size: 0.75rem; padding: 0.15rem 0.45rem;" onclick="deleteStudentKhatmahDirect(${k.id}, ${student.id})" title="حذف توثيق هذه الختمة">
 
-                          🗑️ إلغاء التوثيق
+                          ✕ إلغاء التوثيق
 
                         </button>
 
@@ -1679,9 +1679,9 @@ function renderStudentProfile(data) {
 
                         <div style="display: flex; gap: 0.35rem; justify-content: center; align-items: center;">
 
-                          <button class="btn btn-outline btn-sm" onclick="openEditSessionModal(${s.id})" title="تعديل بيانات الجلسة" style="padding: 0.25rem 0.55rem; font-size: 0.8rem; border-color: #10b981; color: #047857;">✏️ تعديل</button>
+                          <button type="button" class="btn btn-outline btn-sm" onclick="openEditSessionModal(${s.id})" title="تعديل بيانات الجلسة" style="padding: 0.25rem 0.55rem; font-size: 0.8rem; border-color: #10b981; color: #047857;">✏️ تعديل</button>
 
-                          <button class="btn btn-outline btn-sm" onclick="openSessionDeleteModal(${s.id}, '${s.session_date}', '${(s.surah || '').replace(/'/g, "\\'")}')" title="حذف الجلسة نهائياً من السجل" style="padding: 0.25rem 0.55rem; font-size: 0.8rem; border-color: #ef4444; color: #dc2626;">🗑️ حذف</button>
+                          <button type="button" class="btn btn-outline btn-sm" onclick="openSessionDeleteModal(${s.id}, '${s.session_date}', '${(s.surah || '').replace(/'/g, "\\'")}')" title="حذف الجلسة نهائياً من السجل" style="padding: 0.25rem 0.55rem; font-size: 0.8rem; border-color: #ef4444; color: #dc2626;">✕ حذف</button>
 
                         </div>
 

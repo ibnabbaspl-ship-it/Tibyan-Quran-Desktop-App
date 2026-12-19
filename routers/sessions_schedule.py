@@ -228,62 +228,82 @@ def _normalize_session_payload(session_dict: Dict[str, Any], is_update: bool = F
     if attendance_status != "present":
         return
 
+    action_word = "تعديل" if is_update else "توثيق"
     surah_val = session_dict.get("surah")
     if not surah_val or not str(surah_val).strip():
-        action_word = "تعديل" if is_update else "توثيق"
         raise HTTPException(
             status_code=422,
-            detail=f"لا يمكن {action_word} جلسة الحضور والتسميع بدون تحديد السورة الكريمة المقروءة.",
+            detail=f"لا يمكن {action_word} جلسة الحضور والتسميع بدون تحديد سورة بداية القراءة.",
         )
 
     to_surah_val = session_dict.get("to_surah")
+    # إذا تُركت سورة النهاية فارغة (-- نفس السورة --)، فالمقصود نفس سورة البداية
+    effective_to_surah = to_surah_val.strip() if (to_surah_val and str(to_surah_val).strip()) else str(surah_val).strip()
+
     from_verse_val = session_dict.get("from_verse")
     to_verse_val = session_dict.get("to_verse")
-    if not (surah_val and from_verse_val and to_verse_val):
-        return
+    if from_verse_val is None or str(from_verse_val).strip() == "":
+        if is_update:
+            return
+        raise HTTPException(
+            status_code=422,
+            detail=f"لا يمكن {action_word} جلسة الحضور والتسميع بدون تحديد آية بداية القراءة.",
+        )
+    if to_verse_val is None or str(to_verse_val).strip() == "":
+        if is_update:
+            return
+        raise HTTPException(
+            status_code=422,
+            detail=f"لا يمكن {action_word} جلسة الحضور والتسميع بدون تحديد آية نهاية القراءة.",
+        )
 
     try:
         fv = int(from_verse_val)
         tv = int(to_verse_val)
     except (ValueError, TypeError):
-        return
-
-    if not (fv and tv):
-        return
-
-    from_idx = _get_quran_surah_index(surah_val)
-    to_idx = _get_quran_surah_index(to_surah_val) if to_surah_val else from_idx
-    if from_idx == -1 or to_idx == -1:
-        return
-
-    from_max = QURAN_SURAHS_AYAS_COUNT[from_idx] if 0 <= from_idx < len(QURAN_SURAHS_AYAS_COUNT) else 286
-    if not is_update and to_idx < from_idx:
         raise HTTPException(
             status_code=422,
-            detail=f"خطأ في مسار التلاوة: سورة النهاية ({to_surah_val}) تسبق سورة البداية ({surah_val}) في ترتيب المصحف. القراءة تسير للأمام دائماً.",
+            detail="يجب أن يكون رقم آية البداية وآية النهاية عدداً صحيحاً.",
         )
 
-    if not to_surah_val or to_idx == from_idx:
-        if tv > from_max:
-            if from_idx + 1 < len(QURAN_SURAHS):
-                next_surah = QURAN_SURAHS[from_idx + 1]
-                next_max = QURAN_SURAHS_AYAS_COUNT[from_idx + 1] if from_idx + 1 < len(QURAN_SURAHS_AYAS_COUNT) else 286
-                if tv <= next_max:
-                    session_dict["to_surah"] = next_surah
-                elif not is_update:
-                    raise HTTPException(
-                        status_code=422,
-                        detail=f"خطأ في مسار التلاوة: الآية ({tv}) تتجاوز عدد آيات سورة {surah_val} ({from_max}) والسورة التالية {next_surah} ({next_max}).",
-                    )
-        elif tv < fv and not is_update:
-            if not to_surah_val:
-                if from_idx + 1 < len(QURAN_SURAHS):
-                    session_dict["to_surah"] = QURAN_SURAHS[from_idx + 1]
-            else:
-                raise HTTPException(
-                    status_code=422,
-                    detail=f"خطأ في مسار التلاوة: آية النهاية ({tv}) أقل من آية البداية ({fv}) في نفس سورة {surah_val}.",
-                )
+    from_idx = _get_quran_surah_index(surah_val)
+    to_idx = _get_quran_surah_index(effective_to_surah)
+    if from_idx == -1:
+        raise HTTPException(status_code=422, detail=f"اسم سورة البداية غير معروف: {surah_val}")
+    if to_idx == -1:
+        raise HTTPException(status_code=422, detail=f"اسم سورة النهاية غير معروف: {effective_to_surah}")
+
+    from_max = QURAN_SURAHS_AYAS_COUNT[from_idx] if 0 <= from_idx < len(QURAN_SURAHS_AYAS_COUNT) else 286
+    to_max = QURAN_SURAHS_AYAS_COUNT[to_idx] if 0 <= to_idx < len(QURAN_SURAHS_AYAS_COUNT) else 286
+
+    if fv < 1 or fv > from_max:
+        raise HTTPException(
+            status_code=422,
+            detail=f"آية البداية ({fv}) خارج نطاق آيات سورة {surah_val} (من 1 إلى {from_max}).",
+        )
+    if tv < 1 or tv > to_max:
+        raise HTTPException(
+            status_code=422,
+            detail=f"آية النهاية ({tv}) خارج نطاق آيات سورة {effective_to_surah} (من 1 إلى {to_max}).",
+        )
+
+    # السماح بالالتفاف من أواخر المصحف (جزء عمّ حتى سورة الناس) إلى بداية المصحف (الفاتحة أو البقرة) لإتمام الختمة وبداية ختمة جديدة
+    is_khatmah_wrap = (from_idx >= 77 and to_idx <= 1)
+
+    if to_idx < from_idx and not is_khatmah_wrap:
+        raise HTTPException(
+            status_code=422,
+            detail=f"خطأ في مسار التلاوة: سورة النهاية ({effective_to_surah}) تسبق سورة البداية ({surah_val}) في ترتيب المصحف.",
+        )
+
+    if to_idx == from_idx and tv < fv:
+        raise HTTPException(
+            status_code=422,
+            detail=f"خطأ في مسار التلاوة: آية النهاية ({tv}) أقل من آية البداية ({fv}) في نفس سورة {surah_val}.",
+        )
+
+    session_dict["from_verse"] = fv
+    session_dict["to_verse"] = tv
 
 
 def _link_session_to_appointment(appointment_id: Optional[Any], session_dict: Dict[str, Any], session_id: int) -> None:
@@ -435,7 +455,16 @@ def get_session(session_id: int):
 
 @router.put("/api/sessions/{session_id}")
 def update_session(session_id: int, session: SessionModel):
+    existing = db.get_session_by_id(session_id)
+    if not existing:
+        raise HTTPException(status_code=404, detail="تعذر التحديث، الجلسة غير موجودة")
     s_dict = session.dict()
+    if s_dict.get("student_id") is not None and int(s_dict["student_id"]) != int(existing["student_id"]):
+        raise HTTPException(
+            status_code=422,
+            detail="لا يمكن تغيير الطالب المرتبط بجلسة مسجلة مسبقاً.",
+        )
+    s_dict["student_id"] = int(existing["student_id"])
     _normalize_session_payload(s_dict, is_update=True)
     updated = db.update_session(session_id, s_dict)
     if not updated:

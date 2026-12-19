@@ -34,7 +34,7 @@ if not hasattr(BaseModel, "model_validate"):
         return cls.parse_obj(obj, **kwargs)
     BaseModel.model_validate = classmethod(_compat_model_validate)
 
-APP_VERSION = "1.0.23"
+APP_VERSION = "1.0.25"
 _SESSION_SECRET = secrets.token_bytes(32)
 
 
@@ -141,3 +141,49 @@ def verify_pin(pin: str, stored_hash: str) -> bool:
         return hmac.compare_digest(dk.hex(), hex_digest)
     except Exception:
         return False
+
+
+def validate_sync_credentials(sync_id: str, passphrase: str) -> tuple:
+    """التحقق الصارم من معرّف المزامنة وقوة كلمة المرور (أحرف كبيرة وصغيرة وأرقام ورمز خاص واحد على الأقل)."""
+    clean_id = str(sync_id or "").strip()
+    clean_pass = str(passphrase or "").strip()
+    if len(clean_id) < 2:
+        raise HTTPException(status_code=400, detail="يرجى إدخال معرّف المزامنة (كلمتان أو كلمة لا تقل عن حرفين).")
+    has_upper = any("A" <= c <= "Z" for c in clean_pass)
+    has_lower = any("a" <= c <= "z" for c in clean_pass)
+    has_digit = any("0" <= c <= "9" for c in clean_pass)
+    has_symbol = any(not c.isalnum() and not c.isspace() for c in clean_pass)
+    if len(clean_pass) < 8 or not (has_upper and has_lower and has_digit and has_symbol):
+        raise HTTPException(
+            status_code=400,
+            detail="كلمة مرور المزامنة يجب أن تكون 8 خانات على الأقل وتحتوي على: حرف كبير، حرف صغير، رقم، ورمز خاص واحد على الأقل (مثل: SQe397Xk@).",
+        )
+    return clean_id, clean_pass
+
+
+def derive_sync_secret(sync_id: str, passphrase: str) -> str:
+    """اشتقاق سر التشفير الموحد المرتبط بالمعرّف وكلمة المرور دون إرسال كلمة المرور نصاً صريحاً."""
+    clean_id = str(sync_id or "").strip().lower()
+    clean_pass = str(passphrase or "").strip()
+    return f"{clean_id}\n::tibyan-lan-sync-v1::\n{clean_pass}"
+
+
+def compute_sync_id_token(sync_id: str) -> str:
+    """بصمة مشفرة أحادية الاتجاه لمعرّف المزامنة تُستخدم في الاكتشاف التلقائي على الشبكة المحلية."""
+    clean_id = str(sync_id or "").strip().lower()
+    if not clean_id:
+        return ""
+    return hashlib.sha256(f"tibyan-discover-v1:{clean_id}".encode("utf-8")).hexdigest()[:24]
+
+
+def format_lockout_message(status: dict) -> str:
+    """صياغة رسالة واضحة للمدة المتبقية لقفل المزامنة التصاعدي."""
+    rem = int(status.get("remaining_seconds") or 0)
+    mins = max(1, (rem + 59) // 60)
+    if mins >= 60:
+        hrs = mins // 60
+        rem_m = mins % 60
+        dur = f"{hrs} ساعة" + (f" و{rem_m} دقيقة" if rem_m else "")
+    else:
+        dur = f"{mins} دقيقة"
+    return f"تم إغلاق قسم المزامنة مؤقتاً بسبب تكرار المحاولات الفاشلة؛ يرجى الانتظار {dur} قبل المحاولة مجدداً."

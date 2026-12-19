@@ -220,6 +220,9 @@ def create_session(data: Dict[str, Any]) -> int:
 
         target_page_ayah = to_verse or from_verse
 
+        ref_conn_mushaf = get_reference_connection()
+        ref_cursor = ref_conn_mushaf.cursor()
+
         if not page_number and target_page_surah and target_page_ayah:
 
             s_num, s_clean = clean_surah_name(target_page_surah)
@@ -228,23 +231,23 @@ def create_session(data: Dict[str, Any]) -> int:
 
             if s_num is not None:
 
-                cursor.execute("SELECT page_number FROM quran_mushaf WHERE surah_number = ? AND ayah_number = ? LIMIT 1", (s_num, int(target_page_ayah)))
+                ref_cursor.execute("SELECT page_number FROM quran_mushaf WHERE surah_number = ? AND ayah_number = ? LIMIT 1", (s_num, int(target_page_ayah)))
 
-                p_match = cursor.fetchone()
+                p_match = ref_cursor.fetchone()
 
             if not p_match and s_clean:
 
-                cursor.execute("SELECT page_number FROM quran_mushaf WHERE (surah_name = ? OR TRIM(surah_name) = ? OR surah_name = 'سورة ' || ?) AND ayah_number = ? LIMIT 1", (s_clean, s_clean, s_clean, int(target_page_ayah)))
+                ref_cursor.execute("SELECT page_number FROM quran_mushaf WHERE (surah_name = ? OR TRIM(surah_name) = ? OR surah_name = 'سورة ' || ?) AND ayah_number = ? LIMIT 1", (s_clean, s_clean, s_clean, int(target_page_ayah)))
 
-                p_match = cursor.fetchone()
+                p_match = ref_cursor.fetchone()
 
             if not p_match and s_clean:
 
                 norm_s = s_clean.replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ة', 'ه')
 
-                cursor.execute("SELECT page_number FROM quran_mushaf WHERE REPLACE(REPLACE(REPLACE(REPLACE(surah_name, 'أ', 'ا'), 'إ', 'ا'), 'آ', 'ا'), 'ة', 'ه') = ? AND ayah_number = ? LIMIT 1", (norm_s, int(target_page_ayah)))
+                ref_cursor.execute("SELECT page_number FROM quran_mushaf WHERE REPLACE(REPLACE(REPLACE(REPLACE(surah_name, 'أ', 'ا'), 'إ', 'ا'), 'آ', 'ا'), 'ة', 'ه') = ? AND ayah_number = ? LIMIT 1", (norm_s, int(target_page_ayah)))
 
-                p_match = cursor.fetchone()
+                p_match = ref_cursor.fetchone()
 
             if p_match:
 
@@ -258,23 +261,23 @@ def create_session(data: Dict[str, Any]) -> int:
 
             if s_num is not None:
 
-                cursor.execute("SELECT ayah_text FROM quran_mushaf WHERE surah_number = ? AND ayah_number = ? LIMIT 1", (s_num, int(from_verse)))
+                ref_cursor.execute("SELECT ayah_text FROM quran_mushaf WHERE surah_number = ? AND ayah_number = ? LIMIT 1", (s_num, int(from_verse)))
 
-                match = cursor.fetchone()
+                match = ref_cursor.fetchone()
 
             if not match and s_clean:
 
-                cursor.execute("SELECT ayah_text FROM quran_mushaf WHERE (surah_name = ? OR TRIM(surah_name) = ? OR surah_name = 'سورة ' || ?) AND ayah_number = ? LIMIT 1", (s_clean, s_clean, s_clean, int(from_verse)))
+                ref_cursor.execute("SELECT ayah_text FROM quran_mushaf WHERE (surah_name = ? OR TRIM(surah_name) = ? OR surah_name = 'سورة ' || ?) AND ayah_number = ? LIMIT 1", (s_clean, s_clean, s_clean, int(from_verse)))
 
-                match = cursor.fetchone()
+                match = ref_cursor.fetchone()
 
             if not match and s_clean:
 
                 norm_s = s_clean.replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ة', 'ه')
 
-                cursor.execute("SELECT ayah_text FROM quran_mushaf WHERE REPLACE(REPLACE(REPLACE(REPLACE(surah_name, 'أ', 'ا'), 'إ', 'ا'), 'آ', 'ا'), 'ة', 'ه') = ? AND ayah_number = ? LIMIT 1", (norm_s, int(from_verse)))
+                ref_cursor.execute("SELECT ayah_text FROM quran_mushaf WHERE REPLACE(REPLACE(REPLACE(REPLACE(surah_name, 'أ', 'ا'), 'إ', 'ا'), 'آ', 'ا'), 'ة', 'ه') = ? AND ayah_number = ? LIMIT 1", (norm_s, int(from_verse)))
 
-                match = cursor.fetchone()
+                match = ref_cursor.fetchone()
 
             if match:
 
@@ -288,15 +291,15 @@ def create_session(data: Dict[str, Any]) -> int:
 
             if s_num is not None:
 
-                cursor.execute("SELECT ayah_number, ayah_text FROM quran_mushaf WHERE surah_number = ? AND page_number = ? ORDER BY ayah_number ASC LIMIT 1", (s_num, int(page_number)))
+                ref_cursor.execute("SELECT ayah_number, ayah_text FROM quran_mushaf WHERE surah_number = ? AND page_number = ? ORDER BY ayah_number ASC LIMIT 1", (s_num, int(page_number)))
 
-                match_p = cursor.fetchone()
+                match_p = ref_cursor.fetchone()
 
             if not match_p and s_clean:
 
-                cursor.execute("SELECT ayah_number, ayah_text FROM quran_mushaf WHERE (surah_name = ? OR TRIM(surah_name) = ? OR surah_name = 'سورة ' || ?) AND page_number = ? ORDER BY ayah_number ASC LIMIT 1", (s_clean, s_clean, s_clean, int(page_number)))
+                ref_cursor.execute("SELECT ayah_number, ayah_text FROM quran_mushaf WHERE (surah_name = ? OR TRIM(surah_name) = ? OR surah_name = 'سورة ' || ?) AND page_number = ? ORDER BY ayah_number ASC LIMIT 1", (s_clean, s_clean, s_clean, int(page_number)))
 
-                match_p = cursor.fetchone()
+                match_p = ref_cursor.fetchone()
 
             if match_p:
 
@@ -305,6 +308,8 @@ def create_session(data: Dict[str, Any]) -> int:
                 if not ayah_text:
 
                     ayah_text = match_p["ayah_text"]
+
+        ref_conn_mushaf.close()
 
     juz_number = data.get("juz_number") if attendance_status == "present" and data.get("juz_number") else None
 
@@ -1158,7 +1163,8 @@ def update_session(session_id: int, data: Dict[str, Any]) -> bool:
 
         return False
 
-    student_id = data.get("student_id") or existing["student_id"]
+    # تثبيت ملكية الجلسة للطالب الأصلي ومنع نقلها لطالب آخر أثناء التعديل
+    student_id = existing["student_id"]
 
     session_date = data.get("session_date") or existing["session_date"]
 
@@ -1242,6 +1248,9 @@ def update_session(session_id: int, data: Dict[str, Any]) -> bool:
 
         # التأكد من ملء رقم الصفحة بدلالة آية النهاية إن وُجدت إن لم يُرسل رقم الصفحة
 
+        ref_conn_upd = get_reference_connection()
+        ref_cur_upd = ref_conn_upd.cursor()
+
         if not page_number and target_s and target_a:
 
             s_num, s_clean = clean_surah_name(target_s)
@@ -1250,33 +1259,33 @@ def update_session(session_id: int, data: Dict[str, Any]) -> bool:
 
             if s_num is not None:
 
-                cursor.execute("SELECT page_number FROM quran_mushaf WHERE surah_number = ? AND ayah_number = ? LIMIT 1", (s_num, int(target_a)))
+                ref_cur_upd.execute("SELECT page_number FROM quran_mushaf WHERE surah_number = ? AND ayah_number = ? LIMIT 1", (s_num, int(target_a)))
 
-                pm = cursor.fetchone()
+                pm = ref_cur_upd.fetchone()
 
             if not pm and s_clean:
 
-                cursor.execute("SELECT page_number FROM quran_mushaf WHERE (surah_name = ? OR TRIM(surah_name) = ? OR surah_name = 'سورة ' || ?) AND ayah_number = ? LIMIT 1", (s_clean, s_clean, s_clean, int(target_a)))
+                ref_cur_upd.execute("SELECT page_number FROM quran_mushaf WHERE (surah_name = ? OR TRIM(surah_name) = ? OR surah_name = 'سورة ' || ?) AND ayah_number = ? LIMIT 1", (s_clean, s_clean, s_clean, int(target_a)))
 
-                pm = cursor.fetchone()
+                pm = ref_cur_upd.fetchone()
 
             if not pm and s_clean:
 
                 norm_s = s_clean.replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ة', 'ه')
 
-                cursor.execute("SELECT page_number FROM quran_mushaf WHERE REPLACE(REPLACE(REPLACE(REPLACE(surah_name, 'أ', 'ا'), 'إ', 'ا'), 'آ', 'ا'), 'ة', 'ه') = ? AND ayah_number = ? LIMIT 1", (norm_s, int(target_a)))
+                ref_cur_upd.execute("SELECT page_number FROM quran_mushaf WHERE REPLACE(REPLACE(REPLACE(REPLACE(surah_name, 'أ', 'ا'), 'إ', 'ا'), 'آ', 'ا'), 'ة', 'ه') = ? AND ayah_number = ? LIMIT 1", (norm_s, int(target_a)))
 
-                pm = cursor.fetchone()
+                pm = ref_cur_upd.fetchone()
 
             if pm:
 
                 page_number = pm["page_number"]
 
-        div = get_quran_division(surah=target_s, ayah=target_a, page=page_number, conn=conn)
+        div = get_quran_division(surah=target_s, ayah=target_a, page=page_number)
 
         if not div and surah and from_verse:
 
-            div = get_quran_division(surah=surah, ayah=from_verse, page=page_number, conn=conn)
+            div = get_quran_division(surah=surah, ayah=from_verse, page=page_number)
 
         if div:
 
@@ -1300,26 +1309,28 @@ def update_session(session_id: int, data: Dict[str, Any]) -> bool:
 
                 if s_num is not None:
 
-                    cursor.execute("SELECT ayah_text FROM quran_mushaf WHERE surah_number = ? AND ayah_number = ? LIMIT 1", (s_num, int(from_verse)))
+                    ref_cur_upd.execute("SELECT ayah_text FROM quran_mushaf WHERE surah_number = ? AND ayah_number = ? LIMIT 1", (s_num, int(from_verse)))
 
-                    ay_m = cursor.fetchone()
+                    ay_m = ref_cur_upd.fetchone()
 
                 if not ay_m and s_clean:
 
-                    cursor.execute("SELECT ayah_text FROM quran_mushaf WHERE (surah_name = ? OR TRIM(surah_name) = ? OR surah_name = 'سورة ' || ?) AND ayah_number = ? LIMIT 1", (s_clean, s_clean, s_clean, int(from_verse)))
+                    ref_cur_upd.execute("SELECT ayah_text FROM quran_mushaf WHERE (surah_name = ? OR TRIM(surah_name) = ? OR surah_name = 'سورة ' || ?) AND ayah_number = ? LIMIT 1", (s_clean, s_clean, s_clean, int(from_verse)))
 
-                    ay_m = cursor.fetchone()
+                    ay_m = ref_cur_upd.fetchone()
 
                 if not ay_m and s_clean:
 
                     norm_s = s_clean.replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ة', 'ه')
 
-                    cursor.execute("SELECT ayah_text FROM quran_mushaf WHERE REPLACE(REPLACE(REPLACE(REPLACE(surah_name, 'أ', 'ا'), 'إ', 'ا'), 'آ', 'ا'), 'ة', 'ه') = ? AND ayah_number = ? LIMIT 1", (norm_s, int(from_verse)))
+                    ref_cur_upd.execute("SELECT ayah_text FROM quran_mushaf WHERE REPLACE(REPLACE(REPLACE(REPLACE(surah_name, 'أ', 'ا'), 'إ', 'ا'), 'آ', 'ا'), 'ة', 'ه') = ? AND ayah_number = ? LIMIT 1", (norm_s, int(from_verse)))
 
-                    ay_m = cursor.fetchone()
+                    ay_m = ref_cur_upd.fetchone()
 
                 if ay_m:
                     ayah_text = ay_m["ayah_text"]
+
+        ref_conn_upd.close()
 
     start_time = (data.get("start_time") or "").strip() or None if "start_time" in data else None
     end_time = (data.get("end_time") or "").strip() or None if "end_time" in data else None
@@ -2967,7 +2978,10 @@ def auto_mark_weekday_absences(target_date: str) -> Dict[str, Any]:
 
     LEFT JOIN sheikh_session_tracks t ON s.assigned_track_id = t.id
 
-    WHERE s.is_deleted = 0
+    LEFT JOIN sheikhs sh ON s.assigned_sheikh_id = sh.id
+
+    WHERE COALESCE(s.is_deleted, 0) = 0
+      AND (sh.id IS NULL OR COALESCE(sh.is_deleted, 0) = 0)
 
     ORDER BY s.id ASC
 

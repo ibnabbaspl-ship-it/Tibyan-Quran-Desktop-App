@@ -1089,7 +1089,7 @@
   font-family: 'Consolas', 'Courier New', monospace, var(--font-mono);
   font-size: 0.95rem;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--text-primary, #0f172a);
   direction: ltr;
   unicode-bidi: isolate;
   letter-spacing: 0.5px;

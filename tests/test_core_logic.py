@@ -227,7 +227,7 @@ class TestCoreLogicAndEndpoints(unittest.TestCase):
     def test_smart_sync_monday_tuesday_merge_and_offline_graceful(self):
         """التحقق من دمج جلسات الإثنين والثلاثاء بين جهازين دون فقدان، والتعامل الهادئ عند انقطاع الشبكة"""
         # 1. اختبار الانقطاع/عدم وجود جهاز آخر
-        res_off = self.client.post("/api/sync/lan-sync", json={"peer_url": "http://127.0.0.1:59999"})
+        res_off = self.client.post("/api/sync/lan-sync", json={"peer_url": "http://127.0.0.1:59999", "sync_id": "maqraah1", "passphrase": "SQe397Xk@"})
         self.assertEqual(res_off.status_code, 200)
         self.assertEqual(res_off.json().get("status"), "offline")
 
