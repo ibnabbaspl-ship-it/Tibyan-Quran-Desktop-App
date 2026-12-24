@@ -10,11 +10,9 @@ from contextlib import contextmanager
 from contextvars import ContextVar, Token
 from tajweed_rules_data import TAJWEED_CATEGORIES
 from absence_reasons_data import ABSENCE_CATEGORIES
-
 from repositories.core import *
 
 def clean_surah_name(surah_input: Any) -> Tuple[Optional[int], str]:
-
     """
 
     تنظيف وتحديد هوية السورة القرآنية بشكل قطعي لا يقبل اللبس:
@@ -22,60 +20,32 @@ def clean_surah_name(surah_input: Any) -> Tuple[Optional[int], str]:
     يعيد (رقم السورة إن أمكن استخراجه 1-114، والاسم النظيف المجرد للسورة)
 
     """
-
     if not surah_input:
-
         return None, ""
-
     s = str(surah_input).strip()
-
-    
-
     surah_num = None
-
     m = re.match(r'^(\d{1,3})[\.\-\s]*(.*)$', s)
-
     if m:
-
         try:
-
             val = int(m.group(1))
-
             if 1 <= val <= 114:
-
                 surah_num = val
-
                 rem = m.group(2).strip()
-
                 if rem.startswith("."):
-
                     rem = rem[1:].strip()
-
                 s = rem
-
         except ValueError:
-
             pass
-
     elif s.isdigit():
-
         val = int(s)
-
         if 1 <= val <= 114:
-
             return val, ""
-
     if s.startswith("سورة "):
-
         s = s[5:].strip()
-
     s = s.strip()
-
     return surah_num, s
 
-
 def get_quran_division(surah: Optional[str] = None, ayah: Optional[int] = None, page: Optional[int] = None, conn: Optional[sqlite3.Connection] = None) -> Optional[Dict[str, Any]]:
-
     """
 
     استخراج التقسيم القرآني المعتمد والدقيق 100% (الجزء، الحزب، الربع في الحزب 1-4، الربع في الجزء 1-8، الربع العام 1-240، وبداية الربع)
@@ -87,19 +57,12 @@ def get_quran_division(surah: Optional[str] = None, ayah: Optional[int] = None, 
     # الجداول المرجعية (quran_mushaf و quran_rub) موجودة في quran_reference.db
     conn = get_reference_connection()
     should_close = True
-
     cursor = conn.cursor()
-
     row = None
-
     try:
-
         if surah and ayah:
-
             surah_num, clean_s = clean_surah_name(surah)
-
             if surah_num is not None:
-
                 cursor.execute("""
 
                 SELECT m.juz_number, m.hizb_number, m.rub_in_hizb, m.rub_in_juz, m.rub_overall,
@@ -121,11 +84,8 @@ def get_quran_division(surah: Optional[str] = None, ayah: Optional[int] = None, 
                 LIMIT 1
 
                 """, (surah_num, int(ayah)))
-
                 row = cursor.fetchone()
-
             if not row and clean_s:
-
                 cursor.execute("""
 
                 SELECT m.juz_number, m.hizb_number, m.rub_in_hizb, m.rub_in_juz, m.rub_overall,
@@ -147,13 +107,9 @@ def get_quran_division(surah: Optional[str] = None, ayah: Optional[int] = None, 
                 LIMIT 1
 
                 """, (clean_s, clean_s, clean_s, int(ayah)))
-
                 row = cursor.fetchone()
-
             if not row and clean_s:
-
                 norm_s = clean_s.replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ة', 'ه')
-
                 cursor.execute("""
 
                 SELECT m.juz_number, m.hizb_number, m.rub_in_hizb, m.rub_in_juz, m.rub_overall,
@@ -175,15 +131,10 @@ def get_quran_division(surah: Optional[str] = None, ayah: Optional[int] = None, 
                 LIMIT 1
 
                 """, (norm_s, int(ayah)))
-
                 row = cursor.fetchone()
-
         if not row and surah and not ayah:
-
             surah_num, clean_s = clean_surah_name(surah)
-
             if surah_num is not None:
-
                 cursor.execute("""
 
                 SELECT m.juz_number, m.hizb_number, m.rub_in_hizb, m.rub_in_juz, m.rub_overall,
@@ -207,11 +158,8 @@ def get_quran_division(surah: Optional[str] = None, ayah: Optional[int] = None, 
                 LIMIT 1
 
                 """, (surah_num,))
-
                 row = cursor.fetchone()
-
             if not row and clean_s:
-
                 cursor.execute("""
 
                 SELECT m.juz_number, m.hizb_number, m.rub_in_hizb, m.rub_in_juz, m.rub_overall,
@@ -235,13 +183,9 @@ def get_quran_division(surah: Optional[str] = None, ayah: Optional[int] = None, 
                 LIMIT 1
 
                 """, (clean_s, clean_s, clean_s))
-
                 row = cursor.fetchone()
-
             if not row and clean_s:
-
                 norm_s = clean_s.replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ة', 'ه')
-
                 cursor.execute("""
 
                 SELECT m.juz_number, m.hizb_number, m.rub_in_hizb, m.rub_in_juz, m.rub_overall,
@@ -265,13 +209,9 @@ def get_quran_division(surah: Optional[str] = None, ayah: Optional[int] = None, 
                 LIMIT 1
 
                 """, (norm_s,))
-
                 row = cursor.fetchone()
-
         if not row and page:
-
             p_num = int(page)
-
             cursor.execute("""
 
             SELECT m.juz_number, m.hizb_number, m.rub_in_hizb, m.rub_in_juz, m.rub_overall,
@@ -295,9 +235,7 @@ def get_quran_division(surah: Optional[str] = None, ayah: Optional[int] = None, 
             LIMIT 1
 
             """, (p_num,))
-
             row = cursor.fetchone()
-
     finally:
         ruku_data = None
         if row:
@@ -329,81 +267,45 @@ def get_quran_division(surah: Optional[str] = None, ayah: Optional[int] = None, 
                         }
             except Exception:
                 ruku_data = None
-
         if should_close:
-
             conn.close()
-
     if not row:
-
         return None
-
     res = dict(row)
     if ruku_data:
         res.update(ruku_data)
-
     label = res.get("rub_in_hizb_label") or f"الربع {res['rub_in_hizb']}"
-
     desc_str = f" [{res['length_desc_label']}]" if res.get("length_desc_label") else ""
-
     res["display_text"] = f"الجزء {res['juz_number']} | الحزب {res['hizb_number']} | {label} (الربع {res['rub_in_juz']} من الجزء){desc_str}"
-
     return res
 
-
 def calculate_juz_and_rub(page_number: Optional[int], conn: Optional[sqlite3.Connection] = None) -> Tuple[Optional[int], Optional[int]]:
-
     """حساب رقم الجزء (1-30) ورقم الربع داخل الجزء (1-8) والربع في الحزب (1-4) من قاعدة البيانات مع توافق مع الكود السابق"""
-
     if not page_number or int(page_number) < 1:
-
         return None, None
-
     div = get_quran_division(page=page_number, conn=conn)
-
     if div and div.get("juz_number") and div.get("rub_in_juz"):
-
         return div["juz_number"], div["rub_in_juz"]
-
     page = min(604, max(1, int(page_number)))
-
     quarter = 1
-
     for idx, p_start in enumerate(RUB_START_PAGES):
-
         if page >= p_start:
-
             quarter = idx + 1
-
         else:
-
             break
-
     juz = ((quarter - 1) // 8) + 1
-
     rub_in_juz = ((quarter - 1) % 8) + 1
-
     return juz, rub_in_juz
 
-
 def lookup_quran_ayah(surah_name: str, ayah_number: int) -> Optional[Dict[str, Any]]:
-
     """البحث الفوري عن نص الآية ورقم الصفحة والجزء والحزب والربع بدلالة اسم السورة ورقم الآية"""
-
     if not surah_name or not ayah_number:
-
         return None
-
     conn = get_reference_connection()
-
     cursor = conn.cursor()
-
     surah_num, clean_surah = clean_surah_name(surah_name)
-
     row = None
-
     if surah_num is not None:
-
         cursor.execute("""
 
         SELECT surah_number, surah_name, ayah_number, page_number, ayah_text,
@@ -417,11 +319,8 @@ def lookup_quran_ayah(surah_name: str, ayah_number: int) -> Optional[Dict[str, A
         LIMIT 1
 
         """, (surah_num, int(ayah_number)))
-
         row = cursor.fetchone()
-
     if not row and clean_surah:
-
         cursor.execute("""
 
         SELECT surah_number, surah_name, ayah_number, page_number, ayah_text,
@@ -435,13 +334,9 @@ def lookup_quran_ayah(surah_name: str, ayah_number: int) -> Optional[Dict[str, A
         LIMIT 1
 
         """, (clean_surah, clean_surah, clean_surah, int(ayah_number)))
-
         row = cursor.fetchone()
-
     if not row and clean_surah:
-
         norm_surah = clean_surah.replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ة', 'ه')
-
         cursor.execute("""
 
         SELECT surah_number, surah_name, ayah_number, page_number, ayah_text,
@@ -457,21 +352,14 @@ def lookup_quran_ayah(surah_name: str, ayah_number: int) -> Optional[Dict[str, A
         LIMIT 1
 
         """, (norm_surah, int(ayah_number)))
-
         row = cursor.fetchone()
-
     if not row:
-
         conn.close()
-
         return None
-
     res = dict(row)
 
     # جلب تفاصيل بداية الربع ونهايته ومسماه من جدول quran_rub
-
     if res.get("rub_overall"):
-
         cursor.execute("""
 
         SELECT start_text, surah_name as rub_surah_name, start_ayah as rub_start_ayah, start_page as rub_start_page, rub_in_hizb_label,
@@ -485,58 +373,33 @@ def lookup_quran_ayah(surah_name: str, ayah_number: int) -> Optional[Dict[str, A
         LIMIT 1
 
         """, (res["rub_overall"],))
-
         r_meta = cursor.fetchone()
-
         if r_meta:
-
             res["rub_start_text"] = r_meta["start_text"]
-
             res["rub_surah_name"] = r_meta["rub_surah_name"]
-
             res["rub_start_ayah"] = r_meta["rub_start_ayah"]
-
             res["rub_start_page"] = r_meta["rub_start_page"]
-
             res["rub_in_hizb_label"] = r_meta["rub_in_hizb_label"]
-
             res["end_surah_name"] = r_meta["end_surah_name"]
-
             res["end_ayah"] = r_meta["end_ayah"]
-
             res["end_page"] = r_meta["end_page"]
-
             res["end_text"] = r_meta["end_text"]
-
             res["verses_count"] = r_meta["verses_count"]
-
             res["length_desc"] = r_meta["length_desc"]
-
             res["length_desc_label"] = r_meta["length_desc_label"]
-
     conn.close()
 
     # رقم الربع الأساسي هو ربع الحزب (1-4) كما هو معتاد بالمقارئ القرآنية
-
     res["rub_number"] = res.get("rub_in_hizb") or 1
-
     label = res.get("rub_in_hizb_label") or f"الربع {res['rub_number']}"
-
     desc_str = f" [{res['length_desc_label']}]" if res.get("length_desc_label") else ""
-
     res["division_display"] = f"الجزء {res['juz_number']} | الحزب {res['hizb_number']} | {label} (الربع {res.get('rub_in_juz')} من الجزء / ربع {res.get('rub_overall')} عام){desc_str}"
-
     return res
 
-
 def get_quran_page_ayahs(page_number: int) -> List[Dict[str, Any]]:
-
     """الحصول على جميع الآيات الموجودة في صفحة معينة من المصحف مع بيانات الجزء والحزب والربع الدقيقة"""
-
     conn = get_reference_connection()
-
     cursor = conn.cursor()
-
     cursor.execute("""
 
     SELECT surah_number, surah_name, ayah_number, page_number, ayah_text,
@@ -550,38 +413,22 @@ def get_quran_page_ayahs(page_number: int) -> List[Dict[str, Any]]:
     ORDER BY id ASC
 
     """, (int(page_number),))
-
     rows = cursor.fetchall()
-
     result = []
-
     for r in rows:
-
         d = dict(r)
-
         d["rub_number"] = d.get("rub_in_hizb") or 1
-
         result.append(d)
-
     conn.close()
-
     return result
 
-
 def get_surah_stats(surah_name: str) -> Optional[Dict[str, Any]]:
-
     """الحصول على إحصائيات السورة (عدد آياتها، وأول وآخر صفحة لها مع الجزء والحزب والربع)"""
-
     conn = get_reference_connection()
-
     cursor = conn.cursor()
-
     surah_num, clean_surah = clean_surah_name(surah_name)
-
     row = None
-
     if surah_num is not None:
-
         cursor.execute("""
 
         SELECT surah_number, surah_name, MAX(ayah_number) as total_ayahs, MIN(page_number) as start_page, MAX(page_number) as end_page,
@@ -597,11 +444,8 @@ def get_surah_stats(surah_name: str) -> Optional[Dict[str, Any]]:
         LIMIT 1
 
         """, (surah_num,))
-
         row = cursor.fetchone()
-
     if not row and clean_surah:
-
         cursor.execute("""
 
         SELECT surah_number, surah_name, MAX(ayah_number) as total_ayahs, MIN(page_number) as start_page, MAX(page_number) as end_page,
@@ -617,13 +461,9 @@ def get_surah_stats(surah_name: str) -> Optional[Dict[str, Any]]:
         LIMIT 1
 
         """, (clean_surah, clean_surah, clean_surah))
-
         row = cursor.fetchone()
-
     if not row and clean_surah:
-
         norm_surah = clean_surah.replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ة', 'ه')
-
         cursor.execute("""
 
         SELECT surah_number, surah_name, MAX(ayah_number) as total_ayahs, MIN(page_number) as start_page, MAX(page_number) as end_page,
@@ -639,157 +479,79 @@ def get_surah_stats(surah_name: str) -> Optional[Dict[str, Any]]:
         LIMIT 1
 
         """, (norm_surah,))
-
         row = cursor.fetchone()
-
     conn.close()
-
     if not row:
-
         return None
-
     res = dict(row)
-
     res["juz_number"] = res.get("start_juz")
-
     res["hizb_number"] = res.get("start_hizb")
-
     res["rub_number"] = res.get("start_rub_in_hizb") or 1
-
     res["rub_in_hizb"] = res.get("start_rub_in_hizb") or 1
-
     res["rub_overall"] = res.get("start_rub_overall")
-
     return res
 
-
 def get_ayah_irab_and_tawjeeh(surah_identifier: Union[int, str], ayah_number: int) -> Optional[Dict[str, Any]]:
-
     """استرجاع الإعراب المفصل، إعراب الجمل، توجيه القراءات، وجذور الكلمات للآية الكريمة بدقة وسرعة فائقة"""
-
     if not surah_identifier or not ayah_number:
-
         return None
-
-    
-
     surah_num = None
-
     surah_name = ""
 
-    
-
     # تحديد رقم واسم السورة
-
     if isinstance(surah_identifier, int) or (isinstance(surah_identifier, str) and surah_identifier.strip().isdigit()):
-
         surah_num = int(surah_identifier)
 
         # جلب اسم السورة المقابل
-
         conn = get_reference_connection()
-
         c = conn.cursor()
-
         c.execute("SELECT name FROM quran_surahs WHERE surah_number = ? LIMIT 1", (surah_num,))
-
         r = c.fetchone()
-
         conn.close()
-
         if r:
-
             surah_name = r[0]
-
     else:
-
         s_num, clean_s = clean_surah_name(surah_identifier)
-
         conn = get_reference_connection()
-
         c = conn.cursor()
-
         r = None
-
         if s_num is not None:
-
             c.execute("SELECT surah_number, name FROM quran_surahs WHERE surah_number = ? LIMIT 1", (s_num,))
-
             r = c.fetchone()
-
         if not r and clean_s:
-
             c.execute("SELECT surah_number, name FROM quran_surahs WHERE name = ? OR TRIM(name) = ? OR name = 'سورة ' || ? LIMIT 1", (clean_s, clean_s, clean_s))
-
             r = c.fetchone()
-
         if not r and clean_s:
-
             norm_s = clean_s.replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ة', 'ه')
-
             c.execute("SELECT surah_number, name FROM quran_surahs WHERE REPLACE(REPLACE(REPLACE(REPLACE(name, 'أ', 'ا'), 'إ', 'ا'), 'آ', 'ا'), 'ة', 'ه') = ? LIMIT 1", (norm_s,))
-
             r = c.fetchone()
-
         conn.close()
-
         if r:
-
             surah_num = r[0]
-
             surah_name = r[1]
-
-            
-
     if not surah_num:
-
         return None
-
-        
-
     result: Dict[str, Any] = {
-
         "found": False,
-
         "surah_number": surah_num,
-
         "surah_name": surah_name,
-
         "ayah_number": int(ayah_number),
-
         "words_irab": [],
-
         "qiraat_tawjeeh": [],
-
         "words_roots": []
-
     }
 
-    
-
     # 1. جلب بيانات الآية الأساسية من المصحف (النص، الصفحة، الجزء، الحزب)
-
     ayah_info = lookup_quran_ayah(surah_name or str(surah_num), int(ayah_number))
-
     if ayah_info:
-
         result["found"] = True
-
         result["surah_name"] = ayah_info.get("surah_name", surah_name)
-
         result["ayah_text"] = ayah_info.get("ayah_text", "")
-
         result["page_number"] = ayah_info.get("page_number")
-
         result["juz_number"] = ayah_info.get("juz_number")
-
         result["hizb_number"] = ayah_info.get("hizb_number")
-
         result["rub_overall"] = ayah_info.get("rub_overall")
-
         result["rub_number"] = ayah_info.get("rub_number") or ayah_info.get("rub_in_hizb")
-
-        
 
     # 2. استعلام الإعراب الشامل والكلمات من quran_albahes.db أو الجداول المدمجة
     albahes_conn = get_albahes_connection()
@@ -885,26 +647,19 @@ def get_ayah_irab_and_tawjeeh(surah_identifier: Union[int, str], ayah_number: in
         print("Error querying merged qiraat_records:", e)
     finally:
         conn_t.close()
-
     return result
-
-
 _albahes_thread_local = threading.local()
 _albahes_all_conns = set()
 _albahes_lock = threading.Lock()
-
 
 class PersistentReadOnlyConnection:
     """غلاف اتصال خفيف وآمن يمنع إغلاق الاتصال المشترك لقاعدة الباحث القرآني للقراءة فقط ويضمن بقاءه عالي الأداء"""
     def __init__(self, conn: sqlite3.Connection):
         self._conn = conn
-
     def close(self):
         pass
-
     def __getattr__(self, name):
         return getattr(self._conn, name)
-
 
 def close_albahes_connection():
     """تحرير كافة اتصالات قاعدة الباحث القرآني عند الإغلاق التام للنظام"""
@@ -921,16 +676,13 @@ def close_albahes_connection():
     if hasattr(_albahes_thread_local, "path"):
         _albahes_thread_local.path = None
 
-
 def get_albahes_connection() -> Optional[Any]:
     """الاتصال بقاعدة بيانات الباحث الموسوعية quran_albahes.db باتصال قراءة معزول بالخيط عالي الأداء"""
     global ALBAHES_DB_PATH
     resolved_path = get_resolved_albahes_db_path()
     ALBAHES_DB_PATH = resolved_path
-
     if not os.path.exists(resolved_path):
         return None
-
     cur_conn = getattr(_albahes_thread_local, "conn", None)
     cur_path = getattr(_albahes_thread_local, "path", None)
     if cur_conn is not None and cur_path == resolved_path:
@@ -939,7 +691,6 @@ def get_albahes_connection() -> Optional[Any]:
             return PersistentReadOnlyConnection(cur_conn)
         except Exception:
             _albahes_thread_local.conn = None
-
     try:
         conn = sqlite3.connect(
             f"file:{resolved_path}?mode=ro",
@@ -959,122 +710,64 @@ def get_albahes_connection() -> Optional[Any]:
         print("Error connecting to quran_albahes.db:", e)
         return None
 
-
 def resolve_surah_num(surah_input: Any) -> int:
-
     """تحويل أي مدخل لرقم السورة (سواء كان رقماً، أو اسماً بالعربية) إلى رقم صحيح 1-114"""
-
     if not surah_input:
-
         return 1
-
     try:
-
         val = int(surah_input)
-
         if 1 <= val <= 114:
-
             return val
-
     except (ValueError, TypeError):
-
         pass
-
     surah_num, clean = clean_surah_name(str(surah_input))
-
     if surah_num and 1 <= surah_num <= 114:
-
         return surah_num
-
     info = lookup_quran_ayah(clean, 1)
-
     if info and info.get("surah_number"):
-
         return int(info["surah_number"])
-
     return 1
 
-
 def get_albahes_verse_data(surah_input: Any, ayah_input: Any) -> Dict[str, Any]:
-
     """جلب البيانات الموسوعية للآية من quran_albahes.db (الكلمات، الجذور، الصرف، الإعراب، القراءات، التجويد، والتفاسير الستة)"""
-
     surah_no = resolve_surah_num(surah_input)
-
     try:
-
         ayah_no = max(1, int(ayah_input))
-
     except (ValueError, TypeError):
-
         ayah_no = 1
-
     conn = get_albahes_connection()
-
     if not conn:
-
         return {"found": False, "error": "قاعدة بيانات الباحث القرآني غير موجودة أو غير متاحة."}
-
     try:
-
         s_stats = conn.execute("SELECT * FROM surah_stats WHERE surahNo = ?", (surah_no,)).fetchone()
-
         s_content = conn.execute("SELECT * FROM surah_content WHERE surahNo = ?", (surah_no,)).fetchone()
-
         surah_data = {
-
             "number": surah_no,
-
             "name": s_stats["surahName"] if s_stats else f"سورة {surah_no}",
-
             "makki_madani": s_stats["makkiMadani"] if s_stats else "مكية",
-
             "revelation_seq": s_stats["revelationSeq"] if s_stats else None,
-
             "ayah_count": s_stats["ayahCount"] if s_stats else 0,
-
             "word_count": s_stats["wordCount"] if s_stats else 0,
-
             "char_count": s_stats["charCount"] if (s_stats and "charCount" in s_stats.keys()) else 0,
-
             "longest_word": s_stats["longestWord"] if (s_stats and "longestWord" in s_stats.keys()) else "",
-
             "most_freq_word": s_stats["mostFreqWord"] if (s_stats and "mostFreqWord" in s_stats.keys()) else "",
-
             "most_freq_char": s_stats["mostFreqChar"] if (s_stats and "mostFreqChar" in s_stats.keys()) else "",
-
             "sujud": s_stats["sujud"] if (s_stats and "sujud" in s_stats.keys()) else "",
-
             "goals": s_content["surahGoals"] if s_content and s_content["surahGoals"] else "",
-
             "fadael": s_content["surahFadael"] if s_content and s_content["surahFadael"] else "",
-
             "nujool_info": s_content["surahNujoolInfo"] if s_content and s_content["surahNujoolInfo"] else "",
-
             "name_info": re.sub(r'<\s*br\s*/?>', '\n', str(s_content["surahNameInfo"]), flags=re.I).strip() if (s_content and "surahNameInfo" in s_content.keys() and s_content["surahNameInfo"]) else ""
-
         }
-
         ayah_info = lookup_quran_ayah(str(surah_no), ayah_no)
-
         ayah_text = ayah_info.get("ayah_text", "") if ayah_info else ""
-
         page_num = ayah_info.get("page_number", 1) if ayah_info else 1
-
         juz_num = ayah_info.get("juz_number", 1) if ayah_info else 1
-
         hizb_num = ayah_info.get("hizb_number", 1) if ayah_info else 1
-
         rub_num = (ayah_info.get("rub_in_hizb") or ayah_info.get("rub_overall", 1)) if ayah_info else 1
-
         if not ayah_text:
-
             fts_row = conn.execute("SELECT text_original FROM ayah_fts WHERE surahNo = ? AND ayahNo = ?", (surah_no, ayah_no)).fetchone()
-
             if fts_row:
-
                 ayah_text = fts_row["text_original"]
-
         words_rows = conn.execute("""
 
             SELECT w.wordNo, w.wordText, w.root,
@@ -1116,148 +809,83 @@ def get_albahes_verse_data(surah_input: Any, ayah_input: Any) -> Dict[str, Any]:
             ORDER BY w.wordNo ASC
 
         """, (surah_no, ayah_no)).fetchall()
-
         words_list = []
-
         for w in words_rows:
-
             words_list.append({
-
                 "word_no": w["wordNo"],
-
                 "text": w["wordText"],
-
                 "root": w["root"] or "",
-
                 "meaning": w["meaning"] or "",
-
                 "sarf": w["sarf"] or "",
-
                 "irab": w["irabMushakkal"] or "",
-
                 "word_repeats": w["repeatitionCount"] if w["repeatitionCount"] is not None else 0,
-
                 "root_repeats": w["rootRepeatitionCount"] if w["rootRepeatitionCount"] is not None else 0,
-
                 "word_no_in_surah": w["wordNoInSurah"] if w["wordNoInSurah"] is not None else 0,
-
                 "word_no_in_ayah": w["wordNoInAyah"] if w["wordNoInAyah"] is not None else 0,
-
                 "qeraat": w["qeraat_content"] or "",
-
                 "qeraat_note": w["qeraat_note"] or "",
-
                 "location_url": w["location_url"] or "",
-
                 "rasm": w["rasm_text"] or ""
-
             })
-
         def safe_query_one(sql: str, params: tuple) -> Optional[Any]:
             try:
                 return conn.execute(sql, params).fetchone()
             except Exception:
                 return None
-
         def safe_query_all(sql: str, params: tuple) -> list:
             try:
                 return conn.execute(sql, params).fetchall()
             except Exception:
                 return []
-
         saadi_r = safe_query_one("SELECT tafsir FROM tafsir_saadi WHERE sura = ? AND aya = ?", (surah_no, ayah_no))
         katheer_r = safe_query_one("SELECT tafsir FROM tafsir_katheer WHERE sura = ? AND aya = ?", (surah_no, ayah_no))
         tabary_r = safe_query_one("SELECT tafsir FROM tafsir_tabary WHERE sura = ? AND aya = ?", (surah_no, ayah_no))
         baghawy_r = safe_query_one("SELECT tafsir FROM tafsir_baghawy WHERE sura = ? AND aya = ?", (surah_no, ayah_no))
         moyassar_r = safe_query_one("SELECT tafsir FROM tafsir_moyassar WHERE sura = ? AND aya = ?", (surah_no, ayah_no))
         mukhtasar_r = safe_query_one("SELECT Mukhtasarar FROM QuranTafseer WHERE surahNo = ? AND ayahNo = ?", (surah_no, ayah_no))
-
         tafsirs = {
-
             "mukhtasar": {
-
                 "key": "mukhtasar",
-
                 "name": "المختصر في التفسير",
-
                 "author": "مركز تفسير للدراسات القرآنية",
-
                 "text": mukhtasar_r["Mukhtasarar"] if mukhtasar_r and mukhtasar_r["Mukhtasarar"] else ""
-
             },
-
             "saadi": {
-
                 "key": "saadi",
-
                 "name": "تفسير السعدي",
-
                 "author": "تيسير الكريم الرحمن - الشيخ عبد الرحمن بن ناصر السعدي",
-
                 "text": saadi_r["tafsir"] if saadi_r and saadi_r["tafsir"] else ""
-
             },
-
             "katheer": {
-
                 "key": "katheer",
-
                 "name": "تفسير ابن كثير",
-
                 "author": "تفسير القرآن العظيم - الحافظ ابن كثير",
-
                 "text": katheer_r["tafsir"] if katheer_r and katheer_r["tafsir"] else ""
-
             },
-
             "tabary": {
-
                 "key": "tabary",
-
                 "name": "تفسير الطبري",
-
                 "author": "جامع البيان - الإمام ابن جرير الطبري",
-
                 "text": tabary_r["tafsir"] if tabary_r and tabary_r["tafsir"] else ""
-
             },
-
             "baghawy": {
-
                 "key": "baghawy",
-
                 "name": "تفسير البغوي",
-
                 "author": "معالم التنزيل - الإمام الحسين البغوي",
-
                 "text": baghawy_r["tafsir"] if baghawy_r and baghawy_r["tafsir"] else ""
-
             },
-
             "moyassar": {
-
                 "key": "moyassar",
-
                 "name": "التفسير الميسر",
-
                 "author": "مجمع الملك فهد لطباعة المصحف الشريف",
-
                 "text": moyassar_r["tafsir"] if moyassar_r and moyassar_r["tafsir"] else ""
-
             }
-
         }
-
         irab_all = safe_query_one("SELECT irabAyah1 FROM ayah_content_irab WHERE surahNo = ? AND ayahNo = ?", (surah_no, ayah_no))
-
         nozool_r = safe_query_one("SELECT nozoolInfo FROM ayah_content_nozool WHERE surahNo = ? AND ayahNo = ?", (surah_no, ayah_no))
-
         tajweed_r = safe_query_one("SELECT tajweed FROM ayah_content_tajweed WHERE surahNo = ? AND ayahNo = ?", (surah_no, ayah_no))
-
         fawaed_rows = safe_query_all("SELECT content FROM mokhtasar_fawaed WHERE page = ?", (page_num,))
-
         fawaed_list = [r["content"] for r in fawaed_rows if r["content"]]
-
         def _clean_text(val: Any) -> str:
             if not val:
                 return ""
@@ -1266,7 +894,6 @@ def get_albahes_verse_data(surah_input: Any, ayah_input: Any) -> Dict[str, Any]:
             s = re.sub(r'</?(?:p|div)[^>]*>', '\n', s, flags=re.IGNORECASE)
             s = re.sub(r'&nbsp;', ' ', s, flags=re.IGNORECASE)
             return s.strip()
-
         def _clean_tajweed_text(val: Any) -> str:
             if not val:
                 return ""
@@ -1288,78 +915,42 @@ def get_albahes_verse_data(surah_input: Any, ayah_input: Any) -> Dict[str, Any]:
         for t_k, t_val in tafsirs.items():
             if isinstance(t_val, dict) and "text" in t_val:
                 t_val["text"] = _clean_text(t_val["text"])
-
         conn.close()
-
         return {
-
             "found": True,
-
             "surah": surah_data,
-
             "ayah": {
-
                 "number": ayah_no,
-
                 "text": ayah_text,
-
                 "page": page_num,
-
                 "juz": juz_num,
-
                 "hizb": hizb_num,
-
                 "rub": rub_num
-
             },
-
             "words": words_list,
-
             "tafsirs": tafsirs,
-
             "enrichments": {
-
                 "overall_irab": _clean_text(irab_all["irabAyah1"] if irab_all and irab_all["irabAyah1"] else ""),
-
                 "nozool": _clean_text(nozool_r["nozoolInfo"] if nozool_r and nozool_r["nozoolInfo"] else ""),
-
                 "tajweed": _clean_tajweed_text(tajweed_r["tajweed"] if tajweed_r and tajweed_r["tajweed"] else ""),
-
                 "fawaed": [_clean_text(f) for f in fawaed_list]
-
             }
-
         }
-
     except Exception as e:
-
         print("Error in get_albahes_verse_data:", e)
-
         if conn:
-
             conn.close()
-
         return {"found": False, "error": str(e)}
 
-
 def search_albahes(query: str, limit: int = 30) -> List[Dict[str, Any]]:
-
     """بحث نصي سريع في القرآن الكريم باستخدام FTS في quran_albahes.db"""
-
     if not query or not query.strip():
-
         return []
-
     conn = get_albahes_connection()
-
     if not conn:
-
         return []
-
     try:
-
         clean_q = query.strip()
-
         rows = conn.execute("""
 
             SELECT surahNo, ayahNo, text_original
@@ -1371,46 +962,26 @@ def search_albahes(query: str, limit: int = 30) -> List[Dict[str, Any]]:
             LIMIT ?
 
         """, (clean_q, limit)).fetchall()
-
         results = []
-
         for r in rows:
-
             surah_info = conn.execute("SELECT surahName FROM surah_stats WHERE surahNo = ?", (r["surahNo"],)).fetchone()
-
             results.append({
-
                 "surah_no": r["surahNo"],
-
                 "surah_name": surah_info["surahName"] if surah_info else f"سورة {r['surahNo']}",
-
                 "ayah_no": r["ayahNo"],
-
                 "text": r["text_original"]
-
             })
-
         conn.close()
-
         return results
-
     except Exception as e:
-
         print("FTS search error:", e)
-
         conn.close()
-
         return []
 
-
 def get_all_quran_surahs() -> List[Dict[str, Any]]:
-
     """استرجاع قائمة سور القرآن الكريم الـ 114 كاملة من القاعدة المرجعية"""
-
     conn = get_reference_connection()
-
     cursor = conn.cursor()
-
     cursor.execute("""
 
     SELECT surah_number, name, english_name, transliteration, ayas_count, revelation_type, revelation_order, start_page, end_page
@@ -1420,22 +991,14 @@ def get_all_quran_surahs() -> List[Dict[str, Any]]:
     ORDER BY surah_number ASC
 
     """)
-
     rows = cursor.fetchall()
-
     conn.close()
-
     return [dict(r) for r in rows]
 
-
 def get_all_quran_juz() -> List[Dict[str, Any]]:
-
     """استرجاع أجزاء القرآن الكريم الـ 30 مع بداياتها ونهاياتها ونصوصها"""
-
     conn = get_reference_connection()
-
     cursor = conn.cursor()
-
     cursor.execute("""
 
     SELECT juz_number, name, start_surah_number, start_surah_name, start_ayah, start_page, start_text,
@@ -1447,22 +1010,14 @@ def get_all_quran_juz() -> List[Dict[str, Any]]:
     ORDER BY juz_number ASC
 
     """)
-
     rows = cursor.fetchall()
-
     conn.close()
-
     return [dict(r) for r in rows]
 
-
 def get_all_quran_ahzab() -> List[Dict[str, Any]]:
-
     """استرجاع أحزاب القرآن الكريم الـ 60 مع بداياتها ونهاياتها ونصوصها"""
-
     conn = get_reference_connection()
-
     cursor = conn.cursor()
-
     cursor.execute("""
 
     SELECT hizb_number, juz_number, hizb_in_juz, name, start_surah_number, start_surah_name, start_ayah, start_page, start_text,
@@ -1474,22 +1029,14 @@ def get_all_quran_ahzab() -> List[Dict[str, Any]]:
     ORDER BY hizb_number ASC
 
     """)
-
     rows = cursor.fetchall()
-
     conn.close()
-
     return [dict(r) for r in rows]
 
-
 def get_all_quran_arbaa(juz_number: Optional[int] = None, hizb_number: Optional[int] = None, rub_overall: Optional[int] = None) -> List[Dict[str, Any]]:
-
     """استرجاع أرباع القرآن الكريم الـ 240 مفصلة بدقة مع إمكانية التصفية بالجزء أو الحزب أو رقم الربع التسلسلي"""
-
     conn = get_reference_connection()
-
     cursor = conn.cursor()
-
     query = """
 
     SELECT rub_overall, juz_number, hizb_number, rub_in_hizb, rub_in_hizb_label, rub_in_juz,
@@ -1503,50 +1050,28 @@ def get_all_quran_arbaa(juz_number: Optional[int] = None, hizb_number: Optional[
     FROM quran_rub
 
     """
-
     params = []
-
     clauses = []
-
     if juz_number:
-
         clauses.append("juz_number = ?")
-
         params.append(int(juz_number))
-
     if hizb_number:
-
         clauses.append("hizb_number = ?")
-
         params.append(int(hizb_number))
-
     if rub_overall:
-
         clauses.append("rub_overall = ?")
-
         params.append(int(rub_overall))
-
     if clauses:
-
         query += " WHERE " + " AND ".join(clauses)
-
     query += " ORDER BY rub_overall ASC"
-
     cursor.execute(query, params)
-
     rows = cursor.fetchall()
-
     conn.close()
-
     return [dict(r) for r in rows]
 
-
 def get_tajweed_rules_grouped() -> List[Dict[str, Any]]:
-
     conn = get_connection()
-
     cursor = conn.cursor()
-
     cursor.execute("""
 
     SELECT category_id, category_name, rule_name, details, example
@@ -1556,45 +1081,24 @@ def get_tajweed_rules_grouped() -> List[Dict[str, Any]]:
     ORDER BY id ASC
 
     """)
-
     rows = cursor.fetchall()
-
     conn.close()
-
     grouped = {}
-
     for r in rows:
-
         c_name = r["category_name"]
-
         if c_name not in grouped:
-
             grouped[c_name] = {
-
                 "category_name": c_name,
-
                 "category_id": r["category_id"],
-
                 "rules": []
-
             }
-
         grouped[c_name]["rules"].append({
-
             "name": r["rule_name"],
-
             "details": r["details"],
-
             "example": r["example"]
-
         })
-
     return list(grouped.values())
 
-
 def get_qiraat_reference() -> List[Dict[str, Any]]:
-
     """استرجاع قائمة القراء العشرة ورواتهم العشرين وطرقهم المعتمدة"""
-
     return CANONICAL_QIRAAT_REFERENCE
-

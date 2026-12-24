@@ -38,48 +38,56 @@ from routers import (
     sessions_schedule,
     sheikhs_ijazahs,
     sync,
+    data_import,
 )
-
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # 1. صمام الأمان: أخذ نسخة احتياطية صامتة وتلقائية عند الإقلاع
-    auto_bk = db.create_automatic_startup_backup()
-    if auto_bk:
-        print(f"[أمان النظام] تم أخذ نسخة احتياطية تلقائية متسقة: {os.path.basename(auto_bk)}")
-
-    # 2. تهيئة وتحديث الجداول تلقائياً (Self-Migrating Schema)
+    # 1. تهيئة وتحديث الجداول تلقائياً (Self-Migrating Schema)
     db.init_db()
 
-    # مزامنة الغيابات التلقائية في خيط خلفي بتأخير زمني قابل للإلغاء عند الإغلاق
+    # خيوط خلفية غير معطِّلة للإقلاع وقابلة للإلغاء النظيف عند الإغلاق
     stop_event = threading.Event()
 
+    def delayed_startup_backup():
+        if stop_event.wait(2.0):
+            return
+        try:
+            auto_bk = db.create_automatic_startup_backup()
+            if auto_bk:
+                print(f"[أمان النظام] تم أخذ نسخة احتياطية تلقائية متسقة: {os.path.basename(auto_bk)}")
+        except Exception as e:
+            print(f"[تحذير] خطأ في النسخ الاحتياطي التلقائي الخلفي: {e}")
+
     def delayed_absence_sync():
-        if stop_event.wait(5):
+        if stop_event.wait(5.0):
             return
         try:
             db.sync_all_active_weekday_absences(limit_days=30)
         except Exception as e:
             print(f"[تحذير] خطأ في مزامنة الغيابات الخلفية: {e}")
 
+    backup_thread = threading.Thread(target=delayed_startup_backup, daemon=True)
+    backup_thread.start()
+
     bg_thread = threading.Thread(target=delayed_absence_sync, daemon=True)
     bg_thread.start()
 
     yield
     stop_event.set()
+    if backup_thread.is_alive():
+        backup_thread.join(timeout=4.0)
     if bg_thread.is_alive():
         bg_thread.join(timeout=2.0)
     print("جاري إغلاق الخادم وتحرير كافة ملفات وقواعد بيانات ويندوز...")
     db.checkpoint_and_close_all_databases()
     print("تم تحرير كافة الملفات بنجاح 100%.")
 
-
 app = FastAPI(
     title="نظام مقرأة التبيان لإدارة طلاب القرآن وضبط أحكام التجويد",
     version=APP_VERSION,
     lifespan=lifespan,
 )
-
 
 @app.middleware("http")
 async def tenant_sheikh_scope_middleware(request: Request, call_next):
@@ -100,7 +108,8 @@ async def tenant_sheikh_scope_middleware(request: Request, call_next):
     is_archive_read = path.startswith("/api/archive/") or path.startswith("/api/sheikhs/deleted") or path.endswith("/impact")
     is_exempt = (
         path.startswith("/static/")
-        or path in ("/", "/favicon.ico", "/api/health", "/api/sheikhs")
+        or path in ("/", "/favicon.ico", "/api/health", "/api/sheikhs", "/api/albahes/status")
+        or path.startswith("/api/albahes/pack/")
         or path.endswith("/verify-pin")
         or is_archive_read
     )
@@ -125,16 +134,21 @@ async def tenant_sheikh_scope_middleware(request: Request, call_next):
     finally:
         db.reset_current_sheikh_id(token)
 
-
 @app.middleware("http")
 async def add_no_cache_headers(request: Request, call_next):
     response = await call_next(request)
-    if request.url.path.startswith("/static/") or request.url.path == "/":
+    path = request.url.path
+    if path.startswith("/static/assets/"):
+        # تخزين مؤقت للأيقونات وصور الإيموجي والخطوط المحلية لمنع إعادة تحميل ~100 ملف في كل إقلاع
+        response.headers["Cache-Control"] = "public, max-age=604800"
+    elif path.startswith("/static/") and "v=" in (request.url.query or ""):
+        # التحقق السريع (ETag/304) لملفات CSS/JS لمنع استخدام نسخة قديمة مخزنة بعد أي تعديل برمجي
+        response.headers["Cache-Control"] = "no-cache"
+    elif path.startswith("/static/") or path == "/":
         response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
         response.headers["Pragma"] = "no-cache"
         response.headers["Expires"] = "0"
     return response
-
 
 # تسجيل كافة الموجهات المجالية المستقلة (Domain Routers)
 app.include_router(quran_albahes.router)
@@ -145,7 +159,7 @@ app.include_router(students.router)
 app.include_router(sessions_schedule.router)
 app.include_router(sheikhs_ijazahs.router)
 app.include_router(sync.router)
-
+app.include_router(data_import.router)
 
 def resolve_static_dir() -> str:
     """استكشاف مسار المجلد الساكن ديناميكياً ليتوافق مع أندرويد وويندوز وكافة البيئات"""
@@ -172,7 +186,6 @@ def resolve_static_dir() -> str:
 
     return local_dir
 
-
 def _ensure_frontend_built_if_missing() -> None:
     """بناء الواجهة تلقائياً عند الإقلاع إذا كانت ملفات التجميع غائبة (مثل نسخة مستنسخة حديثاً من Git)."""
     base_dir = os.path.dirname(os.path.abspath(__file__))
@@ -188,12 +201,10 @@ def _ensure_frontend_built_if_missing() -> None:
         except Exception as e:
             print(f"[تحذير] تعذر البناء التلقائي للواجهة عند الإقلاع: {e}")
 
-
 _ensure_frontend_built_if_missing()
 STATIC_DIR = resolve_static_dir()
 os.makedirs(STATIC_DIR, exist_ok=True)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
-
 
 @app.get("/favicon.ico", include_in_schema=False)
 def serve_favicon():
@@ -208,7 +219,6 @@ def serve_favicon():
             return FileResponse(c, media_type="image/x-icon")
     return Response(status_code=404)
 
-
 @app.get("/")
 def serve_index():
     candidates = [
@@ -221,7 +231,6 @@ def serve_index():
         if candidate and os.path.exists(candidate):
             return FileResponse(candidate)
     return {"message": "منصة التبيان - الواجهة قيد التهيئة"}
-
 
 def launch_browser(port: int = 8000):
     """التحقق الفعلي فائق السرعة من جاهزية خادم Uvicorn على المنفذ المحدد وفتح المتصفح فوراً"""
@@ -237,7 +246,6 @@ def launch_browser(port: int = 8000):
         except Exception:
             time.sleep(0.03)
     webbrowser.open(target_url)
-
 
 def free_port(port: int = 8000):
     """تحرير المنفذ تلقائياً في حال وجود أي عملية سابقة معلقة لتفادي [WinError 10048]"""
@@ -257,7 +265,6 @@ def free_port(port: int = 8000):
                             time.sleep(0.5)
         except Exception:
             pass
-
 
 if __name__ == "__main__":
     import uvicorn

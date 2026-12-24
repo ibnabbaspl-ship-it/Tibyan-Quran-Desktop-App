@@ -22,7 +22,6 @@ router = APIRouter()
 
 _UPDATE_CACHE = {"timestamp": 0, "data": None}
 
-
 def parse_semver(v_str: str) -> tuple:
     import re
     clean = re.sub(r'^[vV]', '', str(v_str).strip())
@@ -34,7 +33,6 @@ def parse_semver(v_str: str) -> tuple:
         parts.append(0)
     return tuple(parts[:3])
 
-
 @router.get("/api/health")
 def health_check():
     """نقطة فحص الجاهزية التشغيلية والصحية للخادم (Health Check Endpoint)"""
@@ -45,18 +43,59 @@ def health_check():
         "timestamp": time.time(),
     }
 
-
 @router.get("/api/export/excel")
-def export_excel():
-    """تصدير جميع بيانات المنظومة إلى ملف Excel منسق"""
-    excel_stream = excel_exporter.export_all_to_excel_bytes()
-    filename = f"quran_tajweed_report_{time.strftime('%Y%m%d_%H%M%S')}.xlsx"
+def export_excel(scope: str = "active"):
+    """تصدير جميع بيانات المنظومة إلى ملف Excel منسق (يدعم نطاق المقرئ النشط أو كامل المقرأة)"""
+    from repositories.core import get_current_sheikh_id, set_current_sheikh_id
+    prev_sh = get_current_sheikh_id()
+    try:
+        if scope == "all":
+            set_current_sheikh_id(None)
+        excel_stream = excel_exporter.export_all_to_excel_bytes()
+    finally:
+        set_current_sheikh_id(prev_sh)
+    filename = f"tibyan_maqraa_report_{time.strftime('%Y%m%d_%H%M%S')}.xlsx"
     return StreamingResponse(
         excel_stream,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f"attachment; filename={filename}"},
     )
 
+@router.get("/api/export/template/excel")
+def export_smart_excel_template():
+    """تنزيل قالب إكسل التبيان الذكي المجهّز بقوائم منسدلة للمبتدئين والمقرئين"""
+    tpl_stream = excel_exporter.generate_smart_import_template_bytes()
+    filename = "tibyan_smart_import_template.xlsx"
+    return StreamingResponse(
+        tpl_stream,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
+
+@router.get("/api/export/json")
+def export_json(scope: str = "active"):
+    """تصدير هرمي شامل بصيغة JSON متوافق 100% مع إعادة الاستيراد"""
+    import json as _json
+    import io as _io
+    payload = excel_exporter.export_all_to_json_dict(scope=scope)
+    raw = _json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
+    filename = f"tibyan_maqraa_export_{time.strftime('%Y%m%d_%H%M%S')}.json"
+    return StreamingResponse(
+        _io.BytesIO(raw),
+        media_type="application/json; charset=utf-8",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
+
+@router.get("/api/export/csv")
+def export_csv(scope: str = "active"):
+    """تصدير جدول الطلاب ومسارات القراءة بصيغة CSV (UTF-8-BOM) جاهز لـ Excel العربي"""
+    csv_stream = excel_exporter.export_students_to_csv_bytes(scope=scope)
+    filename = f"tibyan_students_{time.strftime('%Y%m%d_%H%M%S')}.csv"
+    return StreamingResponse(
+        csv_stream,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
 
 @router.get("/api/export/backup")
 def export_database_backup():
@@ -92,7 +131,6 @@ def export_database_backup():
         background=BackgroundTask(remove_temp),
     )
 
-
 @router.post("/api/system/shutdown")
 def system_shutdown(request: Request):
     """نقطة نهاية الإغلاق الآمن وتحرير كافة ملفات وقواعد بيانات ويندوز بالكامل 100%"""
@@ -109,7 +147,6 @@ def system_shutdown(request: Request):
         "status": "shutting_down",
         "message": "تم تحرير كافة ملفات وقواعد بيانات ويندوز بنجاح 100%، جاري إيقاف الخادم بالكامل.",
     }
-
 
 @router.get("/api/system/check-updates")
 def check_for_updates(force: bool = False):
@@ -186,7 +223,6 @@ def check_for_updates(force: bool = False):
             "message": f"تعذر الاتصال بـ GitHub (وضع عدم الاتصال): {str(e)}",
         }
 
-
 @router.get("/api/system/backups")
 def get_system_backups():
     """جلب قائمة النسخ الاحتياطية المتوفرة وتفاصيلها لاستعادة نقطة سابقة"""
@@ -195,7 +231,6 @@ def get_system_backups():
         return {"backups": backups}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-
 
 @router.get("/api/system/migrations")
 def get_system_migrations():
@@ -210,10 +245,8 @@ def get_system_migrations():
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-
 class RestoreBackupRequest(BaseModel):
     filename: str
-
 
 @router.post("/api/system/restore-backup")
 def restore_system_backup(req: RestoreBackupRequest, request: Request):
@@ -228,23 +261,19 @@ def restore_system_backup(req: RestoreBackupRequest, request: Request):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"فشلت عملية الاسترجاع: {str(e)}")
 
-
 class VaultSecretRequest(BaseModel):
     passphrase: str
-
 
 try:
     VaultSecretRequest.model_rebuild()
 except Exception:
     pass
 
-
 @router.get("/api/system/encryption/status")
 def get_encryption_status():
     """التحقق من حالة التشفير الاختياري لقاعدة البيانات المحلية (AES-256-GCM)"""
     import encryption_utils as enc
     return enc.get_vault_status()
-
 
 @router.post("/api/system/encryption/enable")
 def enable_optional_encryption(req: VaultSecretRequest, request: Request):
@@ -264,7 +293,6 @@ def enable_optional_encryption(req: VaultSecretRequest, request: Request):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"تعذر تفعيل التشفير: {str(e)}")
 
-
 @router.post("/api/system/encryption/unlock")
 def unlock_optional_encryption(req: VaultSecretRequest, request: Request):
     """فتح قفل التشفير الاختياري باستخدام كلمة المرور أو مفتاح الاسترداد"""
@@ -277,7 +305,6 @@ def unlock_optional_encryption(req: VaultSecretRequest, request: Request):
         raise HTTPException(status_code=403, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-
 
 @router.post("/api/system/encryption/disable")
 def disable_optional_encryption(req: VaultSecretRequest, request: Request):
@@ -292,9 +319,7 @@ def disable_optional_encryption(req: VaultSecretRequest, request: Request):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-
 DEFAULT_BRAND_TITLE = "مَقْرَأَةُ التِّبْيَانِ لِعُلُومِ القُرْآنِ"
-
 
 class BrandingUpdateRequest(BaseModel):
     title: str = ""
@@ -302,16 +327,13 @@ class BrandingUpdateRequest(BaseModel):
     auto_tashkeel: bool = False
     reset: bool = False
 
-
 class TashkeelPreviewRequest(BaseModel):
     text: str = ""
-
 
 def _branding_config_path() -> str:
     from repositories.core import DB_DIR
     os.makedirs(DB_DIR, exist_ok=True)
     return os.path.join(DB_DIR, "branding_config.json")
-
 
 def _read_branding_config() -> dict:
     import json
@@ -336,12 +358,10 @@ def _read_branding_config() -> dict:
         "default_title": DEFAULT_BRAND_TITLE,
     }
 
-
 @router.get("/api/system/branding")
 def get_system_branding():
     """جلب إعدادات هوية وشعار المقرأة المخصصة أو الافتراضية"""
     return _read_branding_config()
-
 
 @router.post("/api/system/tashkeel")
 def preview_arabic_tashkeel(req: TashkeelPreviewRequest):
@@ -349,7 +369,6 @@ def preview_arabic_tashkeel(req: TashkeelPreviewRequest):
     from arabic_tashkeel import auto_diacritize_arabic
     diacritized = auto_diacritize_arabic(req.text or "")
     return {"original": req.text, "diacritized": diacritized}
-
 
 @router.post("/api/system/branding")
 def save_system_branding(req: BrandingUpdateRequest, request: Request):

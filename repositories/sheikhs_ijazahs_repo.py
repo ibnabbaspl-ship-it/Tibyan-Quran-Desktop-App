@@ -10,27 +10,17 @@ from contextlib import contextmanager
 from contextvars import ContextVar, Token
 from tajweed_rules_data import TAJWEED_CATEGORIES
 from absence_reasons_data import ABSENCE_CATEGORIES
-
 from repositories.core import *
 
 def create_ijazah(data: Dict[str, Any]) -> int:
-
     conn = get_connection()
-
     cursor = conn.cursor()
-
     sheikh_id = data.get("sheikh_id")
-
     if sheikh_id:
-
         try:
-
             sheikh_id = int(sheikh_id)
-
         except (ValueError, TypeError):
-
             sheikh_id = None
-
     if not sheikh_id:
         cursor.execute("SELECT id FROM sheikhs WHERE is_active = 1 AND COALESCE(is_deleted, 0) = 0 ORDER BY id ASC LIMIT 1")
         sh_row = cursor.fetchone()
@@ -57,7 +47,6 @@ def create_ijazah(data: Dict[str, Any]) -> int:
             ).fetchone()
             if sa_def and sa_def["sanad_text"]:
                 sanad_txt_snap = sa_def["sanad_text"]
-
     ij_cols = {r[1] for r in cursor.execute("PRAGMA table_info(ijazahs)").fetchall()}
     if "sheikh_name_snapshot" in ij_cols and "sanad_text_snapshot" in ij_cols:
         cursor.execute("""
@@ -106,33 +95,31 @@ def create_ijazah(data: Dict[str, Any]) -> int:
             data.get("witnesses"),
             data.get("full_text"),
         ))
-
     ijazah_id = cursor.lastrowid
 
-    
-    # توثيق إتمام الختمة تلقائياً في سجل ختمات الطالب مع تفاصيل الفترات والبدء في الختمة التالية
-    try:
+    # توثيق إتمام الختمة تلقائياً في سجل ختمات الطالب (يُتخطى عند الاستيراد إذا تم استيراد الختمة صراحةً لمنع التكرار)
+    if not data.get("skip_auto_khatmah"):
+      try:
         from repositories.students_repo import analyze_student_khatmah_reading_modes
         stu_id_val = int(data["student_id"])
         cursor.execute("SELECT COALESCE(current_khatmah_number, 1) FROM students WHERE id = ?", (stu_id_val,))
         curr_k_row = cursor.fetchone()
         curr_k_num = curr_k_row[0] if curr_k_row else 1
-        
         breakdown_data = analyze_student_khatmah_reading_modes(stu_id_val, khatmah_number=curr_k_num)
         breakdown_json = json.dumps(breakdown_data, ensure_ascii=False)
-        
-        q_type = "جمع بالقراءات" if data.get("tareeq") == "جمع" else "رواية مفردة"
+        q_type = data.get("qiraat_type") or ("جمع بالقراءات" if data.get("tareeq") == "جمع" else "رواية مفردة")
         comp_date = data.get("date_obtained") or datetime.datetime.now().strftime("%Y-%m-%d")
+        start_date = data.get("start_date") or None
         status_text = f"إتمام ختمة تلاوة وعرض مع منح إجازة بالسند المتصل ({data.get('ijazah_type', '').strip()})"
-        
         cursor.execute("""
         INSERT INTO student_khatmahs 
-        (student_id, khatmah_number, sheikh_id, completion_date, status, status_text, qari, rawi, tareeq, reading_mode, recommendations, notes, reading_mode_summary_json, qiraat_type)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (student_id, khatmah_number, sheikh_id, start_date, completion_date, status, status_text, qari, rawi, tareeq, reading_mode, recommendations, notes, reading_mode_summary_json, qiraat_type)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             stu_id_val,
             curr_k_num,
             sheikh_id,
+            start_date,
             comp_date,
             "completed_with_ijazah",
             status_text,
@@ -146,34 +133,27 @@ def create_ijazah(data: Dict[str, Any]) -> int:
             q_type
         ))
         khatmah_id = cursor.lastrowid
-        
         cursor.execute("""
         UPDATE sessions 
         SET khatmah_id = ?, khatmah_number = ?
         WHERE student_id = ? AND (khatmah_id IS NULL OR khatmah_id = ?)
         """, (khatmah_id, curr_k_num, stu_id_val, khatmah_id))
-        
         next_khatmah_num = curr_k_num + 1
         cursor.execute("""
         UPDATE students 
         SET current_khatmah_number = ?
         WHERE id = ?
         """, (next_khatmah_num, stu_id_val))
-    except Exception as e:
+      except Exception as e:
         print(f"Notice: Auto-khatmah record on ijazah creation: {e}")
-
     conn.commit()
-
     conn.close()
-
     try:
         from repositories.students_repo import refresh_student_academic_number
         refresh_student_academic_number(int(data["student_id"]))
     except Exception as e:
         print(f"Notice: Refresh academic number on ijazah creation: {e}")
-
     return ijazah_id
-
 
 def get_all_ijazahs(student_id: Optional[int] = None, sheikh_id: Optional[int] = None, include_archived: bool = False) -> List[Dict[str, Any]]:
     # عند طلب إجازات طالب محدد (مثل الملف التاريخي في الأرشيف)، لا نقيد بشيخ الواجهة النشط حتى تظهر كل إجازاته التاريخية
@@ -181,10 +161,8 @@ def get_all_ijazahs(student_id: Optional[int] = None, sheikh_id: Optional[int] =
         sheikh_id = get_current_sheikh_id()
     if sheikh_id is None and student_id is None and not include_archived:
         return []
-
     conn = get_connection()
     cursor = conn.cursor()
-
     query = """
     SELECT ij.*, stu.name as student_name, stu.nickname as student_nickname, stu.gender as student_gender, stu.nationality,
            stu.student_number, COALESCE(stu.is_deleted, 0) as student_is_deleted,
@@ -208,12 +186,10 @@ def get_all_ijazahs(student_id: Optional[int] = None, sheikh_id: Optional[int] =
     if sheikh_id:
         query += " AND (ij.sheikh_id = ? OR stu.assigned_sheikh_id = ?)"
         params.extend([sheikh_id, sheikh_id])
-
     query += " ORDER BY ij.date_obtained DESC, ij.id DESC"
     cursor.execute(query, params)
     rows = cursor.fetchall()
     conn.close()
-
     from repositories.students_repo import _decrypt_student_dict
     result = []
     for r in rows:
@@ -224,13 +200,11 @@ def get_all_ijazahs(student_id: Optional[int] = None, sheikh_id: Optional[int] =
         result.append(d)
     return result
 
-
 def _sanitize_sheikh_dict(d: Dict[str, Any]) -> Dict[str, Any]:
     """إخفاء تجزئة الرمز السري وإرجاع مؤشر منطقي has_pin فقط"""
     pin_val = d.pop("pin_hash", None)
     d["has_pin"] = bool(pin_val and str(pin_val).strip())
     return d
-
 
 def get_ijazah_by_id(ijazah_id: int) -> Optional[Dict[str, Any]]:
     """استرجاع بيانات إجازة معينة بالمعرف مع كافة تفاصيل الطالب والشيخ والإطار (يدعم السجلات المؤرشفة ولقطة السند الثابتة)"""
@@ -269,32 +243,26 @@ def get_ijazah_by_id(ijazah_id: int) -> Optional[Dict[str, Any]]:
     d["student_address"] = dec.get("address")
     return d
 
-
 def set_sheikh_pin(sheikh_id: int, new_pin: Optional[str], current_pin: Optional[str] = None) -> Dict[str, Any]:
     """تعيين أو تحديث أو إزالة الرمز السري الاختياري للمقرئ"""
     from security_utils import hash_pin, verify_pin
-
     conn = get_connection()
     try:
         cursor = conn.cursor()
         row = cursor.execute("SELECT id, pin_hash FROM sheikhs WHERE id = ?", (sheikh_id,)).fetchone()
         if not row:
             return {"found": False, "success": False, "message": "الشيخ المقرئ غير موجود"}
-
         existing_hash = row["pin_hash"]
         if existing_hash:
             if not current_pin or not verify_pin(str(current_pin), existing_hash):
                 return {"found": True, "success": False, "unauthorized": True, "message": "الرمز السري الحالي غير صحيح"}
-
         clean_new = str(new_pin).strip() if new_pin is not None else ""
         if clean_new == "":
             cursor.execute("UPDATE sheikhs SET pin_hash = NULL WHERE id = ?", (sheikh_id,))
             conn.commit()
             return {"found": True, "success": True, "has_pin": False, "message": "تم إلغاء الرمز السري بنجاح"}
-
         if len(clean_new) < 4:
             return {"found": True, "success": False, "bad_request": True, "message": "يجب أن يتكون الرمز السري من 4 خانات على الأقل"}
-
         new_hash = hash_pin(clean_new)
         cursor.execute("UPDATE sheikhs SET pin_hash = ? WHERE id = ?", (new_hash, sheikh_id))
         conn.commit()
@@ -302,11 +270,9 @@ def set_sheikh_pin(sheikh_id: int, new_pin: Optional[str], current_pin: Optional
     finally:
         conn.close()
 
-
 def verify_sheikh_pin(sheikh_id: int, pin: str) -> Dict[str, Any]:
     """التحقق من الرمز السري للمقرئ عند تفعيل حسابه"""
     from security_utils import verify_pin
-
     conn = get_connection()
     try:
         row = conn.cursor().execute("SELECT id, pin_hash FROM sheikhs WHERE id = ?", (sheikh_id,)).fetchone()
@@ -320,27 +286,16 @@ def verify_sheikh_pin(sheikh_id: int, pin: str) -> Dict[str, Any]:
     finally:
         conn.close()
 
-
 def update_ijazah(ijazah_id: int, data: Dict[str, Any]) -> bool:
-
     """تحديث بيانات إجازة قرآنية مسجلة"""
-
     conn = get_connection()
-
     cursor = conn.cursor()
-
     sheikh_id = data.get("sheikh_id")
-
     if sheikh_id is not None:
-
         try:
-
             sheikh_id = int(sheikh_id)
-
         except (ValueError, TypeError):
-
             sheikh_id = None
-
     cursor.execute("""
 
     UPDATE ijazahs
@@ -368,81 +323,48 @@ def update_ijazah(ijazah_id: int, data: Dict[str, Any]) -> bool:
     WHERE id = ?
 
     """, (
-
         int(data["student_id"]),
-
         (data.get("date_obtained") or "").strip(),
-
         (data.get("ijazah_type") or "").strip(),
-
         (data.get("rawi_sanad") or "").strip(),
-
         (data.get("conditions") or "").strip(),
-
         (data.get("certificate_number") or "").strip(),
-
         sheikh_id,
-
         data.get("sanad_id"),
-
         data.get("reading_mode"),
-
         data.get("frame_id"),
-
         data.get("qari"),
-
         data.get("rawi"),
-
         data.get("tareeq"),
-
         data.get("witnesses"),
-
         data.get("full_text"),
-
         ijazah_id
-
     ))
-
     updated = cursor.rowcount > 0
-
     conn.commit()
-
     conn.close()
-
     return updated
 
-
 def delete_ijazah(ijazah_id: int) -> bool:
-
     conn = get_connection()
-
     cursor = conn.cursor()
-
     cursor.execute("SELECT student_id FROM ijazahs WHERE id = ?", (ijazah_id,))
     row = cursor.fetchone()
     student_id = row["student_id"] if row else None
-
     cursor.execute("DELETE FROM ijazahs WHERE id = ?", (ijazah_id,))
-
     deleted = cursor.rowcount > 0
-
     conn.commit()
-
     conn.close()
-
     if student_id:
         try:
             refresh_student_academic_number(student_id)
         except Exception:
             pass
-
     return deleted
-
 
 def get_all_sheikhs(search: str = "", include_deleted: bool = False) -> List[Dict[str, Any]]:
     conn = get_connection()
     cursor = conn.cursor()
-
     order_clause = """
     ORDER BY
         CASE
@@ -453,7 +375,6 @@ def get_all_sheikhs(search: str = "", include_deleted: bool = False) -> List[Dic
         sh.id ASC
     """
     del_filter = "" if include_deleted else "COALESCE(sh.is_deleted, 0) = 0"
-
     if search:
         where_clause = f"WHERE ({del_filter} AND " if del_filter else "WHERE ("
         query = f"""
@@ -485,12 +406,10 @@ def get_all_sheikhs(search: str = "", include_deleted: bool = False) -> List[Dic
         {order_clause}
         """
         cursor.execute(query)
-
     rows = cursor.fetchall()
     result = [_sanitize_sheikh_dict(dict(r)) for r in rows]
     conn.close()
     return result
-
 
 def get_sheikh_by_id(sheikh_id: int, include_deleted: bool = True) -> Optional[Dict[str, Any]]:
     """استرجاع بيانات مقرئ بالمعرف (يبقى مفتوحاً افتراضياً لدعم عرض الأسانيد والشهادات التاريخية للمؤرشفين)"""
@@ -512,13 +431,9 @@ def get_sheikh_by_id(sheikh_id: int, include_deleted: bool = True) -> Optional[D
     conn.close()
     return _sanitize_sheikh_dict(dict(row)) if row else None
 
-
 def create_sheikh(data: Dict[str, Any]) -> int:
-
     conn = get_connection()
-
     cursor = conn.cursor()
-
     cursor.execute("""
 
     INSERT INTO sheikhs (name, title_kunya, qiraat_sanad, phone, email, country, notes, is_active, gender)
@@ -526,41 +441,24 @@ def create_sheikh(data: Dict[str, Any]) -> int:
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 
     """, (
-
         data.get("name", "").strip(),
-
         (data.get("title") or data.get("title_kunya") or "").strip() or None,
-
         (data.get("qiraat_sanad") or "").strip() or None,
-
         (data.get("phone") or "").strip() or None,
-
         (data.get("email") or "").strip() or None,
-
         (data.get("country") or "").strip() or None,
-
         (data.get("notes") or "").strip() or None,
-
             1 if data.get("is_active", 1) in (1, "1", True) else 0,
             (data.get("gender") or "شيخ").strip()
-
     ))
-
     sheikh_id = cursor.lastrowid
-
     conn.commit()
-
     conn.close()
-
     return sheikh_id
 
-
 def update_sheikh(sheikh_id: int, data: Dict[str, Any]) -> bool:
-
     conn = get_connection()
-
     cursor = conn.cursor()
-
     cursor.execute("""
 
     UPDATE sheikhs
@@ -570,36 +468,21 @@ def update_sheikh(sheikh_id: int, data: Dict[str, Any]) -> bool:
     WHERE id = ?
 
     """, (
-
         data.get("name", "").strip(),
-
         (data.get("title") or data.get("title_kunya") or "").strip() or None,
-
         (data.get("qiraat_sanad") or "").strip() or None,
-
         (data.get("phone") or "").strip() or None,
-
         (data.get("email") or "").strip() or None,
-
         (data.get("country") or "").strip() or None,
-
         (data.get("notes") or "").strip() or None,
-
         1 if data.get("is_active", 1) in (1, "1", True) else 0,
-
             (data.get("gender") or "شيخ").strip(),
         sheikh_id
-
     ))
-
     updated = cursor.rowcount > 0
-
     conn.commit()
-
     conn.close()
-
     return updated
-
 
 def _normalize_arabic_search(text: str) -> str:
     if not text:
@@ -609,11 +492,9 @@ def _normalize_arabic_search(text: str) -> str:
     s = s.replace("ة", "ه").replace("ى", "ي")
     return re.sub(r"\s+", " ", s).strip().lower()
 
-
 def get_sheikh_archive_impact(sheikh_id: int) -> Dict[str, Any]:
     """حساب الأثر الكمي الكامل لطي قيد مقرئ أو فحص طلابه الخالصين والمشتركين قبل الأرشفة"""
     from repositories.students_repo import _decrypt_student_dict
-
     conn = get_connection()
     try:
         cursor = conn.cursor()
@@ -623,7 +504,6 @@ def get_sheikh_archive_impact(sheikh_id: int) -> Dict[str, Any]:
         ).fetchone()
         if not sh:
             return {"found": False, "message": "المقرئ غير موجود"}
-
         active_sheikhs = [
             {"id": r["id"], "name": r["name"], "title_kunya": r["title_kunya"]}
             for r in cursor.execute(
@@ -637,7 +517,6 @@ def get_sheikh_archive_impact(sheikh_id: int) -> Dict[str, Any]:
             "SELECT id, name, nickname, student_number FROM students WHERE assigned_sheikh_id = ? AND COALESCE(is_deleted, 0) = 0 ORDER BY id ASC",
             (sheikh_id,),
         ).fetchall()
-
         exclusive_students = []
         shared_students = []
         for sr in stu_rows:
@@ -668,16 +547,13 @@ def get_sheikh_archive_impact(sheikh_id: int) -> Dict[str, Any]:
                 shared_students.append(item)
             else:
                 exclusive_students.append(item)
-
         asanid_count = cursor.execute("SELECT COUNT(*) FROM sheikh_asanid WHERE sheikh_id = ?", (sheikh_id,)).fetchone()[0]
         sessions_count = cursor.execute("SELECT COUNT(*) FROM sessions WHERE sheikh_id = ?", (sheikh_id,)).fetchone()[0]
         ijazahs_count = cursor.execute("SELECT COUNT(*) FROM ijazahs WHERE sheikh_id = ?", (sheikh_id,)).fetchone()[0]
         appointments_count = cursor.execute("SELECT COUNT(*) FROM reading_appointments WHERE sheikh_id = ?", (sheikh_id,)).fetchone()[0]
         tracks_count = cursor.execute("SELECT COUNT(*) FROM sheikh_session_tracks WHERE sheikh_id = ?", (sheikh_id,)).fetchone()[0]
-
         has_archival_immunity = (sessions_count > 0 or ijazahs_count > 0)
         can_archive = len(active_sheikhs) >= 1 or int(sh["is_deleted"]) == 1
-
         return {
             "found": True,
             "sheikh": dict(sh),
@@ -699,7 +575,6 @@ def get_sheikh_archive_impact(sheikh_id: int) -> Dict[str, Any]:
     finally:
         conn.close()
 
-
 def archive_sheikh_with_triage(
     sheikh_id: int,
     reason: str = "",
@@ -718,19 +593,15 @@ def archive_sheikh_with_triage(
         return {"success": False, "not_found": True, "message": "المقرئ غير موجود"}
     if not impact.get("can_archive"):
         return {"success": False, "blocked": True, "message": impact.get("cannot_archive_reason")}
-
     other_sheikhs = impact.get("other_active_sheikhs") or []
     fallback_sheikh_id = other_sheikhs[0]["id"] if other_sheikhs else None
-
     if student_action == "transfer":
         if not target_sheikh_id or not any(int(s["id"]) == int(target_sheikh_id) for s in other_sheikhs):
             return {"success": False, "bad_request": True, "message": "يرجى تحديد المقرئ النشط المستقبِل لنقل الطلاب إليه."}
-
     now_iso = datetime.datetime.now().isoformat(timespec="seconds")
     batch_id = f"sh_{sheikh_id}_{uuid.uuid4().hex[:12]}"
     sh_name = impact["sheikh"]["name"]
     clean_reason = (reason or "").strip() or "طي قيد وحفظ في ديوان الأرشيف المؤسسي"
-
     conn = get_connection()
     try:
         cursor = conn.cursor()
@@ -808,7 +679,6 @@ def archive_sheikh_with_triage(
             next_active_id = fallback_sheikh_id
         else:
             next_active_id = active_default["id"] if active_default else fallback_sheikh_id
-
         conn.commit()
         return {
             "success": True,
@@ -825,12 +695,10 @@ def archive_sheikh_with_triage(
     finally:
         conn.close()
 
-
 def delete_sheikh(sheikh_id: int) -> bool:
     """توافق خلفي: استدعاء delete_sheikh ينفذ طي القيد الآمن في ديوان الأرشيف المؤسسي بدلاً من الحذف المدمر"""
     res = archive_sheikh_with_triage(sheikh_id)
     return bool(res.get("success"))
-
 
 def restore_archived_sheikh(sheikh_id: int, restore_students: bool = True) -> Dict[str, Any]:
     """استعادة المقرئ من ديوان الأرشيف للعمل النشط، مع استعادة طلاب دفعته (دون إحياء من أُرشِف منفرداً قبله)"""
@@ -845,11 +713,9 @@ def restore_archived_sheikh(sheikh_id: int, restore_students: bool = True) -> Di
             return {"success": False, "not_found": True, "message": "المقرئ غير موجود"}
         if int(sh["is_deleted"]) == 0:
             return {"success": True, "already_active": True, "message": "المقرئ نشط بالفعل"}
-
         now_iso = datetime.datetime.now().isoformat(timespec="seconds")
         batch_id = sh["archive_batch_id"]
         cursor.execute("BEGIN IMMEDIATE;")
-
         cursor.execute("""
             UPDATE sheikhs
             SET is_deleted = 0,
@@ -860,9 +726,7 @@ def restore_archived_sheikh(sheikh_id: int, restore_students: bool = True) -> Di
                 updated_at = ?
             WHERE id = ?
         """, (now_iso, now_iso, sheikh_id))
-
         cursor.execute("UPDATE sheikh_session_tracks SET is_active = 1 WHERE sheikh_id = ?", (sheikh_id,))
-
         restored_students = 0
         if restore_students and batch_id:
             cursor.execute("""
@@ -877,7 +741,6 @@ def restore_archived_sheikh(sheikh_id: int, restore_students: bool = True) -> Di
                 WHERE assigned_sheikh_id = ? AND archive_batch_id = ? AND COALESCE(is_deleted, 0) = 1
             """, (now_iso, now_iso, sheikh_id, batch_id))
             restored_students = cursor.rowcount
-
         conn.commit()
         return {
             "success": True,
@@ -890,7 +753,6 @@ def restore_archived_sheikh(sheikh_id: int, restore_students: bool = True) -> Di
         raise e
     finally:
         conn.close()
-
 
 def permanent_delete_sheikh(sheikh_id: int) -> Dict[str, Any]:
     """
@@ -908,7 +770,6 @@ def permanent_delete_sheikh(sheikh_id: int) -> Dict[str, Any]:
             return {"success": False, "not_found": True, "message": "المقرئ غير موجود"}
         if int(sh["is_deleted"]) == 0:
             return {"success": False, "bad_request": True, "message": "لا يمكن الإزالة النهائية لمقرئ نشط؛ يجب نقله للأرشيف أولاً."}
-
         ij_cnt = cursor.execute("SELECT COUNT(*) FROM ijazahs WHERE sheikh_id = ?", (sheikh_id,)).fetchone()[0]
         sess_cnt = cursor.execute("SELECT COUNT(*) FROM sessions WHERE sheikh_id = ?", (sheikh_id,)).fetchone()[0]
         if ij_cnt > 0 or sess_cnt > 0:
@@ -917,7 +778,6 @@ def permanent_delete_sheikh(sheikh_id: int) -> Dict[str, Any]:
                 "protected": True,
                 "message": f"حصانة أرشيفية دائمة: المقرئ ({sh['name']}) يمتلك سجلاً علمياً موثقاً ({ij_cnt} إجازة و {sess_cnt} جلسة)؛ يُحفظ في ديوان الأرشيف للمركز ولا يُمحى نهائياً حفاظاً على شهادات الطلاب وتاريخهم.",
             }
-
         stu_with_history = cursor.execute("""
             SELECT COUNT(*) FROM students st
             WHERE st.assigned_sheikh_id = ?
@@ -945,10 +805,8 @@ def permanent_delete_sheikh(sheikh_id: int) -> Dict[str, Any]:
                 dst_b.close()
         except Exception as e:
             print(f"[تحذير] نسخة قبل إزالة مسودة المقرئ: {e}")
-
         cursor.execute("PRAGMA foreign_keys = ON;")
         cursor.execute("BEGIN IMMEDIATE;")
-
         empty_stu_ids = [
             r[0] for r in cursor.execute("SELECT id FROM students WHERE assigned_sheikh_id = ?", (sheikh_id,)).fetchall()
         ]
@@ -958,7 +816,6 @@ def permanent_delete_sheikh(sheikh_id: int) -> Dict[str, Any]:
             cursor.execute("DELETE FROM student_reading_paths WHERE student_id = ?", (sid,))
             cursor.execute("DELETE FROM student_khatmahs WHERE student_id = ?", (sid,))
             cursor.execute("DELETE FROM students WHERE id = ?", (sid,))
-
         cursor.execute("DELETE FROM reading_appointments WHERE sheikh_id = ?", (sheikh_id,))
         cursor.execute("DELETE FROM sheikh_asanid WHERE sheikh_id = ?", (sheikh_id,))
         cursor.execute("DELETE FROM sheikh_session_tracks WHERE sheikh_id = ?", (sheikh_id,))
@@ -966,12 +823,10 @@ def permanent_delete_sheikh(sheikh_id: int) -> Dict[str, Any]:
         cursor.execute("DELETE FROM custom_holidays WHERE sheikh_id = ?", (sheikh_id,))
         cursor.execute("DELETE FROM sync_saved_credentials WHERE sheikh_id = ?", (sheikh_id,))
         cursor.execute("DELETE FROM sheikhs WHERE id = ? AND COALESCE(is_deleted, 0) = 1", (sheikh_id,))
-
         fk_violations = cursor.execute("PRAGMA foreign_key_check;").fetchall()
         if fk_violations:
             conn.rollback()
             raise RuntimeError(f"فشل فحص سلامة العلاقات المرجعية: {fk_violations}")
-
         conn.commit()
         return {"success": True, "message": f"تمت إزالة المسودة الفارغة للمقرئ ({sh['name']}) نهائياً."}
     except Exception as e:
@@ -979,7 +834,6 @@ def permanent_delete_sheikh(sheikh_id: int) -> Dict[str, Any]:
         raise e
     finally:
         conn.close()
-
 
 def get_deleted_sheikhs() -> List[Dict[str, Any]]:
     """استرجاع المقرئين المحفوظين في ديوان الأرشيف المؤسسي مع إحصاءاتهم الكاملة"""
@@ -1006,7 +860,6 @@ def get_deleted_sheikhs() -> List[Dict[str, Any]]:
     finally:
         conn.close()
 
-
 def get_institutional_archive_overview(search: str = "", category: str = "all") -> Dict[str, Any]:
     """
     محرك ديوان الأرشيف المؤسسي الشامل للمركز:
@@ -1014,10 +867,8 @@ def get_institutional_archive_overview(search: str = "", category: str = "all") 
       والمقرئين المؤرشفين، بل وحتى الطلاب المُجازين النشطين عند البحث عن إجازة/طالب في سجل المركز!
     """
     from repositories.students_repo import _decrypt_student_dict
-
     q_norm = _normalize_arabic_search(search)
     sheikhs_archived = get_deleted_sheikhs()
-
     conn = get_connection()
     try:
         cursor = conn.cursor()
@@ -1028,7 +879,6 @@ def get_institutional_archive_overview(search: str = "", category: str = "all") 
                 COALESCE(s.is_deleted, 0) = 1
                 OR COALESCE(sh.is_deleted, 0) = 1
         """ + (" OR EXISTS (SELECT 1 FROM ijazahs ij2 WHERE ij2.student_id = s.id)" if include_graduated_active else "") + ")"
-
         stu_rows = cursor.execute(f"""
             SELECT s.*,
                    sh.name AS sheikh_name,
@@ -1046,14 +896,12 @@ def get_institutional_archive_overview(search: str = "", category: str = "all") 
             {stu_where}
             ORDER BY COALESCE(s.deleted_at, s.updated_at, s.created_at) DESC, s.id DESC
         """).fetchall()
-
         students_out = []
         for r in stu_rows:
             d = _decrypt_student_dict(dict(r))
             d["has_archival_immunity"] = (d.get("total_sessions", 0) > 0 or d.get("ijazahs_count", 0) > 0)
             d["is_graduated"] = d.get("ijazahs_count", 0) > 0
             d["is_effectively_archived"] = bool(d.get("is_deleted") or d.get("sheikh_is_deleted"))
-
             if q_norm:
                 hay = _normalize_arabic_search(" ".join([
                     str(d.get("name") or ""),
@@ -1066,16 +914,13 @@ def get_institutional_archive_overview(search: str = "", category: str = "all") 
                 ]))
                 if q_norm not in hay:
                     continue
-
             if category == "graduates" and not d["is_graduated"]:
                 continue
             if category == "students" and not d["is_effectively_archived"]:
                 continue
             if category == "drafts" and (d["has_archival_immunity"] or not d["is_effectively_archived"]):
                 continue
-
             students_out.append(d)
-
         filtered_sheikhs = []
         for sh in sheikhs_archived:
             if q_norm:
@@ -1092,7 +937,6 @@ def get_institutional_archive_overview(search: str = "", category: str = "all") 
             if category == "drafts" and sh.get("has_archival_immunity"):
                 continue
             filtered_sheikhs.append(sh)
-
         if category == "sheikhs":
             students_final = []
             sheikhs_final = filtered_sheikhs
@@ -1102,14 +946,12 @@ def get_institutional_archive_overview(search: str = "", category: str = "all") 
         else:
             students_final = students_out
             sheikhs_final = filtered_sheikhs
-
         active_sheikhs_list = [
             {"id": r["id"], "name": r["name"], "title_kunya": r["title_kunya"]}
             for r in cursor.execute(
                 "SELECT id, name, title_kunya FROM sheikhs WHERE COALESCE(is_deleted, 0) = 0 ORDER BY id ASC"
             ).fetchall()
         ]
-
         return {
             "counts": {
                 "archived_sheikhs": len(sheikhs_archived),
@@ -1131,14 +973,12 @@ def get_institutional_archive_overview(search: str = "", category: str = "all") 
     finally:
         conn.close()
 
-
 def get_archived_student_dossier(student_id: int) -> Optional[Dict[str, Any]]:
     """
     الملف الأكاديمي التاريخي الكامل للطالب في ديوان المركز (قراءة فقط، بدون حد 30 جلسة، وبدون اشتراط تفعيل المقرئ):
     يعرض كل جلسة قرأها، متى قرأها، على أي مقرئ، ختماته، سجل تنقلاته، وإجازاته الجاهزة للطباعة بسندها الأصلي.
     """
     from repositories.students_repo import _decrypt_student_dict
-
     conn = get_connection()
     try:
         cursor = conn.cursor()
@@ -1154,7 +994,6 @@ def get_archived_student_dossier(student_id: int) -> Optional[Dict[str, Any]]:
         if not stu:
             return None
         student_data = _decrypt_student_dict(dict(stu))
-
         sessions = [
             dict(r) for r in cursor.execute("""
                 SELECT sess.*,
@@ -1166,9 +1005,7 @@ def get_archived_student_dossier(student_id: int) -> Optional[Dict[str, Any]]:
                 ORDER BY sess.session_date DESC, sess.id DESC
             """, (student_id,)).fetchall()
         ]
-
         ijazahs = get_all_ijazahs(student_id=student_id, include_archived=True)
-
         khatmahs = [
             dict(r) for r in cursor.execute("""
                 SELECT sk.*, sh.name AS sheikh_name
@@ -1178,7 +1015,6 @@ def get_archived_student_dossier(student_id: int) -> Optional[Dict[str, Any]]:
                 ORDER BY sk.khatmah_number DESC, sk.id DESC
             """, (student_id,)).fetchall()
         ]
-
         transfers = [
             dict(r) for r in cursor.execute("""
                 SELECT h.*,
@@ -1191,10 +1027,8 @@ def get_archived_student_dossier(student_id: int) -> Optional[Dict[str, Any]]:
                 ORDER BY h.id DESC
             """, (student_id,)).fetchall()
         ]
-
         present_cnt = sum(1 for x in sessions if x.get("attendance_status") == "present")
         student_data["has_archival_immunity"] = (len(sessions) > 0 or len(ijazahs) > 0)
-
         return {
             "student": student_data,
             "stats": {
@@ -1212,16 +1046,13 @@ def get_archived_student_dossier(student_id: int) -> Optional[Dict[str, Any]]:
     finally:
         conn.close()
 
-
 def get_archived_sheikh_dossier(sheikh_id: int) -> Optional[Dict[str, Any]]:
     """الملف التاريخي الكامل للمقرئ في ديوان المركز: أسانيده، الطلاب الذين قرؤوا عليه، والإجازات التي منحها"""
     from repositories.students_repo import _decrypt_student_dict
-
     sh = get_sheikh_by_id(sheikh_id, include_deleted=True)
     if not sh:
         return None
     asanid = get_sheikh_asanid(sheikh_id)
-
     conn = get_connection()
     try:
         cursor = conn.cursor()
@@ -1237,7 +1068,6 @@ def get_archived_sheikh_dossier(sheikh_id: int) -> Optional[Dict[str, Any]]:
         for ij in ijazahs:
             dec = _decrypt_student_dict({"name": ij.get("student_name")})
             ij["student_name"] = dec.get("name")
-
         students_rows = cursor.execute("""
             SELECT s.id, s.name, s.student_number, COALESCE(s.is_deleted, 0) AS is_deleted,
                    s.assigned_sheikh_id,
@@ -1255,7 +1085,6 @@ def get_archived_sheikh_dossier(sheikh_id: int) -> Optional[Dict[str, Any]]:
         for r in students_rows:
             d = _decrypt_student_dict(dict(r))
             students_list.append(d)
-
         return {
             "sheikh": sh,
             "asanid": asanid,
@@ -1264,7 +1093,6 @@ def get_archived_sheikh_dossier(sheikh_id: int) -> Optional[Dict[str, Any]]:
         }
     finally:
         conn.close()
-
 
 def restore_or_transfer_archived_student(student_id: int, target_sheikh_id: Optional[int] = None) -> Dict[str, Any]:
     """إعادة قيد طالب من ديوان الأرشيف وتوجيهه إلى مقرئ نشط (أو إعادته لمقرئه الأصلي إن كان نشطاً) مع حفظ تاريخه السابق كاملاً"""
@@ -1277,7 +1105,6 @@ def restore_or_transfer_archived_student(student_id: int, target_sheikh_id: Opti
         ).fetchone()
         if not stu:
             return {"success": False, "not_found": True, "message": "الطالب غير موجود"}
-
         old_sh_id = stu["assigned_sheikh_id"]
         dest_sh_id = int(target_sheikh_id) if target_sheikh_id else old_sh_id
         if dest_sh_id:
@@ -1293,7 +1120,6 @@ def restore_or_transfer_archived_student(student_id: int, target_sheikh_id: Opti
                 }
         else:
             return {"success": False, "requires_active_sheikh": True, "message": "يرجى تحديد المقرئ النشط لإلحاق الطالب به."}
-
         now_iso = datetime.datetime.now().isoformat(timespec="seconds")
         cursor.execute("BEGIN IMMEDIATE;")
         cursor.execute("""
@@ -1309,13 +1135,11 @@ def restore_or_transfer_archived_student(student_id: int, target_sheikh_id: Opti
                 updated_at = ?
             WHERE id = ?
         """, (now_iso, dest_sh_id, dest_sh_id, now_iso, student_id))
-
         if old_sh_id != dest_sh_id:
             cursor.execute("""
                 INSERT INTO student_teacher_history (student_id, from_sheikh_id, to_sheikh_id, action_type, effective_date, notes)
                 VALUES (?, ?, ?, 'restore_and_transfer', ?, 'إعادة قيد من ديوان الأرشيف وتوجيه لمقرئ نشط')
             """, (student_id, old_sh_id, dest_sh_id, now_iso))
-
         conn.commit()
         return {"success": True, "student_id": student_id, "assigned_sheikh_id": dest_sh_id, "message": "تمت إعادة قيد الطالب وتوجيهه للمقرئ النشط بنجاح."}
     except Exception as e:
@@ -1324,17 +1148,11 @@ def restore_or_transfer_archived_student(student_id: int, target_sheikh_id: Opti
     finally:
         conn.close()
 
-
 def get_ijazah_templates(template_type: Optional[str] = None) -> List[Dict[str, Any]]:
-
     """استرجاع قوالب الإجازات (أنواع الإجازات أو شروط الإجازة)"""
-
     conn = get_connection()
-
     cursor = conn.cursor()
-
     if template_type:
-
         cursor.execute("""
 
         SELECT * FROM ijazah_templates
@@ -1344,9 +1162,7 @@ def get_ijazah_templates(template_type: Optional[str] = None) -> List[Dict[str, 
         ORDER BY is_default DESC, id ASC
 
         """, (template_type,))
-
     else:
-
         cursor.execute("""
 
         SELECT * FROM ijazah_templates
@@ -1354,32 +1170,19 @@ def get_ijazah_templates(template_type: Optional[str] = None) -> List[Dict[str, 
         ORDER BY template_type ASC, is_default DESC, id ASC
 
         """)
-
     rows = cursor.fetchall()
-
     conn.close()
-
     return [dict(r) for r in rows]
 
-
 def create_ijazah_template(data: Dict[str, Any]) -> int:
-
     """إضافة قالب / نموذج جديد لنوع الإجازة أو صيغة الشروط"""
-
     conn = get_connection()
-
     cursor = conn.cursor()
-
     t_type = (data.get("template_type") or "ijazah_type").strip()
-
     content = (data.get("content") or "").strip()
-
     title = (data.get("title") or "").strip()
-
     if not title:
-
         title = content[:60] + ("..." if len(content) > 60 else "")
-
     cursor.execute("""
 
     INSERT INTO ijazah_templates (template_type, title, content, is_default)
@@ -1387,32 +1190,19 @@ def create_ijazah_template(data: Dict[str, Any]) -> int:
     VALUES (?, ?, ?, 0)
 
     """, (t_type, title, content))
-
     template_id = cursor.lastrowid
-
     conn.commit()
-
     conn.close()
-
     return template_id
 
-
 def update_ijazah_template(template_id: int, data: Dict[str, Any]) -> bool:
-
     """تعديل عنوان أو نص قالب محفوظ"""
-
     conn = get_connection()
-
     cursor = conn.cursor()
-
     content = (data.get("content") or "").strip()
-
     title = (data.get("title") or "").strip()
-
     if not title:
-
         title = content[:60] + ("..." if len(content) > 60 else "")
-
     cursor.execute("""
 
     UPDATE ijazah_templates
@@ -1422,60 +1212,34 @@ def update_ijazah_template(template_id: int, data: Dict[str, Any]) -> bool:
     WHERE id = ?
 
     """, (title, content, template_id))
-
     updated = cursor.rowcount > 0
-
     conn.commit()
-
     conn.close()
-
     return updated
 
-
 def delete_ijazah_template(template_id: int) -> bool:
-
     """حذف قالب محفوظ من القائمة"""
-
     conn = get_connection()
-
     cursor = conn.cursor()
-
     cursor.execute("DELETE FROM ijazah_templates WHERE id = ?", (template_id,))
-
     deleted = cursor.rowcount > 0
-
     conn.commit()
-
     conn.close()
-
     return deleted
 
-
 def _normalize_sanad_dict(d: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
-
     if not d:
-
         return d
-
     res = dict(d)
-
     res["sanad_chain"] = res.get("sanad_text") or res.get("sanad_chain") or ""
-
     res["wasiyyah"] = res.get("wasiyyah_text") or res.get("wasiyyah") or ""
-
     res["is_primary"] = res.get("is_default") if res.get("is_default") is not None else res.get("is_primary", 0)
-
     return res
 
-
 def get_sheikh_asanid(sheikh_id: int) -> List[Dict[str, Any]]:
-
     """استرجاع كافة الأسانيد المعتمدة للشيخ المقرئ"""
-
     conn = get_connection()
-
     cursor = conn.cursor()
-
     cursor.execute("""
 
     SELECT sa.*, sh.name as sheikh_name, sh.title_kunya as sheikh_title
@@ -1489,24 +1253,15 @@ def get_sheikh_asanid(sheikh_id: int) -> List[Dict[str, Any]]:
     ORDER BY sa.is_default DESC, sa.id ASC
 
     """, (sheikh_id,))
-
     rows = cursor.fetchall()
-
     res = [_normalize_sanad_dict(dict(r)) for r in rows]
-
     conn.close()
-
     return res
 
-
 def get_sanad_by_id(sanad_id: int) -> Optional[Dict[str, Any]]:
-
     """استرجاع سند محدد بالمعرف مع بيانات الشيخ"""
-
     conn = get_connection()
-
     cursor = conn.cursor()
-
     cursor.execute("""
 
     SELECT sa.*, sh.name as sheikh_name, sh.title_kunya as sheikh_title, sh.country as sheikh_country
@@ -1518,75 +1273,43 @@ def get_sanad_by_id(sanad_id: int) -> Optional[Dict[str, Any]]:
     WHERE sa.id = ?
 
     """, (sanad_id,))
-
     row = cursor.fetchone()
-
     conn.close()
-
     return _normalize_sanad_dict(dict(row)) if row else None
 
-
 def find_matching_sanad(sheikh_id: int, qari: Optional[str] = None, rawi: Optional[str] = None, tareeq: Optional[str] = None) -> Optional[Dict[str, Any]]:
-
     """البحث الذكي عن السند المطابق لقراءة أو رواية الطالب لجلسة الإجازة"""
-
     conn = get_connection()
-
     cursor = conn.cursor()
-
     query = "SELECT * FROM sheikh_asanid WHERE sheikh_id = ?"
-
     params = [sheikh_id]
-
     if qari:
-
         query += " AND (qari LIKE ? OR title LIKE ?)"
-
         params.extend([f"%{qari}%", f"%{qari}%"])
-
     query += " ORDER BY is_default DESC, id ASC LIMIT 1"
-
     cursor.execute(query, params)
-
     row = cursor.fetchone()
-
     if not row:
 
         # الرجوع للسند الافتراضي للشيخ إن لم يوجد تطابق حرفي
-
         cursor.execute("SELECT * FROM sheikh_asanid WHERE sheikh_id = ? ORDER BY is_default DESC, id ASC LIMIT 1", (sheikh_id,))
-
         row = cursor.fetchone()
-
     conn.close()
-
     return _normalize_sanad_dict(dict(row)) if row else None
 
-
 def create_sheikh_sanad(data: Dict[str, Any]) -> int:
-
     """إضافة سند إقرائي جديد للشيخ مع عزله حصرياً للشيخ المحدد"""
-
     conn = get_connection()
-
     cursor = conn.cursor()
-
     title = data.get("title") or f"{data.get('qari', '')} - {data.get('rawi', '')}".strip() or "سند متصل"
-
     sanad_text = data.get("sanad_text") or data.get("sanad_chain") or ""
-
     wasiyyah_text = data.get("wasiyyah_text") or data.get("wasiyyah") or ""
-
     is_default = data.get("is_default") if data.get("is_default") is not None else data.get("is_primary", 0)
-
     sheikh_id = int(data["sheikh_id"])
 
     # إذا تم تعيين هذا السند كرئيسي/افتراضي، نلغي الافتراضي عن باقي أسانيد هذا الشيخ فقط
-
     if is_default:
-
         cursor.execute("UPDATE sheikh_asanid SET is_default = 0 WHERE sheikh_id = ?", (sheikh_id,))
-
     cursor.execute("""
 
     INSERT INTO sheikh_asanid (sheikh_id, title, qari, rawi, tareeq, direct_shuyookh, sanad_text, wasiyyah_text, is_default)
@@ -1594,64 +1317,36 @@ def create_sheikh_sanad(data: Dict[str, Any]) -> int:
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 
     """, (
-
         sheikh_id,
-
         str(title).strip(),
-
         data.get("qari", "").strip(),
-
         data.get("rawi", "").strip(),
-
         data.get("tareeq", "").strip(),
-
         data.get("direct_shuyookh", "").strip(),
-
         str(sanad_text).strip(),
-
         str(wasiyyah_text).strip(),
-
         int(is_default or 0)
-
     ))
-
     sanad_id = cursor.lastrowid
-
     conn.commit()
-
     conn.close()
-
     return sanad_id
 
-
 def update_sheikh_sanad(sanad_id: int, data: Dict[str, Any]) -> bool:
-
     """تعديل بيانات سند مقرئ محفوظ مع الحفاظ على عزل أسانيد الشيخ"""
-
     conn = get_connection()
-
     cursor = conn.cursor()
-
     title = data.get("title") or f"{data.get('qari', '')} - {data.get('rawi', '')}".strip() or "سند متصل"
-
     sanad_text = data.get("sanad_text") or data.get("sanad_chain") or ""
-
     wasiyyah_text = data.get("wasiyyah_text") or data.get("wasiyyah") or ""
-
     is_default = data.get("is_default") if data.get("is_default") is not None else data.get("is_primary", 0)
 
     # إذا كان السند معيناً كافتراضي، نلغي الافتراضي عن أسانيد هذا الشيخ الأخرى فقط
-
     if is_default:
-
         cursor.execute("SELECT sheikh_id FROM sheikh_asanid WHERE id = ?", (sanad_id,))
-
         row = cursor.fetchone()
-
         if row:
-
             cursor.execute("UPDATE sheikh_asanid SET is_default = 0 WHERE sheikh_id = ?", (row["sheikh_id"],))
-
     cursor.execute("""
 
     UPDATE sheikh_asanid
@@ -1661,104 +1356,56 @@ def update_sheikh_sanad(sanad_id: int, data: Dict[str, Any]) -> bool:
     WHERE id = ?
 
     """, (
-
         str(title).strip(),
-
         data.get("qari", "").strip(),
-
         data.get("rawi", "").strip(),
-
         data.get("tareeq", "").strip(),
-
         data.get("direct_shuyookh", "").strip(),
-
         str(sanad_text).strip(),
-
         str(wasiyyah_text).strip(),
-
         int(is_default or 0),
-
         sanad_id
-
     ))
-
     updated = cursor.rowcount > 0
-
     conn.commit()
-
     conn.close()
-
     return updated
 
-
 def set_default_sheikh_sanad(sanad_id: int) -> bool:
-
     """تعيين سند معين كسند رئيسي معتمد للشيخ وإلغاء الافتراضي عن باقي أسانيده"""
-
     conn = get_connection()
-
     cursor = conn.cursor()
-
     cursor.execute("SELECT sheikh_id FROM sheikh_asanid WHERE id = ?", (sanad_id,))
-
     row = cursor.fetchone()
-
     if not row:
-
         conn.close()
-
         return False
-
     sheikh_id = row["sheikh_id"]
-
     cursor.execute("UPDATE sheikh_asanid SET is_default = 0 WHERE sheikh_id = ?", (sheikh_id,))
-
     cursor.execute("UPDATE sheikh_asanid SET is_default = 1 WHERE id = ?", (sanad_id,))
-
     conn.commit()
-
     conn.close()
-
     return True
 
-
 def delete_sheikh_sanad(sanad_id: int) -> bool:
-
     """حذف سند مقرئ من السجل"""
-
     conn = get_connection()
-
     cursor = conn.cursor()
-
     cursor.execute("DELETE FROM sheikh_asanid WHERE id = ?", (sanad_id,))
-
     deleted = cursor.rowcount > 0
-
     conn.commit()
-
     conn.close()
-
     return deleted
 
-
 def get_all_ijazah_frames() -> List[Dict[str, Any]]:
-
     """استرجاع كافة الأطر والزخارف القرآنية المتاحة للإجازة"""
-
     conn = get_connection()
-
     cursor = conn.cursor()
-
     cursor.execute("SELECT * FROM ijazah_frames ORDER BY is_default DESC, id ASC")
-
     rows = cursor.fetchall()
-
     res = [dict(r) for r in rows]
-
     conn.close()
-
     return res
-
 
 def get_frame_by_id(frame_id: int) -> Optional[Dict[str, Any]]:
     """استرجاع بيانات إطار محدد"""
@@ -1769,15 +1416,10 @@ def get_frame_by_id(frame_id: int) -> Optional[Dict[str, Any]]:
     conn.close()
     return _sanitize_sheikh_dict(dict(row)) if row else None
 
-
 def create_ijazah_frame(data: Dict[str, Any]) -> int:
-
     """إضافة إطار زخرفي جديد للإجازات"""
-
     conn = get_connection()
-
     cursor = conn.cursor()
-
     cursor.execute("""
 
     INSERT INTO ijazah_frames (name, frame_type, preview_color, border_style, frame_image, is_system, is_default)
@@ -1785,45 +1427,24 @@ def create_ijazah_frame(data: Dict[str, Any]) -> int:
     VALUES (?, ?, ?, ?, ?, 0, ?)
 
     """, (
-
         data.get("name", "إطار مخصص").strip(),
-
         data.get("frame_type", "css"),
-
         data.get("preview_color", "#c59b27"),
-
         data.get("border_style", "gold-royal"),
-
         data.get("frame_image", ""),
-
         int(data.get("is_default", 0))
-
     ))
-
     frame_id = cursor.lastrowid
-
     conn.commit()
-
     conn.close()
-
     return frame_id
 
-
 def delete_ijazah_frame(frame_id: int) -> bool:
-
     """حذف إطار مخصص (مع حماية الأطر النظامية المدمجة)"""
-
     conn = get_connection()
-
     cursor = conn.cursor()
-
     cursor.execute("DELETE FROM ijazah_frames WHERE id = ? AND is_system = 0", (frame_id,))
-
     deleted = cursor.rowcount > 0
-
     conn.commit()
-
     conn.close()
-
     return deleted
-

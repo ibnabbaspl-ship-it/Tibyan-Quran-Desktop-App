@@ -1,218 +1,118 @@
 /* --- دوال حذف الجلسة من سجل ملف الطالب الشامل --- */
 
 function openSessionDeleteModal(sessionId, sessionDate, surah) {
-
   appState.pendingDeleteSessionId = sessionId;
-
   const modal = document.getElementById('sessionDeleteConfirmModal');
-
   const dateEl = document.getElementById('deleteSessionDateDisplay');
-
   const surahEl = document.getElementById('deleteSessionSurahDisplay');
-
   const surahRow = document.getElementById('deleteSessionSurahRow');
-
   if (dateEl) dateEl.textContent = sessionDate || '-';
-
   if (surah && surah.trim()) {
-
     if (surahRow) surahRow.style.display = 'flex';
-
     if (surahEl) surahEl.textContent = `سورة ${surah}`;
-
   } else {
-
     if (surahRow) surahRow.style.display = 'none';
-
   }
-
   if (modal) {
-
     modal.classList.add('active');
-
     modal.style.display = 'flex';
-
   }
-
 }
 
 function closeSessionDeleteModal() {
-
   const modal = document.getElementById('sessionDeleteConfirmModal');
-
   if (modal) {
-
     modal.classList.remove('active');
-
     modal.style.display = 'none';
-
   }
-
   appState.pendingDeleteSessionId = null;
-
 }
 
 async function executeDeleteSession() {
-
   const sessionId = appState.pendingDeleteSessionId;
-
   if (!sessionId) {
-
     closeSessionDeleteModal();
-
     return;
-
   }
-
   try {
-
     const res = await fetch(`/api/sessions/${sessionId}`, { method: 'DELETE' });
-
     if (res.ok) {
-
       showToast('تم حذف الجلسة وتحديث سجل الطالب بنجاح', 'success');
-
       closeSessionDeleteModal();
-
       if (appState.currentProfileStudentId) {
-
         await loadStudentProfile(appState.currentProfileStudentId);
-
       }
-
       await loadRecentSessions();
-
       await loadGlobalStats();
-
       await loadStudents();
-
       await loadAttendanceReport();
-
     } else {
-
       const data = await res.json();
-
       showToast(data.detail || 'تعذر حذف الجلسة', 'error');
-
     }
-
   } catch (err) {
-
     console.error('Error deleting session:', err);
-
     showToast('خطأ في الاتصال بالخادم', 'error');
-
   }
-
 }
 
 /* =========================================================
-
    7. تقرير الحضور والغياب (Attendance Report)
-
    ========================================================= */
-
 let currentAttendanceLimit = 50;
 
 async function loadAttendanceReport(limit = null) {
-
   if (limit !== null) {
-
     currentAttendanceLimit = limit;
-
   }
-
   const studentId = document.getElementById('attFilterStudent')?.value;
-
   const status = document.getElementById('attFilterStatus')?.value;
-
   const fromDate = document.getElementById('attFilterFromDate')?.value;
-
   const toDate = document.getElementById('attFilterToDate')?.value;
-
   const params = new URLSearchParams();
-
   if (studentId) params.append('student_id', studentId);
-
   if (status) params.append('status', status);
-
   if (fromDate) params.append('from_date', fromDate);
-
   if (toDate) params.append('to_date', toDate);
-
   const activeSheikh = appState.activeSheikhId || document.getElementById('sessSheikhSelect')?.value || document.getElementById('headerSheikhSelect')?.value;
   if (activeSheikh) params.append('sheikh_id', activeSheikh);
 
-  
-
   // تطبيق حد ذكي لتسريع الاستجابة ومنع تجميد المتصفح
-
   const effectiveLimit = (currentAttendanceLimit !== undefined && currentAttendanceLimit !== null) ? currentAttendanceLimit : 50;
-
   if (effectiveLimit > 0) {
-
     params.append('limit', effectiveLimit);
-
   } else {
-
     params.append('limit', 0);
-
   }
-
   try {
-
     const res = await fetch(`/api/attendance/report?${params.toString()}`);
-
     if (res.ok) {
-
       const data = await res.json();
-
       renderAttendanceReport(data);
-
     }
-
   } catch (err) {
-
     console.error('خطأ في تحميل تقرير الحضور:', err);
-
   }
-
 }
 
 function renderAttendanceReport(data) {
-
   const { summary, records } = data;
 
   // تحديث المؤشرات
-
   const total = summary.total_records || 0;
-
   const present = summary.present_count || 0;
-
   const absent = summary.absent_count || 0;
-
   document.getElementById('kpiTotalRecords').textContent = Number(total).toLocaleString();
-
   document.getElementById('kpiPresentCount').textContent = Number(present).toLocaleString();
-
   document.getElementById('kpiAbsentCount').textContent = Number(absent).toLocaleString();
-
   document.getElementById('kpiAttendanceRate').textContent = `${summary.attendance_rate}%`;
-
   const tbody = document.getElementById('attendanceTableBody');
-
   if (!tbody) return;
-
   if (!records || records.length === 0) {
-
     tbody.innerHTML = '<tr><td colspan="9" class="text-center">لا توجد سجلات مطابقة لمعايير البحث.</td></tr>';
-
     updateAttendancePaginationBar(data);
-
     return;
-
   }
-
   tbody.innerHTML = records.map((r, idx) => `
 
     <tr>
@@ -264,102 +164,58 @@ function renderAttendanceReport(data) {
     </tr>
 
   `).join('');
-
   updateAttendancePaginationBar(data);
-
 }
 
 function updateAttendancePaginationBar(data) {
-
   const statusEl = document.getElementById('attendanceCountStatus');
-
   const btnMore = document.getElementById('btnLoadMoreAttendance');
-
   const btnAll = document.getElementById('btnLoadAllAttendance');
-
   if (!statusEl) return;
-
   const total = data.summary?.total_records || 0;
-
   const count = data.records?.length || 0;
-
   if (total === 0) {
-
     statusEl.textContent = 'لا توجد جلسات مسجلة.';
-
     if (btnMore) btnMore.style.display = 'none';
-
     if (btnAll) btnAll.style.display = 'none';
-
     return;
-
   }
-
   if (count < total) {
-
     statusEl.innerHTML = `يتم عرض أحدث <strong>${count.toLocaleString()}</strong> سجلاً من إجمالي <strong>${total.toLocaleString()}</strong> سجلاً`;
-
     if (btnMore) {
-
       btnMore.style.display = 'inline-flex';
-
       btnMore.textContent = `⚡ عرض 50 سجلاً إضافياً`;
-
     }
-
     if (btnAll) {
-
       btnAll.style.display = 'inline-flex';
-
       btnAll.textContent = `📄 عرض كافة السجلات (${total.toLocaleString()})`;
-
     }
-
   } else {
-
     statusEl.innerHTML = `يتم عرض كافة السجلات بالكامل (<strong>${total.toLocaleString()}</strong> سجلاً)`;
-
     if (btnMore) btnMore.style.display = 'none';
-
     if (btnAll) btnAll.style.display = 'none';
-
   }
-
 }
 
 function loadMoreAttendance() {
-
   currentAttendanceLimit = (currentAttendanceLimit || 50) + 50;
-
   loadAttendanceReport(currentAttendanceLimit);
-
 }
 
 function loadAllAttendance() {
-
   currentAttendanceLimit = 0; // 0 يعني الكل
-
   loadAttendanceReport(0);
-
 }
 
 function resetAttendanceFilters() {
-
   document.getElementById('attFilterStudent').value = '';
-
   document.getElementById('attFilterStatus').value = '';
-
   document.getElementById('attFilterFromDate').value = '';
-
   document.getElementById('attFilterToDate').value = '';
-
   currentAttendanceLimit = 50;
-
   loadAttendanceReport(50);
-
 }
 
 window.loadMoreAttendance = loadMoreAttendance;
 
 window.loadAllAttendance = loadAllAttendance;
-

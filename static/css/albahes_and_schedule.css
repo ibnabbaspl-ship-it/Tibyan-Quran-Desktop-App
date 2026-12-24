@@ -2510,7 +2510,6 @@
   }
 }
 
-
 /* --- شريط الفلترة المصغر لقائمة آخر الجلسات --- */
 
 .recent-sessions-filter-container {
@@ -3925,8 +3924,6 @@
 
 }
 
-
-
 /* ============================================================================
    شريط كلمات الآية التفاعلي داخل النوافذ المكبّرة (الأقسام الخمسة للكلمة)
    RTL-First | عزل حجم الخط | حماية الآيات الطويلة | تمييز مواضع الخلاف
@@ -4105,7 +4102,6 @@
   }
 }
 
-
 /* ============================================================================
    توحيد ترويسة النوافذ المكبّرة (صف عنوان بارز + صف موحد للتنقل والخط)
    وإخفاء العنوان المكرر والأيقونة داخل البطاقة عند التكبير
@@ -4155,4 +4151,125 @@
 .albahes-tajweed-box.albahes-section-maximized > .albahes-tajweed-title,
 .albahes-extra-box.albahes-section-maximized > .albahes-extra-title {
   display: none !important;
+}
+
+/* =====================================================================
+   بطاقة تحميل وتثبيت موسوعة الباحث القرآني عند الطلب (Smart Empty State)
+   ===================================================================== */
+.albahes-pack-card {
+  width: 100%;
+  max-width: 760px;
+  margin: 0.75rem auto;
+  padding: 1.25rem 1.4rem;
+  border-radius: 14px;
+  background: var(--bg-card, #ffffff);
+  border: 1.5px solid var(--border-default, #cbd5e1);
+  color: var(--text-primary, #0f172a);
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  text-align: start;
+}
+
+.albahes-pack-hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+}
+
+.albahes-pack-icon {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.albahes-pack-title {
+  margin: 0 0 0.25rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #065f46;
+}
+
+.albahes-pack-sub {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--text-secondary, #475569);
+  line-height: 1.6;
+}
+
+.albahes-pack-features {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.albahes-pack-features span {
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.77rem;
+  font-weight: 700;
+  background: rgba(4, 120, 87, 0.1);
+  color: #047857;
+}
+
+.albahes-pack-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary, #475569);
+  padding: 0.55rem 0.8rem;
+  border-radius: 8px;
+  background: var(--bg-base, #f8fafc);
+  border: 1px solid var(--border-default, #e2e8f0);
+}
+
+.albahes-pack-progress-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.albahes-pack-progress-top {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.albahes-pack-progress-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--border-default, #e2e8f0);
+  overflow: hidden;
+}
+
+.albahes-pack-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #059669, #10b981);
+  transition: width 0.25s ease;
+}
+
+.albahes-pack-error {
+  padding: 0.6rem 0.85rem;
+  border-radius: 8px;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #b91c1c;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.albahes-pack-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+}
+
+[data-theme="dark"] .albahes-pack-title,
+[data-theme="dark"] .albahes-pack-features span {
+  color: #34d399;
 }

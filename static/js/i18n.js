@@ -92,7 +92,7 @@
 
     const badgeEl = document.getElementById('settingsCurrentLangBadge');
     if (badgeEl) {
-      badgeEl.textContent = `${meta.flag} ${meta.nativeName}`;
+      badgeEl.textContent = meta.nativeName;
     }
 
     if (persist) {

@@ -1,45 +1,26 @@
 /* =========================================================
-
    8. سجل الإجازات القرآنية (Ijazah Registry)
-
    ========================================================= */
 
 async function loadIjazahs() {
-
   try {
-
     const res = await fetch('/api/ijazahs');
-
     if (res.ok) {
-
       const ijazahs = await res.json();
-
       renderIjazahsTable(ijazahs);
-
     }
-
   } catch (err) {
-
     console.error('خطأ في تحميل الإجازات:', err);
-
   }
-
 }
 
 function renderIjazahsTable(ijazahs) {
-
   const tbody = document.getElementById('ijazahTableBody');
-
   if (!tbody) return;
-
   if (ijazahs.length === 0) {
-
     tbody.innerHTML = '<tr><td colspan="9" class="text-center">لا توجد إجازات موثقة بعد في السجل.</td></tr>';
-
     return;
-
   }
-
   tbody.innerHTML = ijazahs.map((ij, idx) => `
 
     <tr>
@@ -83,255 +64,138 @@ function renderIjazahsTable(ijazahs) {
     </tr>
 
   `).join('');
-
 }
 
 async function openIjazahModal(ijazahId = null) {
-
   const form = document.getElementById('ijazahModalForm');
-
   form.reset();
-
   document.getElementById('modalIjazahId').value = ijazahId || '';
 
   // إعادة ضبط أزرار التعديل والحذف للقوائم المنسدلة
-
   const btnEditType = document.getElementById('btnEditSelectedType');
-
   const btnDeleteType = document.getElementById('btnDeleteSelectedType');
-
   if (btnEditType) btnEditType.style.display = 'none';
-
   if (btnDeleteType) btnDeleteType.style.display = 'none';
-
   const btnEditCond = document.getElementById('btnEditSelectedConditions');
-
   const btnDeleteCond = document.getElementById('btnDeleteSelectedConditions');
-
   if (btnEditCond) btnEditCond.style.display = 'none';
-
   if (btnDeleteCond) btnDeleteCond.style.display = 'none';
 
   // التأكد من تحميل القوالب في القوائم المنسدلة
-
   await loadIjazahTemplates();
-
   const titleEl = document.getElementById('ijazahModalTitle');
-
   const btnSave = document.getElementById('btnSaveIjazah');
-
   if (ijazahId) {
-
     if (titleEl) titleEl.textContent = 'تعديل بيانات الإجازة القرآنية';
-
     if (btnSave) btnSave.textContent = 'حفظ التعديلات على الإجازة';
-
     try {
-
       const res = await fetch(`/api/ijazahs/${ijazahId}`);
-
       if (res.ok) {
-
         const ij = await res.json();
-
         document.getElementById('modalIjazahStudentId').value = ij.student_id;
-
         document.getElementById('modalIjazahDate').value = ij.date_obtained || '';
-
         document.getElementById('modalIjazahType').value = ij.ijazah_type || '';
-
         document.getElementById('modalIjazahRawi').value = ij.rawi_sanad || '';
-
         document.getElementById('modalIjazahConditions').value = ij.conditions || '';
-
         document.getElementById('modalIjazahNumber').value = ij.certificate_number || '';
-
         const sheikhSelect = document.getElementById('modalIjazahSheikhId');
-
         if (sheikhSelect) {
-
           sheikhSelect.value = ij.sheikh_id || '';
-
         }
-
       }
-
     } catch (err) {
-
       console.error('خطأ في جلب بيانات الإجازة للتعديل:', err);
-
     }
-
   } else {
-
     if (titleEl) titleEl.textContent = 'توثيق إجازة قرآنية جديدة';
-
     if (btnSave) btnSave.textContent = 'توثيق وحفظ الإجازة';
-
     const today = new Date().toISOString().split('T')[0];
-
     document.getElementById('modalIjazahDate').value = today;
-
     const sheikhSelect = document.getElementById('modalIjazahSheikhId');
-
     if (sheikhSelect) {
-
       const preferredId = localStorage.getItem('preferredSheikhId');
-
       if (preferredId && appState.sheikhs.some(s => s.id == preferredId)) {
-
         sheikhSelect.value = preferredId;
-
       } else if (appState.sheikhs.length > 0) {
-
         sheikhSelect.value = appState.sheikhs[0].id;
-
       }
-
       onIjazahSheikhChanged();
-
     }
-
   }
-
   document.getElementById('ijazahModal').classList.add('active');
-
 }
 
 function closeIjazahModal() {
-
   document.getElementById('ijazahModal').classList.remove('active');
-
 }
 
 function initIjazahModalEvents() {
-
   const form = document.getElementById('ijazahModalForm');
-
   form.addEventListener('submit', async (e) => {
-
     e.preventDefault();
-
     const ijazahId = document.getElementById('modalIjazahId').value;
-
     const payload = {
-
       student_id: parseInt(document.getElementById('modalIjazahStudentId').value),
-
       sheikh_id: document.getElementById('modalIjazahSheikhId')?.value ? parseInt(document.getElementById('modalIjazahSheikhId').value) : null,
-
       date_obtained: document.getElementById('modalIjazahDate').value,
-
       ijazah_type: document.getElementById('modalIjazahType').value,
-
       rawi_sanad: document.getElementById('modalIjazahRawi').value,
-
       conditions: document.getElementById('modalIjazahConditions').value,
-
       certificate_number: document.getElementById('modalIjazahNumber').value
-
     };
-
     try {
-
       const url = ijazahId ? `/api/ijazahs/${ijazahId}` : '/api/ijazahs';
-
       const method = ijazahId ? 'PUT' : 'POST';
-
       const res = await fetch(url, {
-
         method,
-
         headers: { 'Content-Type': 'application/json' },
-
         body: JSON.stringify(payload)
-
       });
-
       if (res.ok) {
-
         showToast(ijazahId ? 'تم تعديل بيانات الإجازة بنجاح' : '🎉 مبارك! تم توثيق إتمام الختمة ومنح الإجازة بنجاح، وتجهيز ملف الطالب لبدء الختمة الجديدة من سورة الفاتحة', 'success', 6000);
-
         closeIjazahModal();
-
         if (!ijazahId) {
-
           await resetSessionFormToInitialDefault(false, true);
-
         }
-
         await loadIjazahs();
-
         await loadStudents();
-
         await loadGlobalStats();
-
         if (appState.currentProfileStudentId == payload.student_id) {
-
           await loadStudentProfile(payload.student_id);
-
         }
-
       } else {
-
         const data = await res.json();
-
         showToast(data.detail || 'حدث خطأ أثناء الحفظ', 'error');
-
       }
-
     } catch (err) {
-
       showToast('تعذر الاتصال بالخادم', 'error');
-
     }
-
   });
-
 }
 
 async function deleteIjazah(ijazahId) {
-
   if (!(await tibyanConfirm('هل أنت متأكد من حذف هذا السجل للإجازة؟', { title: 'حذف سجل إجازة', tone: 'danger', confirmText: 'حذف السجل' }))) return;
-
   try {
-
     const res = await fetch(`/api/ijazahs/${ijazahId}`, { method: 'DELETE' });
-
     if (res.ok) {
-
       showToast('تم حذف الإجازة بنجاح', 'success');
-
       await loadIjazahs();
-
       await loadGlobalStats();
-
     } else {
-
       showToast('تعذر حذف الإجازة', 'error');
-
     }
-
   } catch (err) {
-
     showToast('خطأ في الاتصال', 'error');
-
   }
-
 }
 
 /* =========================================================
-
    9. موسوعة أحكام التجويد (Encyclopedia)
-
    ========================================================= */
 
 function renderEncyclopedia() {
-
   const container = document.getElementById('encyclopediaContainer');
-
   if (!container || appState.tajweedRules.length === 0) return;
-
   container.innerHTML = appState.tajweedRules.map(cat => `
 
     <div class="card encyclopedia-card">
@@ -345,17 +209,11 @@ function renderEncyclopedia() {
       <ul class="encyclopedia-rules-list">
 
         ${cat.rules.map(r => `
-
           <li>
-
             <span class="rule-title">${r.name}</span>
-
             <span class="rule-details">${r.details}</span>
-
             ${r.example ? `<span class="rule-example"><strong>مثال:</strong> ${r.example}</span>` : ''}
-
           </li>
-
         `).join('')}
 
       </ul>
@@ -363,19 +221,14 @@ function renderEncyclopedia() {
     </div>
 
   `).join('');
-
 }
 
 /* =========================================================
-
    10. الإحصائيات العامة وشريط الترويسة (Global Stats)
-
    ========================================================= */
 
 async function loadGlobalStats(forcedSheikhId) {
-
   try {
-
     let activeSh = forcedSheikhId;
     if (activeSh === undefined || activeSh === null) {
       activeSh = appState.activeSheikhId;
@@ -386,18 +239,14 @@ async function loadGlobalStats(forcedSheikhId) {
     }
     const query = activeSh ? `?active_sheikh_id=${encodeURIComponent(activeSh)}` : '';
     const res = await fetch(`/api/dashboard/stats${query}`);
-
     if (res.ok) {
-
       const stats = await res.json();
-
       const elStudents = document.getElementById('statTotalStudents');
       const elSessions = document.getElementById('statTotalSessions');
       const elAttendance = document.getElementById('statAttendancePct');
       const elIjazahs = document.getElementById('statTotalIjazahs');
       const statSheikhs = document.getElementById('statTotalSheikhs');
       const statSheikhLabel = document.getElementById('statSheikhLabel');
-
       if (stats.is_active && stats.active_sheikh_name) {
         if (statSheikhLabel) statSheikhLabel.textContent = 'المقرئ المعتمد:';
         if (statSheikhs) statSheikhs.textContent = stats.active_sheikh_name;
@@ -415,55 +264,32 @@ async function loadGlobalStats(forcedSheikhId) {
       }
 
       // تحديث شارات الطلاب المحذوفين في شريط التبويبات وأزرار الإدارة
-
       const delCount = stats.deleted_students || 0;
-
       const navBadge = document.getElementById('navDeletedBadge');
-
       if (navBadge) {
-
         navBadge.textContent = delCount;
-
         navBadge.style.display = delCount > 0 ? 'inline-flex' : 'none';
-
       }
-
       const btnBadge = document.getElementById('btnDeletedStudentsCount');
-
       if (btnBadge) {
-
         btnBadge.textContent = delCount;
-
         btnBadge.style.display = delCount > 0 ? 'inline-flex' : 'none';
-
       }
-
     }
-
   } catch (err) {
-
     console.error('خطأ في تحميل الإحصائيات العامة:', err);
-
   }
-
 }
 
 /* =========================================================
-
    11. نظام التنبيهات المنبثقة (Toast Notification System)
-
    ========================================================= */
 
 function showToast(message, type = 'info') {
-
   const container = document.getElementById('toastContainer');
-
   if (!container) return;
-
   const toast = document.createElement('div');
-
   toast.className = `toast ${type === 'error' ? 'toast-error' : ''}`;
-
   toast.innerHTML = `
 
     <span>${type === 'error' ? '⚠️' : '✅'}</span>
@@ -471,339 +297,177 @@ function showToast(message, type = 'info') {
     <span>${message}</span>
 
   `;
-
   container.appendChild(toast);
-
   setTimeout(() => {
-
     toast.style.opacity = '0';
-
     toast.style.transform = 'translateY(10px)';
-
     toast.style.transition = 'all 0.3s ease';
-
     setTimeout(() => toast.remove(), 300);
-
   }, 3500);
-
 }
 
 /* =========================================================
-
    12. واجهة تعديل بيانات الجلسات المسجلة وحفظها (Edit Session Modal)
-
    ========================================================= */
 
 function normalizeQariKey(qariName) {
-
   if (!qariName) return 'عاصم الكوفي';
-
   const clean = qariName.replace('الإمام ', '').trim();
-
   if (typeof QIRAAT_CONFIG !== 'undefined' && QIRAAT_CONFIG[clean]) return clean;
-
   if (typeof QIRAAT_CONFIG !== 'undefined') {
-
     for (const k in QIRAAT_CONFIG) {
-
       if (clean.includes(k) || k.includes(clean)) return k;
-
     }
-
   }
-
   return clean;
-
 }
 
 function populateEditSessionRuwatAndTareeq(qariName, targetRawi = null, targetTareeq = null) {
-
   const rawQari = qariName || document.getElementById('editSessionQari')?.value || 'عاصم الكوفي';
-
   const qari = normalizeQariKey(rawQari);
-
   const qariSelect = document.getElementById('editSessionQari');
-
   if (qariSelect && qariSelect.value !== qari) {
-
     for (let i = 0; i < qariSelect.options.length; i++) {
-
       if (qariSelect.options[i].value === qari || qariSelect.options[i].value.includes(qari)) {
-
         qariSelect.selectedIndex = i;
-
         break;
-
       }
-
     }
-
   }
-
   const rawiSelect = document.getElementById('editSessionRawi');
-
   const tareeqSelect = document.getElementById('editSessionTareeq');
-
   if (rawiSelect) {
-
     rawiSelect.innerHTML = '';
-
     const config = typeof QIRAAT_CONFIG !== 'undefined' ? QIRAAT_CONFIG[qari] : null;
-
     let matchedRawi = false;
-
     if (config && config.ruwat) {
-
       config.ruwat.forEach(r => {
-
         const opt = document.createElement('option');
-
         opt.value = r.id;
-
         opt.textContent = r.label;
-
         rawiSelect.appendChild(opt);
-
       });
-
       if (config.bothRuwat) {
-
         const optBoth = document.createElement('option');
-
         optBoth.value = config.bothRuwat;
-
         optBoth.textContent = config.bothRuwat;
-
         rawiSelect.appendChild(optBoth);
-
       }
-
     }
-
     if (targetRawi) {
-
       const tr = String(targetRawi).trim();
-
       for (let i = 0; i < rawiSelect.options.length; i++) {
-
         const optVal = rawiSelect.options[i].value;
-
         if (optVal === tr || optVal.includes(tr) || tr.includes(optVal)) {
-
           rawiSelect.selectedIndex = i;
-
           matchedRawi = true;
-
           break;
-
         }
-
       }
-
       if (!matchedRawi) {
-
         const coreNames = ['حفص', 'شعبة', 'قالون', 'ورش', 'البزي', 'قنبل', 'الدوري', 'السوسي', 'هشام', 'ابن ذكوان', 'خلف', 'خلاد', 'أبو الحارث', 'ابن وردان', 'ابن جماز', 'رويس', 'روح', 'إسحاق', 'إدريس'];
-
         for (const core of coreNames) {
-
           if (tr.includes(core)) {
-
             for (let i = 0; i < rawiSelect.options.length; i++) {
-
               if (rawiSelect.options[i].value.includes(core)) {
-
                 rawiSelect.selectedIndex = i;
-
                 matchedRawi = true;
-
                 break;
-
               }
-
             }
-
             if (matchedRawi) break;
-
           }
-
         }
-
       }
-
       if (!matchedRawi && tr) {
-
         const customOpt = document.createElement('option');
-
         customOpt.value = tr;
-
         customOpt.textContent = tr;
-
         customOpt.selected = true;
-
         rawiSelect.insertBefore(customOpt, rawiSelect.firstChild);
-
       }
-
     }
-
   }
-
   if (tareeqSelect) {
-
     const rawiVal = rawiSelect ? rawiSelect.value : (targetRawi || '');
-
     const isDurrah = (typeof isDurrahQari === 'function' && isDurrahQari(qari)) ||
-
                      (typeof isDurrahRawi === 'function' && isDurrahRawi(rawiVal));
-
     let options = [];
-
     let defaultTareeq = '';
-
     if (isDurrah) {
-
       options = [
-
         { value: 'من طريق الدرة المضية', label: 'من طريق الدرة المضية' },
-
         { value: 'من طريق طيبة النشر', label: 'من طريق طيبة النشر' },
-
         { value: 'من طريق الشاطبية والدرة', label: 'من طريق الشاطبية والدرة' }
-
       ];
-
       defaultTareeq = 'من طريق الدرة المضية';
-
     } else {
-
       options = [
-
         { value: 'من طريق الشاطبية', label: 'من طريق الشاطبية' },
-
         { value: 'من طريق طيبة النشر', label: 'من طريق طيبة النشر' },
-
         { value: 'من طريق الشاطبية والدرة', label: 'من طريق الشاطبية والدرة' }
-
       ];
-
       defaultTareeq = 'من طريق الشاطبية';
-
     }
-
     tareeqSelect.innerHTML = '';
-
     options.forEach(opt => {
-
       const el = document.createElement('option');
-
       el.value = opt.value;
-
       el.textContent = opt.label;
-
       tareeqSelect.appendChild(el);
-
     });
-
     const prevVal = (targetTareeq !== null && targetTareeq !== undefined && String(targetTareeq).trim() !== '') ? String(targetTareeq).trim() : defaultTareeq;
-
     let matchedTareeq = false;
-
     for (let i = 0; i < tareeqSelect.options.length; i++) {
-
       const v = tareeqSelect.options[i].value;
-
       if (v === prevVal || prevVal.includes(v) || v.includes(prevVal)) {
-
         tareeqSelect.selectedIndex = i;
-
         matchedTareeq = true;
-
         break;
-
       }
-
     }
-
     if (!matchedTareeq && prevVal) {
-
       const customT = document.createElement('option');
-
       customT.value = prevVal;
-
       customT.textContent = prevVal;
-
       customT.selected = true;
-
       tareeqSelect.appendChild(customT);
-
     }
-
   }
-
 }
 
 function onEditSessionQariChanged() {
-
   const qari = document.getElementById('editSessionQari')?.value || 'عاصم الكوفي';
-
   populateEditSessionRuwatAndTareeq(qari);
-
 }
 
 function onEditSessionRawiChanged() {
-
   const rawi = document.getElementById('editSessionRawi')?.value || '';
-
   if (typeof RAWI_TO_QARI_MAP !== 'undefined') {
-
     for (const rKey in RAWI_TO_QARI_MAP) {
-
       if (rawi.includes(rKey) || rKey.includes(rawi)) {
-
         const mappedQari = RAWI_TO_QARI_MAP[rKey].qari;
-
         const qSelect = document.getElementById('editSessionQari');
-
         if (qSelect && mappedQari && qSelect.value !== mappedQari) {
-
           qSelect.value = mappedQari;
-
           populateEditSessionRuwatAndTareeq(mappedQari, rawi);
-
           return;
-
         }
-
       }
-
     }
-
   }
-
   const tareeqSelect = document.getElementById('editSessionTareeq');
-
   if (tareeqSelect && typeof isDurrahRawi === 'function') {
-
     if (isDurrahRawi(rawi)) {
-
       if (!tareeqSelect.value.includes('الدرة') && !tareeqSelect.value.includes('طيبة')) {
-
         tareeqSelect.value = 'من طريق الدرة المضية';
-
       }
-
     } else {
-
       if (tareeqSelect.value.includes('الدرة')) {
-
         tareeqSelect.value = 'من طريق الشاطبية';
-
       }
-
     }
-
   }
-
 }
 
 // فتح نافذة تعديل بيانات جلسة مسجلة
@@ -815,13 +479,11 @@ function onEditSessionRawiChanged() {
 function renderEditSessionJamCard(sess, student) {
   const container = document.getElementById('editSessionJamCardRow');
   if (!container) return;
-
   const studentTarget = (student?.target_qiraat || student?.primary_path_display || sess?.qari || '').trim();
   let jamTitle = 'نظام جمع القراءات العشر الصغرى';
   let qariScope = 'جميع الأئمة العشرة (نافع المدني، ابن كثير المكي، أبو عمرو البصري، ابن عامر الشامي، عاصم الكوفي، حمزة الكوفي، الكسائي الكوفي، أبو جعفر المدني، يعقوب الحضرمي، خلف العاشر)';
   let rawiScope = 'براوييه لجميع القراء المختارين (20 راوياً)';
   let tareeqDisplay = sess?.tareeq || 'من طريقي الشاطبية والدرة';
-
   if (studentTarget.includes('طيبة') || studentTarget.includes('الكبرى')) {
     jamTitle = 'نظام جمع القراءات العشر الكبرى';
     tareeqDisplay = sess?.tareeq || 'من طريق طيبة النشر';
@@ -836,9 +498,7 @@ function renderEditSessionJamCard(sess, student) {
     rawiScope = 'براوييه للأئمة الثلاثة (6 رواة)';
     tareeqDisplay = sess?.tareeq || 'من طريق الدرة المضية';
   }
-
   const khatmahNum = sess?.khatmah_number || student?.current_khatmah_number || 1;
-
   container.style.display = 'block';
   container.innerHTML = `
     <div class="edit-session-jam-box" style="width: 100%; background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%); border: 1.5px solid #059669; border-radius: 12px; padding: 14px 16px; margin-bottom: 8px; box-shadow: 0 2px 8px rgba(5,150,105,0.08);">
@@ -870,97 +530,53 @@ function renderEditSessionJamCard(sess, student) {
 window.renderEditSessionJamCard = renderEditSessionJamCard;
 
 async function openEditSessionModal(sessionId) {
-
   if (!sessionId) return;
-
   const modal = document.getElementById('editSessionModal');
-
   const form = document.getElementById('editSessionModalForm');
-
   if (!modal || !form) return;
-
   form.reset();
-
   document.getElementById('editSessionId').value = sessionId;
-
   try {
-
     const res = await fetch(`/api/sessions/${sessionId}`);
-
     if (!res.ok) {
-
       showToast('تعذر جلب بيانات الجلسة للتعديل', 'error');
-
       return;
-
     }
-
     const sess = await res.json();
-
     document.getElementById('editSessionStudentId').value = sess.student_id;
-
     document.getElementById('editSessionStudentName').value = sess.student_name + (sess.student_nickname ? ` (${sess.student_nickname})` : '');
-
     document.getElementById('editSessionDate').value = sess.session_date || '';
 
     // ملء وتجهيز خيارات الأعذار في نافذة التعديل
-
     if (window.absenceCategoriesCache) {
-
       populateEditAbsenceReasons(window.absenceCategoriesCache);
-
     } else {
-
       loadAbsenceReasons();
-
     }
-
     const isAbsent = (sess.attendance_status === 'absent');
-
     const hasValidExcuse = isAbsent && sess.absence_reason && !sess.absence_reason.includes('بدون عذر');
-
     let resolvedStatus = 'present';
-
     if (hasValidExcuse) {
-
       resolvedStatus = 'excused';
-
     } else if (isAbsent) {
-
       resolvedStatus = 'absent';
-
     }
-
     const editStatusEl = document.getElementById('editSessionStatus');
-
     if (editStatusEl) editStatusEl.value = resolvedStatus;
-
     const editReasonInput = document.getElementById('editAbsenceReason');
-
     if (editReasonInput) {
-
       editReasonInput.value = sess.absence_reason || (resolvedStatus === 'absent' ? 'غياب بدون عذر' : '');
-
     }
-
     const editReasonSelect = document.getElementById('editAbsenceReasonSelect');
-
     if (editReasonSelect) {
-
       editReasonSelect.value = sess.absence_reason || '';
-
     }
-
     const editSheikhSelect = document.getElementById('editSessionSheikhId');
-
     if (editSheikhSelect) {
-
       editSheikhSelect.value = sess.sheikh_id || '';
-
     }
 
     // طريقة القراءة والمسار القرائي ومتابعة الإتقان
-
     const editReadingMode = document.getElementById('editSessionReadingMode');
     if (editReadingMode) {
       editReadingMode.value = sess.reading_mode || 'القراءة غيباً من الحفظ';
@@ -971,12 +587,10 @@ async function openEditSessionModal(sessionId) {
     const isJam = (sess.qari && (sess.qari.includes('،') || sess.qari.includes('جمع') || sess.qari.includes('العشر') || sess.qari.includes('السبع'))) ||
                   (sess.rawi && (sess.rawi.includes('جمع') || sess.rawi.includes('جميع القراء'))) ||
                   (student && typeof detectStudentRecitationSystem === 'function' && detectStudentRecitationSystem(student)?.mode === 'jam');
-
     const isQiraah = !isJam && (
       (sess.rawi && (/بروايتي|براويي|كاملة/.test(sess.rawi))) ||
       (student && typeof detectStudentRecitationSystem === 'function' && detectStudentRecitationSystem(student)?.mode === 'qiraah')
     );
-
     if (!window.appState) window.appState = {};
     window.appState.editSessionActiveMode = isJam ? 'jam' : (isQiraah ? 'qiraah' : 'riwayah');
     if (isJam) {
@@ -988,10 +602,8 @@ async function openEditSessionModal(sessionId) {
     } else {
       window.appState.editSessionJamData = null;
     }
-
     const jamCardRow = document.getElementById('editSessionJamCardRow');
     const stdTrackCols = document.querySelectorAll('.edit-standard-track-col');
-
     if (isJam) {
       stdTrackCols.forEach(col => col.style.display = 'none');
       renderEditSessionJamCard(sess, student);
@@ -1001,14 +613,12 @@ async function openEditSessionModal(sessionId) {
         jamCardRow.innerHTML = '';
       }
       stdTrackCols.forEach(col => col.style.display = 'block');
-
       const editQari = document.getElementById('editSessionQari');
       const qariVal = sess.qari || 'عاصم الكوفي';
       if (editQari) {
         editQari.value = qariVal;
       }
       populateEditSessionRuwatAndTareeq(qariVal, sess.rawi, sess.tareeq);
-
       const rawiSelect = document.getElementById('editSessionRawi');
       if (rawiSelect) {
         if (isQiraah) {
@@ -1024,91 +634,50 @@ async function openEditSessionModal(sessionId) {
         }
       }
     }
-
     const editPassageStatus = document.getElementById('editSessionPassageStatus');
-
     if (editPassageStatus) {
-
       editPassageStatus.value = sess.passage_status || 'passed';
-
     }
-
     const editRevisitNotes = document.getElementById('editSessionRevisitNotes');
-
     if (editRevisitNotes) {
-
       editRevisitNotes.value = sess.revisit_notes || '';
-
     }
-
     toggleEditSessionRevisitBox();
 
     // تعبئة حقول السورة والآيات
-
     const surahSelect = document.getElementById('editSessionSurah');
-
     if (surahSelect && sess.surah) {
-
       surahSelect.value = sess.surah;
-
     }
-
     const toSurahSelect = document.getElementById('editSessionToSurah');
-
     if (toSurahSelect) {
-
       toSurahSelect.value = sess.to_surah || '';
-
     }
-
     document.getElementById('editSessionFromVerse').value = sess.from_verse || '';
-
     document.getElementById('editSessionToVerse').value = sess.to_verse || '';
-
     document.getElementById('editSessionPage').value = sess.page_number || '';
-
     document.getElementById('editSessionJuz').value = sess.juz_number || '';
-
     document.getElementById('editSessionHizb').value = sess.hizb_number || '';
-
     document.getElementById('editSessionRub').value = sess.rub_in_hizb || sess.rub_number || '';
-
     const editRubOverall = document.getElementById('editSessionRubOverall');
-
     if (editRubOverall) editRubOverall.value = sess.rub_overall || '';
-
     document.getElementById('editSessionGrade').value = sess.grade || '';
-
     document.getElementById('editSessionAyahText').value = sess.ayah_text || '';
-
     document.getElementById('editSessionErrorsText').value = sess.tajweed_errors_text || '';
-
     toggleEditSessionStatusFields();
 
     // استعراض بطاقة التقسيم في النافذة إن كانت متوفرة
-
     if (sess.surah && sess.from_verse) {
-
       onEditModalAyahInput(false);
-
     } else {
-
       const card = document.getElementById('editDivisionCard');
-
       if (card) card.style.display = 'none';
-
     }
-
     modal.classList.add('active');
-
   } catch (err) {
-
     console.error('خطأ في تحميل الجلسة للتعديل:', err);
-
     showToast('حدث خطأ أثناء تحميل بيانات الجلسة', 'error');
-
   }
-
 }
 
 function closeEditSessionModal() {
@@ -1133,191 +702,98 @@ function closeEditSessionModal() {
 }
 
 function toggleEditSessionStatusFields() {
-
   const status = document.getElementById('editSessionStatus')?.value;
-
   const absenceGroup = document.getElementById('editAbsenceGroup');
-
   const absenceLabel = document.getElementById('editAbsenceLabel');
-
   const absenceInput = document.getElementById('editAbsenceReason');
-
   const recitationFields = document.getElementById('editRecitationFields');
-
-  
-
   if (status === 'excused') {
-
     if (absenceGroup) {
-
       absenceGroup.style.display = 'flex';
-
       absenceGroup.style.flexDirection = 'column';
-
     }
-
     if (absenceLabel) absenceLabel.textContent = 'بيانات العذر المسبق والاستئذان المقبول:';
-
     if (recitationFields) recitationFields.style.display = 'none';
-
     if (absenceInput && absenceInput.value === 'غياب بدون عذر') absenceInput.value = '';
-
   } else if (status === 'absent') {
-
     if (absenceGroup) {
-
       absenceGroup.style.display = 'flex';
-
       absenceGroup.style.flexDirection = 'column';
-
     }
-
     if (absenceLabel) absenceLabel.textContent = 'سبب الغياب والتبرير:';
-
     if (recitationFields) recitationFields.style.display = 'none';
-
     if (absenceInput && !absenceInput.value.trim()) absenceInput.value = 'غياب بدون عذر';
-
   } else {
-
     if (absenceGroup) absenceGroup.style.display = 'none';
-
     if (recitationFields) recitationFields.style.display = 'block';
-
   }
-
 }
-
 let editModalLookupTimeout = null;
 
 function onEditModalAyahInput(fetchAyahText = true) {
-
   clearTimeout(editModalLookupTimeout);
-
   editModalLookupTimeout = setTimeout(async () => {
-
     const surah = document.getElementById('editSessionSurah')?.value;
-
     const ayah = document.getElementById('editSessionFromVerse')?.value;
-
     const toSurah = document.getElementById('editSessionToSurah')?.value;
-
     const toAyah = document.getElementById('editSessionToVerse')?.value;
-
     if (!surah || !ayah) return;
-
     try {
-
       const hasEndAyah = toAyah && parseInt(toAyah) > 0;
-
       const editToSurahSelect = document.getElementById('editSessionToSurah');
-
       const fromSurahMax = typeof getSurahAyasCount === 'function' ? getSurahAyasCount(surah) : 0;
-
       const fromSurahIdx = typeof getSurahIndex === 'function' ? getSurahIndex(surah) : -1;
-
       const surahsList = appState.surahs || (appState.surahsInfo ? appState.surahsInfo.map(s => s.name) : []);
-
       let effectiveToSurah = toSurah;
-
       if (hasEndAyah && editToSurahSelect && (!toSurah || editToSurahSelect.dataset.autoAdvanced === 'true')) {
-
         const toAyahNum = parseInt(toAyah);
-
         const fromAyahNum = parseInt(ayah) || 1;
-
         if (fromSurahMax > 0 && toAyahNum > fromSurahMax) {
-
           if (fromSurahIdx !== -1 && fromSurahIdx + 1 < surahsList.length) {
-
             const nextSurahName = surahsList[fromSurahIdx + 1];
-
             const nextMax = typeof getSurahAyasCount === 'function' ? getSurahAyasCount(nextSurahName) : 286;
-
             if (toAyahNum <= nextMax) {
-
               editToSurahSelect.value = nextSurahName;
-
               editToSurahSelect.dataset.autoAdvanced = 'true';
-
               effectiveToSurah = nextSurahName;
-
             }
-
           }
-
         } else if (toAyahNum < fromAyahNum) {
-
           if (fromSurahIdx !== -1 && fromSurahIdx + 1 < surahsList.length) {
-
             const nextSurahName = surahsList[fromSurahIdx + 1];
-
             editToSurahSelect.value = nextSurahName;
-
             editToSurahSelect.dataset.autoAdvanced = 'true';
-
             effectiveToSurah = nextSurahName;
-
           }
-
         } else if (toAyahNum >= fromAyahNum && (fromSurahMax === 0 || toAyahNum <= fromSurahMax)) {
-
           if (editToSurahSelect.dataset.autoAdvanced === 'true') {
-
             editToSurahSelect.value = '';
-
             delete editToSurahSelect.dataset.autoAdvanced;
-
             effectiveToSurah = '';
-
           }
-
         }
-
       }
-
       const targetSurah = (hasEndAyah && effectiveToSurah && effectiveToSurah.trim()) ? effectiveToSurah.trim() : surah;
-
       const targetAyah = hasEndAyah ? parseInt(toAyah) : parseInt(ayah);
-
       const res = await fetch(`/api/quran/lookup?surah=${encodeURIComponent(targetSurah)}&ayah=${targetAyah}`);
-
       if (res.ok) {
-
         const data = await res.json();
-
         if (data.found) {
-
           const pageInput = document.getElementById('editSessionPage');
-
           const juzInput = document.getElementById('editSessionJuz');
-
           const hizbInput = document.getElementById('editSessionHizb');
-
           const rubInput = document.getElementById('editSessionRub');
-
           if (pageInput && data.page_number) pageInput.value = data.page_number;
-
           if (juzInput && data.juz_number) juzInput.value = data.juz_number;
-
           if (hizbInput && data.hizb_number) hizbInput.value = data.hizb_number;
-
           if (rubInput) rubInput.value = data.rub_in_hizb || data.rub_number || 1;
-
           const rubOverallInput = document.getElementById('editSessionRubOverall');
-
           if (rubOverallInput && data.rub_overall) rubOverallInput.value = data.rub_overall;
-
           const card = document.getElementById('editDivisionCard');
-
           const pills = document.getElementById('editDivisionPills');
-
           const textEl = document.getElementById('editDivisionStartText');
-
           if (card && pills && textEl) {
-
             card.style.display = 'block';
-
             pills.innerHTML = `
 
               <span class="badge" style="background: #047857; color: #fff;">الجزء ${data.juz_number}</span>
@@ -1329,159 +805,87 @@ function onEditModalAyahInput(fetchAyahText = true) {
               <span class="badge" style="background: #475569; color: #fff;">الربع ${data.rub_overall} عاماً</span>
 
             `;
-
             textEl.textContent = `۞ ${data.rub_start_text || data.start_text || ''} [سورة ${data.rub_surah_name || data.surah_name}: ${data.rub_start_ayah || data.start_ayah}] - ص ${data.rub_start_page || data.start_page}`;
-
           }
-
         }
-
       }
-
       if (fetchAyahText) {
-
         const ayahText = document.getElementById('editSessionAyahText');
-
         const startRes = await fetch(`/api/quran/lookup?surah=${encodeURIComponent(surah)}&ayah=${parseInt(ayah)}`);
-
         if (startRes.ok) {
-
           const startData = await startRes.json();
-
           if (startData.found && ayahText && startData.ayah_text) {
-
             ayahText.value = startData.ayah_text;
-
           }
-
         }
-
       }
-
     } catch (e) {
-
       console.error('خطأ في استعلام الآية بنافذة التعديل:', e);
-
     }
-
   }, 120);
-
 }
 
 function onEditModalToSurahChanged() {
-
   onEditModalAyahInput(false);
-
 }
 
 async function onEditModalSurahChanged() {
-
   const surah = document.getElementById('editSessionSurah')?.value;
-
   const fromAyah = document.getElementById('editSessionFromVerse');
-
   if (surah && fromAyah && !fromAyah.value) {
-
     fromAyah.value = 1;
-
   }
-
   onEditModalAyahInput(true);
-
 }
 
 async function onEditModalPageChanged() {
-
   const page = parseInt(document.getElementById('editSessionPage')?.value);
-
   if (!page || page < 1 || page > 604) return;
-
   try {
-
     const res = await fetch(`/api/quran/lookup?page=${page}`);
-
     if (res.ok) {
-
       const data = await res.json();
-
       if (data.found && data.ayahs && data.ayahs.length > 0) {
-
         const first = data.ayahs[0];
-
         const surahSelect = document.getElementById('editSessionSurah');
-
         const fromAyah = document.getElementById('editSessionFromVerse');
-
         const toAyah = document.getElementById('editSessionToVerse');
-
         if (surahSelect) surahSelect.value = first.surah_name;
-
         if (fromAyah) fromAyah.value = first.ayah_number;
-
         if (toAyah) toAyah.value = '';
-
         const editRubOverall = document.getElementById('editSessionRubOverall');
-
         if (editRubOverall && first.rub_overall) editRubOverall.value = first.rub_overall;
-
         onEditModalAyahInput(true);
-
       }
-
     }
-
   } catch (e) {
-
     console.error('خطأ في استعلام الصفحة بنافذة التعديل:', e);
-
   }
-
 }
 
 function initEditSessionModalEvents() {
-
   const form = document.getElementById('editSessionModalForm');
-
   if (!form) return;
-
   form.addEventListener('submit', async (e) => {
-
     e.preventDefault();
-
     const sessionId = document.getElementById('editSessionId')?.value;
-
     if (!sessionId) return;
-
     const studentId = parseInt(document.getElementById('editSessionStudentId')?.value);
-
     const sessionDate = document.getElementById('editSessionDate')?.value;
-
     const attendanceStatusVal = document.getElementById('editSessionStatus')?.value || 'present';
-
     const isPresent = (attendanceStatusVal === 'present');
-
     const isExcused = (attendanceStatusVal === 'excused');
-
     const attendanceStatus = isPresent ? 'present' : 'absent';
-
     let absenceReason = null;
-
     if (isExcused) {
-
       absenceReason = document.getElementById('editAbsenceReason')?.value?.trim() || 'عذر مسبق مقبول';
-
     } else if (attendanceStatusVal === 'absent') {
-
       absenceReason = document.getElementById('editAbsenceReason')?.value?.trim() || 'غياب بدون عذر';
-
     }
-
     const readingMode = document.getElementById('editSessionReadingMode')?.value || 'القراءة غيباً من الحفظ';
-
     let qari = null;
     let rawi = null;
     let tareeq = null;
-
     if (window.appState && window.appState.editSessionActiveMode === 'jam' && window.appState.editSessionJamData) {
       qari = window.appState.editSessionJamData.qari;
       rawi = window.appState.editSessionJamData.rawi;
@@ -1491,300 +895,161 @@ function initEditSessionModalEvents() {
       rawi = document.getElementById('editSessionRawi')?.value || null;
       tareeq = document.getElementById('editSessionTareeq')?.value || null;
     }
-
     const passageStatus = document.getElementById('editSessionPassageStatus')?.value || 'passed';
-
     const revisitNotes = document.getElementById('editSessionRevisitNotes')?.value || null;
-
     const surah = (document.getElementById('editSessionSurah')?.value || '').trim() || null;
-
     const toSurah = (document.getElementById('editSessionToSurah')?.value || '').trim() || null;
-
     const fromVerse = parseInt(document.getElementById('editSessionFromVerse')?.value) || null;
-
     const toVerse = parseInt(document.getElementById('editSessionToVerse')?.value) || null;
-
     if (isPresent && !surah) {
       showToast('⚠️ يرجى تحديد سورة بداية القراءة قبل حفظ التعديل', 'warning');
       return;
     }
-
     const pageNumber = parseInt(document.getElementById('editSessionPage')?.value) || null;
-
     const juzNumber = parseInt(document.getElementById('editSessionJuz')?.value) || null;
-
     const hizbNumber = parseInt(document.getElementById('editSessionHizb')?.value) || null;
-
     const rubNumber = parseInt(document.getElementById('editSessionRub')?.value) || null;
-
     const grade = document.getElementById('editSessionGrade')?.value || null;
-
     const ayahText = document.getElementById('editSessionAyahText')?.value || null;
-
     const tajweedErrorsText = document.getElementById('editSessionErrorsText')?.value || null;
-
     const sheikhId = document.getElementById('editSessionSheikhId')?.value ? parseInt(document.getElementById('editSessionSheikhId').value) : null;
-
     const payload = {
-
       student_id: studentId,
-
       sheikh_id: sheikhId,
-
       session_date: sessionDate,
-
       attendance_status: attendanceStatus,
-
       absence_reason: absenceReason,
-
       reading_mode: attendanceStatus === 'present' ? readingMode : null,
-
       qari: attendanceStatus === 'present' ? qari : null,
-
       rawi: attendanceStatus === 'present' ? rawi : null,
-
       tareeq: attendanceStatus === 'present' ? tareeq : null,
-
       passage_status: attendanceStatus === 'present' ? passageStatus : 'passed',
-
       revisit_notes: (attendanceStatus === 'present' && passageStatus === 'needs_revisit') ? revisitNotes : null,
-
       surah: attendanceStatus === 'present' ? surah : null,
-
       to_surah: attendanceStatus === 'present' ? toSurah : null,
-
       from_verse: attendanceStatus === 'present' ? fromVerse : null,
-
       to_verse: attendanceStatus === 'present' ? toVerse : null,
-
       page_number: attendanceStatus === 'present' ? pageNumber : null,
-
       juz_number: attendanceStatus === 'present' ? juzNumber : null,
-
       hizb_number: attendanceStatus === 'present' ? hizbNumber : null,
-
       rub_number: attendanceStatus === 'present' ? rubNumber : null,
-
       rub_in_hizb: attendanceStatus === 'present' ? rubNumber : null,
-
       rub_overall: attendanceStatus === 'present' && document.getElementById('editSessionRubOverall')?.value ? parseInt(document.getElementById('editSessionRubOverall').value) : null,
-
       grade: attendanceStatus === 'present' ? grade : null,
-
       ayah_text: attendanceStatus === 'present' ? ayahText : null,
-
       tajweed_errors_text: attendanceStatus === 'present' ? tajweedErrorsText : null
-
     };
-
     try {
-
       const res = await fetch(`/api/sessions/${sessionId}`, {
-
         method: 'PUT',
-
         headers: { 'Content-Type': 'application/json' },
-
         body: JSON.stringify(payload)
-
       });
-
       if (res.ok) {
-
         showToast('تم حفظ وتحديث بيانات الجلسة بنجاح', 'success');
-
         closeEditSessionModal();
-
         await loadRecentSessions();
-
         await loadAttendanceReport();
-
         await loadGlobalStats();
-
         if (appState.currentProfileStudentId == studentId) {
-
           await loadStudentProfile(studentId);
-
         }
-
         const activeStudentSelect = document.getElementById('sessStudentSelect');
         const hasLiveUnsaved = (typeof hasUnsavedSessionChanges === 'function' && hasUnsavedSessionChanges());
         const isLiveTimerRunning = (typeof sessionTimerState !== 'undefined' && sessionTimerState && sessionTimerState.isRunning);
-
         if (activeStudentSelect && String(activeStudentSelect.value) === String(studentId) && !hasLiveUnsaved && !isLiveTimerRunning) {
-
           await onSessionStudentChanged();
-
         }
-
       } else {
-
         const errData = await res.json();
-
         showToast(errData.detail || 'تعذر حفظ تعديل الجلسة', 'error');
-
       }
-
     } catch (err) {
-
       console.error('خطأ في إرسال تعديل الجلسة:', err);
-
       showToast('حدث خطأ في الاتصال بالخادم', 'error');
-
     }
-
   });
-
 }
 
 async function deleteSessionFromModal() {
-
   const sessionId = document.getElementById('editSessionId')?.value;
-
   if (!sessionId) return;
-
   await deleteSessionDirect(sessionId, true);
-
 }
 
 async function deleteSessionDirect(sessionId, fromModal = false) {
-
   if (!(await tibyanConfirm('هل أنت متأكد من رغبتك في حذف هذه الجلسة نهائياً من سجل المقرأة؟', { title: 'حذف جلسة قراءة', tone: 'danger', confirmText: 'حذف الجلسة' }))) {
-
     return;
-
   }
-
   try {
-
     const res = await fetch(`/api/sessions/${sessionId}`, {
-
       method: 'DELETE'
-
     });
-
     if (res.ok) {
-
       showToast('تم حذف الجلسة بنجاح', 'success');
-
       if (fromModal) {
-
         closeEditSessionModal();
-
       }
-
       await loadRecentSessions();
-
       await loadAttendanceReport();
-
       await loadGlobalStats();
-
       if (appState.currentProfileStudentId) {
-
         await loadStudentProfile(appState.currentProfileStudentId);
-
       }
-
       const activeStudentSelect = document.getElementById('sessStudentSelect');
-
       if (activeStudentSelect && activeStudentSelect.value) {
-
         await onSessionStudentChanged();
-
       }
-
     } else {
-
       const err = await res.json();
-
       showToast(err.detail || 'تعذر حذف الجلسة', 'error');
-
     }
-
   } catch (err) {
-
     console.error('خطأ في حذف الجلسة:', err);
-
     showToast('حدث خطأ أثناء محاولة الحذف', 'error');
-
   }
-
 }
 
 /* =========================================================
-
    14. قسم المحذوفات واستعادة الطلاب والحذف النهائي
-
    ========================================================= */
 
 async function loadDeletedStudents() {
-
   const tbody = document.getElementById('deletedStudentsTableBody');
-
   if (!tbody) return;
-
   tbody.innerHTML = '<tr><td colspan="10" class="text-center">جاري تحميل سجل المحذوفات...</td></tr>';
-
   try {
-
     const res = await fetch('/api/students/deleted');
-
     if (res.ok) {
-
       const deletedStudents = await res.json();
-
       appState.deletedStudents = deletedStudents;
-
       renderDeletedStudentsTable(deletedStudents);
 
       // تحديث شارات المحذوفات
-
       const count = deletedStudents.length;
-
       const navBadge = document.getElementById('navDeletedBadge');
-
       if (navBadge) {
-
         navBadge.textContent = count;
-
         navBadge.style.display = count > 0 ? 'inline-flex' : 'none';
-
       }
-
       const btnBadge = document.getElementById('btnDeletedStudentsCount');
-
       if (btnBadge) {
-
         btnBadge.textContent = count;
-
         btnBadge.style.display = count > 0 ? 'inline-flex' : 'none';
-
       }
-
     } else {
-
       tbody.innerHTML = '<tr><td colspan="10" class="text-center text-red">تعذر تحميل بيانات المحذوفات.</td></tr>';
-
     }
-
   } catch (err) {
-
     console.error('خطأ في استعلام المحذوفات:', err);
-
     tbody.innerHTML = '<tr><td colspan="10" class="text-center text-red">خطأ في الاتصال بالخادم.</td></tr>';
-
   }
-
 }
 
 function renderDeletedStudentsTable(students) {
-
   const tbody = document.getElementById('deletedStudentsTableBody');
-
   if (!tbody) return;
-
   if (!students || students.length === 0) {
-
     tbody.innerHTML = `
 
       <tr>
@@ -1800,15 +1065,10 @@ function renderDeletedStudentsTable(students) {
       </tr>
 
     `;
-
     return;
-
   }
-
   tbody.innerHTML = students.map((s, idx) => {
-
     const safeName = (s.name || '').replace(/'/g, "\\'");
-
     return `
 
       <tr>
@@ -1866,737 +1126,392 @@ function renderDeletedStudentsTable(students) {
       </tr>
 
     `;
-
   }).join('');
-
 }
 
 async function restoreStudentDirect(studentId, studentName) {
-
   if (!(await tibyanConfirm(`هل تريد استعادة الطالب "${studentName}" إلى قائمة الطلاب النشطين؟\n\nسيظهر مجدداً في اختيار الطلاب للجلسات اليومية وسجل المقرأة.`, { title: 'إعادة قيد الطالب', tone: 'confirm', confirmText: 'استعادة الطالب' }))) {
-
     return;
-
   }
-
   try {
-
     const res = await fetch(`/api/students/${studentId}/restore`, { method: 'POST' });
-
     if (res.ok) {
-
       showToast(`تمت استعادة الطالب "${studentName}" بنجاح إلى النشطين`, 'success');
-
       await loadStudents();
-
       await loadDeletedStudents();
-
       await loadGlobalStats();
-
       if (appState.currentProfileStudentId == studentId) {
-
         await loadStudentProfile(studentId);
-
       }
-
     } else {
-
       const data = await res.json();
-
       showToast(data.detail || 'تعذر استعادة الطالب', 'error');
-
     }
-
   } catch (err) {
-
     showToast('خطأ في الاتصال بالخادم', 'error');
-
   }
-
 }
 
 async function permanentDeleteStudentDirect(studentId, studentName) {
-
   const confirmed = await tibyanConfirm(`هل أنت متأكد من إزالة سجل الطالب "${studentName}" نهائياً من قاعدة البيانات؟\n\n(يُسمح بالإزالة النهائية فقط للسجلات التجريبية الفارغة التي لا تحتوي على جلسات أو إجازات موثقة.)`, { title: 'إزالة مسودة فارغة نهائياً', tone: 'danger', confirmText: 'إزالة نهائياً' });
-
   if (!confirmed) return;
-
   try {
-
     const res = await fetch(`/api/students/${studentId}/permanent`, { method: 'DELETE' });
-
     if (res.ok) {
-
       showToast(`تم حذف الطالب "${studentName}" وجميع سجلاته نهائياً بلا عودة`, 'success');
-
       await loadStudents();
-
       await loadDeletedStudents();
-
       await loadGlobalStats();
-
       if (appState.currentProfileStudentId === studentId) {
-
         closeStudentProfile();
-
       }
-
     } else {
-
       const data = await res.json();
-
       showToast(data.detail || 'تعذر الحذف النهائي للطالب', 'error');
-
     }
-
   } catch (err) {
-
     showToast('خطأ في الاتصال بالخادم', 'error');
-
   }
-
 }
 
 async function confirmDeleteStudentFromProfile(studentId, studentName) {
-
   if (!(await tibyanConfirm(`هل أنت متأكد من طي قيد الطالب "${studentName}" ونقله إلى ديوان الأرشيف؟\n\n(لن يظهر في اختيار الطلاب للجلسات اليومية، وتبقى كافة جلساته وإجازاته محفوظة ويمكنك استعادته لاحقاً من ديوان الأرشيف)`, { title: 'طي قيد الطالب ونقله للأرشيف', tone: 'archive', confirmText: 'نقل للأرشيف' }))) {
-
     return;
-
   }
-
   try {
-
     const res = await fetch(`/api/students/${studentId}`, { method: 'DELETE' });
-
     if (res.ok) {
-
       showToast(`تم نقل الطالب "${studentName}" إلى ديوان الأرشيف بنجاح`, 'success');
-
       await loadStudents();
-
       await loadDeletedStudents();
-
       await loadGlobalStats();
-
       await loadStudentProfile(studentId);
-
     } else {
-
       const data = await res.json();
-
       showToast(data.detail || 'تعذر نقل الطالب إلى ديوان الأرشيف', 'error');
-
     }
-
   } catch (err) {
-
     showToast('خطأ في الاتصال بالخادم', 'error');
-
   }
-
 }
 
 async function loadIjazahTemplates() {
-
   try {
-
     const res = await fetch('/api/ijazah/templates');
-
     if (res.ok) {
-
       const allTemplates = await res.json();
-
       appState.ijazahTypeTemplates = allTemplates.filter(t => t.template_type === 'ijazah_type');
-
       appState.ijazahConditionsTemplates = allTemplates.filter(t => t.template_type === 'conditions');
-
       populateIjazahPresetDropdowns();
-
     }
-
   } catch (err) {
-
     console.error('خطأ في تحميل قوالب الإجازات:', err);
-
   }
-
 }
 
 function populateIjazahPresetDropdowns() {
 
   // 1. قائمة أنواع الإجازات
-
   const typeSelect = document.getElementById('modalIjazahTypePresetSelect');
-
   if (typeSelect) {
-
     const currentVal = typeSelect.value;
-
     typeSelect.innerHTML = '<option value="">-- 📜 اختر من قائمة أنواع الإجازات والروايات المحفوظة --</option>';
-
     appState.ijazahTypeTemplates.forEach(t => {
-
       const opt = document.createElement('option');
-
       opt.value = t.id;
-
       opt.dataset.content = t.content;
-
       opt.textContent = t.title || t.content;
-
       typeSelect.appendChild(opt);
-
     });
-
     if (currentVal) typeSelect.value = currentVal;
-
   }
 
   // 2. قائمة شروط الإجازة
-
   const condSelect = document.getElementById('modalIjazahConditionsPresetSelect');
-
   if (condSelect) {
-
     const currentVal = condSelect.value;
-
     condSelect.innerHTML = '<option value="">-- 📜 اختر صيغة شروط الإجازة من القائمة المحفوظة --</option>';
-
     appState.ijazahConditionsTemplates.forEach(t => {
-
       const opt = document.createElement('option');
-
       opt.value = t.id;
-
       opt.dataset.content = t.content;
-
       opt.textContent = t.title || (t.content.substring(0, 60) + '...');
-
       condSelect.appendChild(opt);
-
     });
-
     if (currentVal) condSelect.value = currentVal;
-
   }
-
 }
 
 function onIjazahTypePresetChanged() {
-
   const select = document.getElementById('modalIjazahTypePresetSelect');
-
   const input = document.getElementById('modalIjazahType');
-
   const btnEdit = document.getElementById('btnEditSelectedType');
-
   const btnDelete = document.getElementById('btnDeleteSelectedType');
-
   if (!select || !input) return;
-
   const selectedOpt = select.selectedOptions[0];
-
   if (select.value && selectedOpt && selectedOpt.dataset.content) {
-
     input.value = selectedOpt.dataset.content;
-
     if (btnEdit) btnEdit.style.display = 'inline-flex';
-
     if (btnDelete) btnDelete.style.display = 'inline-flex';
-
     showToast('تم إدراج نوع الإجازة، يمكنك التعديل عليه في الخانة', 'info');
-
   } else {
-
     if (btnEdit) btnEdit.style.display = 'none';
-
     if (btnDelete) btnDelete.style.display = 'none';
-
   }
-
 }
 
 function onIjazahConditionsPresetChanged() {
-
   const select = document.getElementById('modalIjazahConditionsPresetSelect');
-
   const textarea = document.getElementById('modalIjazahConditions');
-
   const btnEdit = document.getElementById('btnEditSelectedConditions');
-
   const btnDelete = document.getElementById('btnDeleteSelectedConditions');
-
   if (!select || !textarea) return;
-
   const selectedOpt = select.selectedOptions[0];
-
   if (select.value && selectedOpt && selectedOpt.dataset.content) {
-
     textarea.value = selectedOpt.dataset.content;
-
     if (btnEdit) btnEdit.style.display = 'inline-flex';
-
     if (btnDelete) btnDelete.style.display = 'inline-flex';
-
     showToast('تم إدراج صيغة الشروط، يمكنك التعديل عليها في الصندوق', 'info');
-
   } else {
-
     if (btnEdit) btnEdit.style.display = 'none';
-
     if (btnDelete) btnDelete.style.display = 'none';
-
   }
-
 }
 
 async function saveCurrentTypeAsTemplate() {
-
   const input = document.getElementById('modalIjazahType');
-
   const content = input ? input.value.trim() : '';
-
   if (!content) {
-
     showToast('يرجى كتابة نوع الإجازة والرواية في الخانة أولاً ليتم حفظه في القائمة', 'error');
-
     if (input) input.focus();
-
     return;
-
   }
-
   try {
-
     const res = await fetch('/api/ijazah/templates', {
-
       method: 'POST',
-
       headers: { 'Content-Type': 'application/json' },
-
       body: JSON.stringify({
-
         template_type: 'ijazah_type',
-
         title: content,
-
         content: content
-
       })
-
     });
-
     if (res.ok) {
-
       const result = await res.json();
-
       showToast('تم حفظ نوع الإجازة بنجاح في القائمة المحفوظة', 'success');
-
       await loadIjazahTemplates();
-
       const select = document.getElementById('modalIjazahTypePresetSelect');
-
       if (select && result.id) {
-
         select.value = result.id;
-
         onIjazahTypePresetChanged();
-
       }
-
     } else {
-
       const data = await res.json();
-
       showToast(data.detail || 'تعذر حفظ القالب', 'error');
-
     }
-
   } catch (err) {
-
     showToast('خطأ في الاتصال بالخادم', 'error');
-
   }
-
 }
 
 async function saveCurrentConditionsAsTemplate() {
-
   const textarea = document.getElementById('modalIjazahConditions');
-
   const content = textarea ? textarea.value.trim() : '';
-
   if (!content) {
-
     showToast('يرجى كتابة صيغة الشروط في الخانة أولاً ليتم حفظها في القائمة', 'error');
-
     if (textarea) textarea.focus();
-
     return;
-
   }
-
   const defaultTitle = content.length > 50 ? content.substring(0, 50) + '...' : content;
-
   const titleInput = await tibyanPrompt('أدخل اسماً أو عنواناً مختصراً لهذه الصيغة ليظهر في القائمة:', defaultTitle, { title: 'حفظ صيغة شروط الإجازة', tone: 'edit', confirmText: 'حفظ الصيغة' });
   if (titleInput === null) return;
   const title = titleInput.trim() || defaultTitle;
-
   try {
-
     const res = await fetch('/api/ijazah/templates', {
-
       method: 'POST',
-
       headers: { 'Content-Type': 'application/json' },
-
       body: JSON.stringify({
-
         template_type: 'conditions',
-
         title: title.trim(),
-
         content: content
-
       })
-
     });
-
     if (res.ok) {
-
       const result = await res.json();
-
       showToast('تم حفظ صيغة الشروط بنجاح في القائمة المحفوظة', 'success');
-
       await loadIjazahTemplates();
-
       const select = document.getElementById('modalIjazahConditionsPresetSelect');
-
       if (select && result.id) {
-
         select.value = result.id;
-
         onIjazahConditionsPresetChanged();
-
       }
-
     } else {
-
       const data = await res.json();
-
       showToast(data.detail || 'تعذر حفظ القالب', 'error');
-
     }
-
   } catch (err) {
-
     showToast('خطأ في الاتصال بالخادم', 'error');
-
   }
-
 }
 
 async function editSelectedTypeTemplate() {
-
   const select = document.getElementById('modalIjazahTypePresetSelect');
-
   if (!select || !select.value) return;
-
   const tplId = parseInt(select.value);
-
   const tpl = appState.ijazahTypeTemplates.find(t => t.id === tplId);
-
   if (!tpl) return;
-
   const newContent = await tibyanPrompt('تعديل نص نوع الإجازة في القائمة المحفوظة:', tpl.content, { title: 'تعديل نوع الإجازة', tone: 'edit', confirmText: 'حفظ التعديل' });
-
   if (newContent === null) return;
-
   const clean = newContent.trim();
-
   if (!clean) {
-
     showToast('لا يمكن حفظ نص فارغ', 'error');
-
     return;
-
   }
-
   try {
-
     const res = await fetch(`/api/ijazah/templates/${tplId}`, {
-
       method: 'PUT',
-
       headers: { 'Content-Type': 'application/json' },
-
       body: JSON.stringify({
-
         template_type: 'ijazah_type',
-
         title: clean,
-
         content: clean
-
       })
-
     });
-
     if (res.ok) {
-
       showToast('تم تعديل القالب وحفظه في القائمة بنجاح', 'success');
-
       document.getElementById('modalIjazahType').value = clean;
-
       await loadIjazahTemplates();
-
       select.value = tplId;
-
       onIjazahTypePresetChanged();
-
     } else {
-
       const err = await res.json();
-
       showToast(err.detail || 'تعذر تحديث القالب', 'error');
-
     }
-
   } catch (e) {
-
     showToast('خطأ في الاتصال بالخادم', 'error');
-
   }
-
 }
 
 async function deleteSelectedTypeTemplate() {
-
   const select = document.getElementById('modalIjazahTypePresetSelect');
-
   if (!select || !select.value) return;
-
   const tplId = parseInt(select.value);
-
   const tpl = appState.ijazahTypeTemplates.find(t => t.id === tplId);
-
   if (!(await tibyanConfirm(`هل أنت متأكد من حذف الخيار "${tpl ? (tpl.title || tpl.content) : ''}" نهائياً من القائمة المحفوظة؟`, { title: 'حذف خيار محفوظ', tone: 'danger', confirmText: 'حذف' }))) {
-
     return;
-
   }
-
   try {
-
     const res = await fetch(`/api/ijazah/templates/${tplId}`, { method: 'DELETE' });
-
     if (res.ok) {
-
       showToast('تم حذف الخيار من القائمة بنجاح', 'success');
-
       await loadIjazahTemplates();
-
       onIjazahTypePresetChanged();
-
     } else {
-
       showToast('تعذر حذف الخيار', 'error');
-
     }
-
   } catch (e) {
-
     showToast('خطأ في الاتصال بالخادم', 'error');
-
   }
-
 }
 
 async function editSelectedConditionsTemplate() {
-
   const select = document.getElementById('modalIjazahConditionsPresetSelect');
-
   if (!select || !select.value) return;
-
   const tplId = parseInt(select.value);
-
   const tpl = appState.ijazahConditionsTemplates.find(t => t.id === tplId);
-
   if (!tpl) return;
-
   const newContent = await tibyanPrompt('تعديل صيغة شروط الإجازة في القائمة المحفوظة:', tpl.content, { title: 'تعديل صيغة شروط الإجازة', tone: 'edit', confirmText: 'حفظ التعديل' });
-
   if (newContent === null) return;
-
   const clean = newContent.trim();
-
   if (!clean) {
-
     showToast('لا يمكن حفظ نص فارغ', 'error');
-
     return;
-
   }
-
   try {
-
     const res = await fetch(`/api/ijazah/templates/${tplId}`, {
-
       method: 'PUT',
-
       headers: { 'Content-Type': 'application/json' },
-
       body: JSON.stringify({
-
         template_type: 'conditions',
-
         title: clean.substring(0, 50) + (clean.length > 50 ? '...' : ''),
-
         content: clean
-
       })
-
     });
-
     if (res.ok) {
-
       showToast('تم تعديل صيغة الشروط وحفظها في القائمة بنجاح', 'success');
-
       document.getElementById('modalIjazahConditions').value = clean;
-
       await loadIjazahTemplates();
-
       select.value = tplId;
-
       onIjazahConditionsPresetChanged();
-
     } else {
-
       const err = await res.json();
-
       showToast(err.detail || 'تعذر تحديث القالب', 'error');
-
     }
-
   } catch (e) {
-
     showToast('خطأ في الاتصال بالخادم', 'error');
-
   }
-
 }
 
 async function deleteSelectedConditionsTemplate() {
-
   const select = document.getElementById('modalIjazahConditionsPresetSelect');
-
   if (!select || !select.value) return;
-
   const tplId = parseInt(select.value);
-
   const tpl = appState.ijazahConditionsTemplates.find(t => t.id === tplId);
-
   if (!(await tibyanConfirm(`هل أنت متأكد من حذف هذه الصيغة نهائياً من القائمة المحفوظة؟`, { title: 'حذف صيغة محفوظة', tone: 'danger', confirmText: 'حذف' }))) {
-
     return;
-
   }
-
   try {
-
     const res = await fetch(`/api/ijazah/templates/${tplId}`, { method: 'DELETE' });
-
     if (res.ok) {
-
       showToast('تم حذف الصيغة من القائمة بنجاح', 'success');
-
       await loadIjazahTemplates();
-
       onIjazahConditionsPresetChanged();
-
     } else {
-
       showToast('تعذر حذف الصيغة', 'error');
-
     }
-
   } catch (e) {
-
     showToast('خطأ في الاتصال بالخادم', 'error');
-
   }
-
 }
 
 // نافذة إدارة القوالب المتكاملة
 
 function openTemplatesManagerModal(defaultTab = 'ijazah_type') {
-
   currentTplManagerTab = defaultTab;
-
   const modal = document.getElementById('ijazahTemplatesModal');
-
   if (!modal) return;
-
   switchTemplateManagerTab(defaultTab);
-
   cancelEditTemplate();
-
   modal.classList.add('active');
-
 }
 
 function closeTemplatesManagerModal() {
-
   const modal = document.getElementById('ijazahTemplatesModal');
-
   if (modal) modal.classList.remove('active');
-
 }
 
 function switchTemplateManagerTab(tab) {
-
   currentTplManagerTab = tab;
-
   const pillType = document.getElementById('pillTabType');
-
   const pillCond = document.getElementById('pillTabConditions');
-
   if (pillType) pillType.classList.toggle('active', tab === 'ijazah_type');
-
   if (pillCond) pillCond.classList.toggle('active', tab === 'conditions');
-
   const radioType = document.querySelector('input[name="tplManagerTab"][value="ijazah_type"]');
-
   const radioCond = document.querySelector('input[name="tplManagerTab"][value="conditions"]');
-
   if (radioType) radioType.checked = (tab === 'ijazah_type');
-
   if (radioCond) radioCond.checked = (tab === 'conditions');
-
   cancelEditTemplate();
-
   renderTemplatesManagerTable();
-
 }
 
 function renderTemplatesManagerTable() {
-
   const tbody = document.getElementById('templatesListTableBody');
-
   if (!tbody) return;
-
   const list = (currentTplManagerTab === 'ijazah_type') ? appState.ijazahTypeTemplates : appState.ijazahConditionsTemplates;
-
   if (!list || list.length === 0) {
-
     tbody.innerHTML = '<tr><td colspan="3" class="text-center" style="padding: 1.5rem; color: #64748b;">لا توجد خيارات محفوظة في هذا القسم حالياً.</td></tr>';
-
     return;
-
   }
-
   tbody.innerHTML = list.map((t, idx) => `
 
     <tr>
@@ -2628,231 +1543,126 @@ function renderTemplatesManagerTable() {
     </tr>
 
   `).join('');
-
 }
 
 function startEditTemplate(tplId) {
-
   const list = (currentTplManagerTab === 'ijazah_type') ? appState.ijazahTypeTemplates : appState.ijazahConditionsTemplates;
-
   const tpl = list.find(t => t.id === tplId);
-
   if (!tpl) return;
-
   document.getElementById('editingTemplateId').value = tpl.id;
-
   document.getElementById('tplInputTitle').value = tpl.title || '';
-
   document.getElementById('tplInputContent').value = tpl.content || '';
-
   document.getElementById('tplFormHeading').textContent = '✏️ تعديل القالب المحفوظ';
-
   document.getElementById('btnCancelEditTpl').style.display = 'inline-block';
-
   document.getElementById('tplInputContent').focus();
-
 }
 
 function cancelEditTemplate() {
-
   document.getElementById('editingTemplateId').value = '';
-
   document.getElementById('tplInputTitle').value = '';
-
   document.getElementById('tplInputContent').value = '';
-
   document.getElementById('tplFormHeading').textContent = '➕ إضافة خيار / قالب جديد للقائمة';
-
   const cancelBtn = document.getElementById('btnCancelEditTpl');
-
   if (cancelBtn) cancelBtn.style.display = 'none';
-
 }
 
 async function saveTemplateFromModal() {
-
   const tplId = document.getElementById('editingTemplateId').value;
-
   const title = document.getElementById('tplInputTitle').value.trim();
-
   const content = document.getElementById('tplInputContent').value.trim();
-
   if (!content) {
-
     showToast('يرجى كتابة النص الكامل للقالب أولاً', 'error');
-
     document.getElementById('tplInputContent').focus();
-
     return;
-
   }
-
   const payload = {
-
     template_type: currentTplManagerTab,
-
     title: title || (content.length > 50 ? content.substring(0, 50) + '...' : content),
-
     content: content
-
   };
-
   try {
-
     const url = tplId ? `/api/ijazah/templates/${tplId}` : '/api/ijazah/templates';
-
     const method = tplId ? 'PUT' : 'POST';
-
     const res = await fetch(url, {
-
       method,
-
       headers: { 'Content-Type': 'application/json' },
-
       body: JSON.stringify(payload)
-
     });
-
     if (res.ok) {
-
       showToast(tplId ? 'تم تعديل القالب بنجاح' : 'تمت إضافة القالب الجديد بنجاح', 'success');
-
       cancelEditTemplate();
-
       await loadIjazahTemplates();
-
       renderTemplatesManagerTable();
-
     } else {
-
       const err = await res.json();
-
       showToast(err.detail || 'حدث خطأ أثناء الحفظ', 'error');
-
     }
-
   } catch (e) {
-
     showToast('خطأ في الاتصال بالخادم', 'error');
-
   }
-
 }
 
 async function deleteTemplateFromModal(tplId) {
-
   if (!(await tibyanConfirm('هل أنت متأكد من حذف هذا القالب نهائياً من القائمة المحفوظة؟', { title: 'حذف قالب محفوظ', tone: 'danger', confirmText: 'حذف القالب' }))) return;
-
   try {
-
     const res = await fetch(`/api/ijazah/templates/${tplId}`, { method: 'DELETE' });
-
     if (res.ok) {
-
       showToast('تم حذف القالب بنجاح', 'success');
-
       await loadIjazahTemplates();
-
       renderTemplatesManagerTable();
-
     } else {
-
       showToast('تعذر حذف القالب', 'error');
-
     }
-
   } catch (e) {
-
     showToast('خطأ في الاتصال بالخادم', 'error');
-
   }
-
 }
 
 /* =========================================================
-
    16. إدارة المشايخ والمقرئين (Sheikhs & Muqris Management)
-
    ========================================================= */
-
 let sheikhSearchDebounce = null;
 
 function onSheikhSearchInput() {
-
   clearTimeout(sheikhSearchDebounce);
-
   sheikhSearchDebounce = setTimeout(() => {
-
     const query = document.getElementById('sheikhSearchInput')?.value.trim() || '';
-
     loadSheikhs(query);
-
   }, 250);
-
 }
 
 async function loadSheikhs(search = '') {
-
   try {
-
     const url = search ? `/api/sheikhs?search=${encodeURIComponent(search)}` : '/api/sheikhs';
-
     const res = await fetch(url);
-
     if (res.ok) {
-
       const sheikhs = await res.json();
-
       if (!search) {
-
         appState.sheikhs = sheikhs;
-
         populateSheikhSelectors();
-
       }
-
       renderSheikhsTable(sheikhs);
-
       try {
-
         const savedMode = localStorage.getItem('tibyan_sheikh_stats_mode') || '3';
-
         setSheikhStatsMode(savedMode);
-
       } catch(e){}
-
     }
-
   } catch (err) {
-
     console.error('خطأ في تحميل سجل المشايخ والمقرئين:', err);
-
   }
-
 }
 
 function formatSheikhDisplayName(s) {
-
   if (!s) return '';
-
   const kunya = (s.title || s.title_kunya || '').trim();
-
   if (!kunya) return s.name;
-
   if (kunya.startsWith('د.') || kunya.startsWith('الشيخ') || kunya.startsWith('فضيلة') || kunya.startsWith('أستاذ')) {
-
     return `${kunya} ${s.name}`;
-
   }
-
   if (kunya === 'ابن عباس') {
-
     return `${s.name} ${kunya}`;
-
   }
-
   return `${s.name} (${kunya})`;
-
 }
 
 async function onHeaderSheikhChanged() {
@@ -2874,49 +1684,27 @@ async function onHeaderSheikhChanged() {
 // مزامنة بطاقة المقرئ العلوية وزر تعديل المقرئ
 
 function updateSessSheikhUI(sheikhId) {
-
   const numericSheikhId = sheikhId ? parseInt(sheikhId) : null;
-
   const sheikhObj = numericSheikhId ? (appState.sheikhs || []).find(s => s.id === numericSheikhId) : null;
-
   const isFemSheikh = sheikhObj ? (sheikhObj.gender === 'أنثى') : false;
-
-  
-
   const lbl = document.getElementById('topSheikhCardLabel');
-
   const icon = document.getElementById('topSheikhCardIcon');
-
   const editSheikhBtn = document.getElementById('btnEditSessSheikh');
-
   if (lbl) {
-
     lbl.textContent = isFemSheikh ? 'الشيخة:' : 'المقرئ:';
-
   }
-
   if (icon) {
-
     icon.innerHTML = isFemSheikh
       ? '<img class="app-icon app-icon-lg app-icon-pure" src="/static/assets/icons/person.png" alt="الشيخة">'
       : '<img class="app-icon app-icon-lg app-icon-pure" src="/static/assets/icons/sheikh.png" alt="المقرئ">';
-
   }
-
   if (editSheikhBtn) {
-
     editSheikhBtn.style.removeProperty('display');
-
     editSheikhBtn.style.display = 'inline-flex';
-
     editSheikhBtn.classList.remove('hidden');
-
     editSheikhBtn.innerHTML = `<span>✏️ تعديل</span>`;
-
     editSheikhBtn.title = isFemSheikh ? 'تعديل بيانات الشيخة المقرئة المختارة' : 'تعديل بيانات الشيخ المقرئ المختار';
-
   }
-
 }
 
 window.updateSessSheikhUI = updateSessSheikhUI;
@@ -2928,51 +1716,27 @@ window.updateSessSheikhUI = updateSessSheikhUI;
 // ========================================================
 
 function openCurrentSessionSheikhModal() {
-
   const sheikhSelect = document.getElementById('sessSheikhSelect');
-
   const sheikhId = (sheikhSelect && sheikhSelect.value) ? sheikhSelect.value : null;
-
-  
-
   if (sheikhId) {
-
     if (typeof openSheikhModal === 'function') {
-
       openSheikhModal(parseInt(sheikhId));
-
     }
-
   } else {
-
     if (typeof showToast === 'function') {
-
       showToast('⚠️ يرجى اختيار مقرئ أولاً من القائمة لتعديل بياناته', 'warning');
-
     } else {
-
       tibyanAlert('يرجى اختيار مقرئ أولاً من القائمة لتعديل بياناته', { title: 'تنبيه', tone: 'info' });
-
     }
-
     if (sheikhSelect) {
-
       sheikhSelect.focus();
-
       try {
-
         if (typeof sheikhSelect.showPicker === 'function') {
-
           sheikhSelect.showPicker();
-
         }
-
       } catch (e) {}
-
     }
-
   }
-
 }
 
 window.openCurrentSessionSheikhModal = openCurrentSessionSheikhModal;
@@ -2984,49 +1748,27 @@ window.openCurrentSessionSheikhModal = openCurrentSessionSheikhModal;
 // ========================================================
 
 function openCurrentSessionStudentModal() {
-
   const studentSelect = document.getElementById('sessStudentSelect');
-
   const studentId = (studentSelect && studentSelect.value) ? studentSelect.value : null;
-
   if (studentId) {
-
     if (typeof openStudentModal === 'function') {
-
       openStudentModal(parseInt(studentId));
-
     }
-
   } else {
-
     if (typeof showToast === 'function') {
-
       showToast('⚠️ يرجى اختيار طالب أولاً من القائمة لتعديل بياناته', 'warning');
-
     } else {
-
       tibyanAlert('يرجى اختيار طالب أولاً من القائمة لتعديل بياناته', { title: 'تنبيه', tone: 'info' });
-
     }
-
     if (studentSelect) {
-
       studentSelect.focus();
-
       try {
-
         if (typeof studentSelect.showPicker === 'function') {
-
           studentSelect.showPicker();
-
         }
-
       } catch (e) {}
-
     }
-
   }
-
 }
 
 window.openCurrentSessionStudentModal = openCurrentSessionStudentModal;
@@ -3038,177 +1780,95 @@ window.openCurrentSessionStudentModal = openCurrentSessionStudentModal;
 // ==============================================================================
 
 function syncSessionStudentsWithActiveSheikh(sheikhId, preserveStudentId = null) {
-
   const sessSelect = document.getElementById('sessStudentSelect');
-
   const editBtn = document.getElementById('btnEditSessStudent');
-
   if (!sessSelect) return;
-
   const allStudents = appState.students || [];
-
   const numericSheikhId = sheikhId ? parseInt(sheikhId) : null;
-
   if (!numericSheikhId) {
 
     // حالة التصفير أو عدم تحديد مقرئ: قفل القائمة وعرض الرسالة التوجيهية
-
     sessSelect.innerHTML = '<option value="">-- يرجى اختيار المقرئ أولاً --</option>';
-
     sessSelect.value = '';
-
     sessSelect.disabled = true;
-
     if (editBtn) {
-
       editBtn.style.removeProperty('display');
-
       editBtn.style.display = 'inline-flex';
-
       editBtn.classList.remove('hidden');
-
     }
-
     if (appState.activeSessionStudentId) {
-
       appState.activeSessionStudentId = null;
-
       if (typeof onSessionStudentChanged === 'function') onSessionStudentChanged(true);
-
     }
-
     if (typeof applySessionFormGenderConcordance === 'function') {
-
       applySessionFormGenderConcordance(null);
-
     }
-
     return;
-
   }
 
   // تم اختيار مقرئ -> جلب جنس المقرئ وترشيح طلابه حصراً
-
   const sheikhObj = (appState.sheikhs || []).find(s => s.id === numericSheikhId);
-
   const isFemSheikh = sheikhObj ? (sheikhObj.gender === 'أنثى') : false;
-
   const filteredStudents = allStudents.filter(s => parseInt(s.assigned_sheikh_id) === numericSheikhId);
-
   if (filteredStudents.length === 0) {
-
-    const emptyMsg = isFemSheikh 
-
+    const emptyMsg = isFemSheikh
       ? '-- لا توجد طالبات مسجلات مع هذه الشيخة بعد --'
-
       : '-- لا يوجد طلاب مسجلون مع هذا الشيخ بعد --';
-
     sessSelect.innerHTML = `<option value="">${emptyMsg}</option>`;
-
     sessSelect.value = '';
-
     sessSelect.disabled = true;
-
     if (editBtn) {
-
       editBtn.style.removeProperty('display');
-
       editBtn.style.display = 'inline-flex';
-
       editBtn.classList.remove('hidden');
-
     }
-
     if (appState.activeSessionStudentId) {
-
       appState.activeSessionStudentId = null;
-
       if (typeof onSessionStudentChanged === 'function') onSessionStudentChanged(true);
-
     }
-
     if (typeof applySessionFormGenderConcordance === 'function') {
-
       applySessionFormGenderConcordance(null);
-
     }
-
     return;
-
   }
 
   // يوجد طلاب لهذا الشيخ -> فتح القائمة وملؤها بالطلاب
-
   sessSelect.disabled = false;
-
   const defaultPrompt = isFemSheikh ? '-- اختر الطالبة --' : '-- اختر الطالب --';
-
   const males = filteredStudents.filter(s => !GenderGrammar.isFemaleStudent(s));
-
   const females = filteredStudents.filter(s => GenderGrammar.isFemaleStudent(s));
-
   const buildOptions = (studentList) => {
-
     return studentList.map(s => {
-
       const nickStr = s.nickname ? ` (${s.nickname})` : '';
-
       const natStr = s.nationality ? ` - ${s.nationality}` : '';
-
       const attendBadge = ` — [${s.present_count || 0} حضور / ${s.total_sessions || 0} جلسة]`;
-
       return `<option value="${s.id}">${s.name}${nickStr}${attendBadge}${natStr}</option>`;
-
     }).join('');
-
   };
-
   let optionsHtml = `<option value="">${defaultPrompt}</option>`;
-
   if (males.length > 0) {
-
     optionsHtml += `<optgroup label="👨 الطلاب (${males.length})">${buildOptions(males)}</optgroup>`;
-
   }
-
   if (females.length > 0) {
-
     optionsHtml += `<optgroup label="👩 الطالبات (${females.length})">${buildOptions(females)}</optgroup>`;
-
   }
-
   sessSelect.innerHTML = optionsHtml;
 
   // فحص الطالب الحالي: إن كان ينتمي لهذا الشيخ نحتفظ به، وإلا نصفره
-
   const targetId = preserveStudentId || appState.activeSessionStudentId;
-
   if (targetId && filteredStudents.some(s => s.id === parseInt(targetId))) {
-
     sessSelect.value = String(targetId);
-
     if (typeof onSessionStudentChanged === 'function') onSessionStudentChanged();
-
   } else {
-
     sessSelect.value = '';
-
     if (appState.activeSessionStudentId) {
-
       appState.activeSessionStudentId = null;
-
       if (typeof onSessionStudentChanged === 'function') onSessionStudentChanged(true);
-
     }
-
     if (typeof applySessionFormGenderConcordance === 'function') {
-
       applySessionFormGenderConcordance(null);
-
     }
-
   }
-
 }
 
 window.syncSessionStudentsWithActiveSheikh = syncSessionStudentsWithActiveSheikh;
@@ -3219,10 +1879,8 @@ window.syncSessionStudentsWithActiveSheikh = syncSessionStudentsWithActiveSheikh
 function syncDossierStudentsWithActiveSheikh(sheikhId, preserveStudentId = null) {
   const profSelect = document.getElementById('profileStudentSelect');
   if (!profSelect) return;
-
   const allStudents = (appState.students || []).filter(s => !s.is_deleted);
   const numericSheikhId = sheikhId ? parseInt(sheikhId) : null;
-
   if (!numericSheikhId) {
     profSelect.innerHTML = '<option value="">-- يرجى اختيار المقرئ أولاً --</option>';
     profSelect.value = '';
@@ -3239,11 +1897,9 @@ function syncDossierStudentsWithActiveSheikh(sheikhId, preserveStudentId = null)
     }
     return;
   }
-
   const sheikhObj = (appState.sheikhs || []).find(s => s.id === numericSheikhId);
   const isFemSheikh = sheikhObj ? (sheikhObj.gender === 'أنثى' || sheikhObj.gender === 'شيخة') : false;
   const filteredStudents = allStudents.filter(s => s.assigned_sheikh_id === numericSheikhId);
-
   if (filteredStudents.length === 0) {
     const emptyMsg = isFemSheikh
       ? '-- لا توجد طالبات مسجلات مع هذه الشيخة بعد --'
@@ -3270,10 +1926,8 @@ function syncDossierStudentsWithActiveSheikh(sheikhId, preserveStudentId = null)
   // يوجد طلاب لهذا الشيخ -> فتح القائمة وعرض طلابه فقط
   profSelect.disabled = false;
   const defaultPrompt = isFemSheikh ? '-- اختر الطالبة لعرض ملفها --' : '-- اختر الطالب لعرض ملفه --';
-
   const males = filteredStudents.filter(s => !GenderGrammar.isFemaleStudent(s));
   const females = filteredStudents.filter(s => GenderGrammar.isFemaleStudent(s));
-
   const buildOptions = (studentList) => {
     return studentList.map(s => {
       const nickStr = s.nickname ? ` (${s.nickname})` : '';
@@ -3283,7 +1937,6 @@ function syncDossierStudentsWithActiveSheikh(sheikhId, preserveStudentId = null)
       return `<option value="${s.id}">${s.name}${nickStr}${excuseTag}${attendBadge}${natStr}</option>`;
     }).join('');
   };
-
   let optionsHtml = `<option value="">${defaultPrompt}</option>`;
   if (males.length > 0) {
     optionsHtml += `<optgroup label="👨 الطلاب (${males.length})">${buildOptions(males)}</optgroup>`;
@@ -3291,13 +1944,11 @@ function syncDossierStudentsWithActiveSheikh(sheikhId, preserveStudentId = null)
   if (females.length > 0) {
     optionsHtml += `<optgroup label="👩 الطالبات (${females.length})">${buildOptions(females)}</optgroup>`;
   }
-
   profSelect.innerHTML = optionsHtml;
 
   // فحص الطالب الحالي أو التحديد التلقائي إذا كان هناك طالب واحد فقط
   const targetId = preserveStudentId || appState.currentProfileStudentId;
   const targetNumId = targetId ? parseInt(targetId) : null;
-
   if (targetNumId && filteredStudents.some(s => s.id === targetNumId)) {
     profSelect.value = String(targetNumId);
     if (typeof loadStudentProfile === 'function') loadStudentProfile(targetNumId);
@@ -3323,7 +1974,6 @@ function syncDossierStudentsWithActiveSheikh(sheikhId, preserveStudentId = null)
 }
 
 window.syncDossierStudentsWithActiveSheikh = syncDossierStudentsWithActiveSheikh;
-
 
 // =========================================================
 // المحرك المركزي الموحد لمزامنة المقرئ النشط (Single Source of Truth)
@@ -3479,29 +2129,17 @@ async function onSessSheikhChanged() {
 function populateSheikhSelectors(preserveSheikhId) {
   const targetSheikhId = preserveSheikhId || appState.activeSheikhId;
   const headerSheikhSelect = document.getElementById('headerSheikhSelect');
-
   const sessSheikhSelect = document.getElementById('sessSheikhSelect');
-
   const editSheikhSelect = document.getElementById('editSessionSheikhId');
-
   const modalIjazahSheikhSelect = document.getElementById('modalIjazahSheikhId');
-
   const buildSheikhOptions = (placeholder) => {
-
     let html = `<option value="">${placeholder}</option>`;
-
     appState.sheikhs.forEach(s => {
-
       const displayLabel = formatSheikhDisplayName(s);
-
       const activeStr = s.is_active ? '' : ' (غير نشط)';
-
       html += `<option value="${s.id}">${displayLabel}${activeStr}</option>`;
-
     });
-
     return html;
-
   };
 
   // عند تشغيل البرنامج تكون الحقول كلها مصفرة بما فيها حقل الشيخ
@@ -3509,102 +2147,57 @@ function populateSheikhSelectors(preserveSheikhId) {
     headerSheikhSelect.innerHTML = buildSheikhOptions('-- اختر الشيخ المقرئ --');
     headerSheikhSelect.value = '';
   }
-
   if (sessSheikhSelect) {
     sessSheikhSelect.innerHTML = buildSheikhOptions('اختر الشيخ المقرئ');
     sessSheikhSelect.value = '';
     appState.activeSheikhId = null;
     if (typeof updateSessSheikhUI === 'function') updateSessSheikhUI(null);
   }
-
   if (editSheikhSelect) {
     editSheikhSelect.innerHTML = buildSheikhOptions('-- اختر الشيخ المقرئ --');
     editSheikhSelect.value = '';
   }
-
   if (modalIjazahSheikhSelect) {
-
     const currentVal = modalIjazahSheikhSelect.value || targetSheikhId;
-
     let html = '<option value="">-- اختر الشيخ المقرئ المجيز بالسند المتصل --</option>';
-
     appState.sheikhs.forEach(s => {
-
       const displayLabel = formatSheikhDisplayName(s);
-
       const sanadBadge = s.qiraat_sanad ? ' [له إسناد متصل]' : '';
-
       html += `<option value="${s.id}">${displayLabel}${sanadBadge}</option>`;
-
     });
-
     modalIjazahSheikhSelect.innerHTML = html;
-
     if (currentVal && appState.sheikhs.some(s => s.id == currentVal)) {
-
       modalIjazahSheikhSelect.value = currentVal;
-
     }
-
   }
-
   const khatmSheikhSelect = document.getElementById('khatmSheikhSelect');
-
   if (khatmSheikhSelect) {
-
     const currentVal = khatmSheikhSelect.value || targetSheikhId;
-
     let html = '<option value="">-- اختر الشيخ المقرئ المجيز بالسند المتصل --</option>';
-
     appState.sheikhs.forEach(s => {
-
       const displayLabel = formatSheikhDisplayName(s);
-
       const sanadBadge = s.qiraat_sanad ? ' [له إسناد متصل]' : '';
-
       html += `<option value="${s.id}">${displayLabel}${sanadBadge}</option>`;
-
     });
-
     khatmSheikhSelect.innerHTML = html;
-
     if (currentVal && appState.sheikhs.some(s => s.id == currentVal)) {
-
       khatmSheikhSelect.value = currentVal;
-
     }
-
   }
-
   const apptSheikhFilter = document.getElementById('appointmentSheikhFilter');
-
   if (apptSheikhFilter) {
-
     const curVal = apptSheikhFilter.value;
-
     apptSheikhFilter.innerHTML = buildSheikhOptions('-- تصفية بحسب الشيخ المقرئ --');
-
     if (curVal) apptSheikhFilter.value = curVal;
-
   }
-
   const apptModalSheikhSelect = document.getElementById('appointmentModalSheikhId');
-
   if (apptModalSheikhSelect) {
-
     const curVal = apptModalSheikhSelect.value || targetSheikhId;
-
     apptModalSheikhSelect.innerHTML = buildSheikhOptions('-- اختر الشيخ المقرئ --');
-
     if (curVal && appState.sheikhs.some(s => s.id == curVal)) {
-
       apptModalSheikhSelect.value = curVal;
-
     }
-
   }
-
-  
   const filterStudentSheikhSelect = document.getElementById('filterStudentSheikhSelect');
   if (filterStudentSheikhSelect) {
     if (targetSheikhId) {
@@ -3622,21 +2215,13 @@ function populateSheikhSelectors(preserveSheikhId) {
     }
   }
   const modalStudentSheikhSelect = document.getElementById('modalStudentSheikhId');
-
   if (modalStudentSheikhSelect) {
-
     const curVal = modalStudentSheikhSelect.value;
-
     modalStudentSheikhSelect.innerHTML = buildSheikhOptions('-- اختر الشيخ المقرئ المشرف --');
-
     if (curVal && appState.sheikhs.some(s => s.id == curVal)) {
-
       modalStudentSheikhSelect.value = curVal;
-
     }
-
   }
-
 }
 
 window.onHeaderSheikhChanged = onHeaderSheikhChanged;
@@ -3646,76 +2231,42 @@ window.onSessSheikhChanged = onSessSheikhChanged;
 window.formatSheikhDisplayName = formatSheikhDisplayName;
 
 function renderSheikhsTable(sheikhs) {
-
   const tbody = document.getElementById('sheikhsTableBody');
-
   if (!tbody) return;
 
   // تحديث بطاقات الأداء KPIs وشريط الترويسة
-
   const sheikhList = (appState.sheikhs && appState.sheikhs.length > 0) ? appState.sheikhs : (sheikhs || []);
-
   const totalCount = sheikhList.length;
-
   const activeCount = sheikhList.filter(s => s.is_active == 1).length;
-
   const totalSessions = sheikhList.reduce((sum, s) => sum + (s.sessions_count || 0), 0);
-
   const totalIjazahs = sheikhList.reduce((sum, s) => sum + (s.ijazahs_count || 0), 0);
-
   const kpiTotal = document.getElementById('sheikhKpiTotal');
-
   const kpiActive = document.getElementById('sheikhKpiActive');
-
   const kpiSessions = document.getElementById('sheikhKpiSessions');
-
   const kpiIjazahs = document.getElementById('sheikhKpiIjazahs');
-
   if (kpiTotal) kpiTotal.textContent = totalCount;
-
   if (kpiActive) kpiActive.textContent = activeCount;
-
   if (kpiSessions) kpiSessions.textContent = totalSessions;
-
   if (kpiIjazahs) kpiIjazahs.textContent = totalIjazahs;
-
   const kpiTotal4 = document.getElementById('sheikhKpiTotal4');
-
   const kpiActive4 = document.getElementById('sheikhKpiActive4');
-
   const kpiSessions4 = document.getElementById('sheikhKpiSessions4');
-
   const kpiIjazahs4 = document.getElementById('sheikhKpiIjazahs4');
-
   if (kpiTotal4) kpiTotal4.textContent = totalCount;
-
   if (kpiActive4) kpiActive4.textContent = activeCount;
-
   if (kpiSessions4) kpiSessions4.textContent = totalSessions;
-
   if (kpiIjazahs4) kpiIjazahs4.textContent = totalIjazahs;
-
   const statSheikhs = document.getElementById('statTotalSheikhs');
-
   if (statSheikhs) statSheikhs.textContent = totalCount;
-
   const badgeSheikhs = document.getElementById('badgeSheikhsTabCount');
-
   if (badgeSheikhs) badgeSheikhs.textContent = totalCount;
-
   if (sheikhs.length === 0) {
-
     tbody.innerHTML = '<tr><td colspan="10" class="text-center" style="padding: 2rem; color: #64748b;">لا يوجد مشايخ أو مقرئون مسجلون حالياً. اضغط "إضافة شيخ مقرئ جديد" للبدء.</td></tr>';
-
     return;
-
   }
-
   const currentPreferredId = localStorage.getItem('preferredSheikhId');
-
   tbody.innerHTML = sheikhs.map((s, idx) => {
     const isApproved = (currentPreferredId && parseInt(currentPreferredId) === s.id) || (!currentPreferredId && idx === 0 && s.is_active == 1);
-
     return `
     <tr class="${isApproved ? 'sheikh-row-approved' : ''}">
       <td>${idx + 1}</td>
@@ -3757,331 +2308,175 @@ function renderSheikhsTable(sheikhs) {
       </td>
     </tr>
   `}).join('');
-
 }
 
 function openSheikhModal(sheikhId = null) {
-
   const form = document.getElementById('sheikhModalForm');
-
   if (form) form.reset();
-
   const titleEl = document.getElementById('sheikhModalTitle');
-
   const btnSave = document.getElementById('btnSaveSheikh');
-
   const idInput = document.getElementById('sheikhId');
-
   const shortcutBox = document.getElementById('sheikhModalAsanidShortcut');
-
   const asanidBadge = document.getElementById('sheikhModalAsanidCountBadge');
-
   if (idInput) idInput.value = sheikhId || '';
-
   if (sheikhId) {
-
     if (titleEl) titleEl.innerHTML = '<span>✏️</span> تعديل بيانات الشيخ المقرئ';
-
     if (btnSave) btnSave.textContent = '💾 حفظ التعديلات';
-
     if (shortcutBox) shortcutBox.style.display = 'block';
-
     fetch(`/api/sheikhs/${sheikhId}`)
-
       .then(res => res.json())
-
       .then(s => {
-
         const nameEl = document.getElementById('sheikhName');
-
         const titleInput = document.getElementById('sheikhTitle');
-
         const sanadEl = document.getElementById('sheikhSanad');
-
         const phoneEl = document.getElementById('sheikhPhone');
-
         const emailEl = document.getElementById('sheikhEmail');
-
         const countryEl = document.getElementById('sheikhCountry');
-
         const notesEl = document.getElementById('sheikhNotes');
-
         const activeEl = document.getElementById('sheikhIsActive');
-
         if (nameEl) nameEl.value = s.name || '';
-
         if (titleInput) titleInput.value = s.title || '';
-
         const genderEl = document.getElementById('sheikhGender');
-
         if (genderEl) genderEl.value = GenderGrammar.isFemaleSheikh(s) ? 'شيخة' : 'شيخ';
-
         if (typeof onSheikhModalGenderChange === 'function') onSheikhModalGenderChange();
-
         if (sanadEl) sanadEl.value = s.qiraat_sanad || '';
-
         if (phoneEl) phoneEl.value = s.phone || '';
-
         if (emailEl) emailEl.value = s.email || '';
-
         if (countryEl) countryEl.value = s.country || '';
-
         if (notesEl) notesEl.value = s.notes || '';
-
         if (activeEl) activeEl.value = (s.is_active !== undefined && s.is_active !== null) ? s.is_active : 1;
-
         if (asanidBadge) asanidBadge.textContent = s.asanid_count !== undefined ? s.asanid_count : '0';
-
       })
-
       .catch(err => {
-
         console.error('خطأ في جلب بيانات الشيخ:', err);
-
         showToast('تعذر تحميل بيانات الشيخ', 'error');
-
       });
-
   } else {
-
     if (titleEl) titleEl.innerHTML = '<span>🎙️</span> إضافة شيخ مقرئ جديد';
-
     const genderElNew = document.getElementById('sheikhGender');
-
     if (genderElNew) genderElNew.value = 'شيخ';
-
     if (typeof onSheikhModalGenderChange === 'function') onSheikhModalGenderChange();
-
     if (btnSave) btnSave.textContent = '💾 حفظ بيانات الشيخ المقرئ';
-
     if (shortcutBox) shortcutBox.style.display = 'none';
-
     const activeEl = document.getElementById('sheikhIsActive');
-
     if (activeEl) activeEl.value = '1';
-
   }
-
   const modal = document.getElementById('sheikhModal');
-
   if (modal) {
-
     modal.classList.add('active');
-
     setTimeout(() => {
-
       document.getElementById('sheikhName')?.focus();
-
     }, 60);
-
   }
-
 }
 
 function openAsanidFromCurrentSheikhModal() {
-
   const sheikhId = document.getElementById('sheikhId')?.value;
-
   closeSheikhModal();
-
   if (sheikhId) {
-
     openSheikhAsanidModal(parseInt(sheikhId));
-
   } else {
-
     openSheikhAsanidModal();
-
   }
-
 }
 
 function closeSheikhModal() {
-
   const modal = document.getElementById('sheikhModal');
-
   if (modal) modal.classList.remove('active');
-
 }
 
 function initSheikhModalEvents() {
-
   const modalEl = document.getElementById('sheikhModal');
-
   if (modalEl) {
-
     modalEl.addEventListener('click', (e) => {
-
       if (e.target === modalEl) closeSheikhModal();
-
     });
-
   }
-
   const btnOpen = document.getElementById('btnOpenSheikhModal');
-
   if (btnOpen) {
-
     btnOpen.addEventListener('click', (e) => {
-
       e.preventDefault();
-
       openSheikhModal();
-
     });
-
   }
-
 }
 
 async function saveSheikh(event) {
-
   if (event) event.preventDefault();
-
   const sheikhId = document.getElementById('sheikhId')?.value;
-
   const name = document.getElementById('sheikhName')?.value.trim();
-
   if (!name) {
-
     showToast('يرجى كتابة الاسم الكامل للشيخ المقرئ', 'error');
-
     document.getElementById('sheikhName')?.focus();
-
     return;
-
   }
-
   const payload = {
-
     name: name,
-
     gender: document.getElementById('sheikhGender')?.value || 'شيخ',
-
     title: document.getElementById('sheikhTitle')?.value.trim() || null,
-
     qiraat_sanad: document.getElementById('sheikhSanad')?.value.trim() || null,
-
     phone: document.getElementById('sheikhPhone')?.value.trim() || null,
-
     email: document.getElementById('sheikhEmail')?.value.trim() || null,
-
     country: document.getElementById('sheikhCountry')?.value.trim() || null,
-
     notes: document.getElementById('sheikhNotes')?.value.trim() || null,
-
     is_active: parseInt(document.getElementById('sheikhIsActive')?.value) || 1
-
   };
-
   try {
-
     const url = sheikhId ? `/api/sheikhs/${sheikhId}` : '/api/sheikhs';
-
     const method = sheikhId ? 'PUT' : 'POST';
-
     const res = await fetch(url, {
-
       method: method,
-
       headers: { 'Content-Type': 'application/json' },
-
       body: JSON.stringify(payload)
-
     });
-
     if (res.ok) {
-
       showToast(sheikhId ? 'تم تحديث بيانات الشيخ المقرئ بنجاح' : 'تمت إضافة الشيخ المقرئ بنجاح', 'success');
-
       closeSheikhModal();
-
       await loadSheikhs();
-
       await loadGlobalStats();
-
     } else {
-
       const err = await res.json();
-
       showToast(err.detail || 'حدث خطأ أثناء حفظ بيانات الشيخ', 'error');
-
     }
-
   } catch (err) {
-
     console.error('خطأ في حفظ بيانات الشيخ:', err);
-
     showToast('خطأ في الاتصال بالخادم', 'error');
-
   }
-
 }
 
 async function deleteSheikhDirect(sheikhId, name) {
-
   if (!(await tibyanConfirm(`هل أنت متأكد من طي قيد الشيخ المقرئ "${name}" ونقله إلى ديوان الأرشيف؟\n\nلن تُحذف جلسات التسميع أو الإجازات المسجلة سابقاً، بل ستبقى محفوظة في السجلات.`, { title: 'طي قيد المقرئ', tone: 'archive', confirmText: 'نقل للأرشيف' }))) {
-
     return;
-
   }
-
   try {
-
     const res = await fetch(`/api/sheikhs/${sheikhId}`, { method: 'DELETE' });
-
     if (res.ok) {
-
       showToast(`تم حذف الشيخ المقرئ "${name}" بنجاح`, 'success');
-
       await loadSheikhs();
-
       await loadGlobalStats();
-
     } else {
-
       const err = await res.json();
-
       showToast(err.detail || 'تعذر حذف الشيخ', 'error');
-
     }
-
   } catch (err) {
-
     console.error('خطأ في حذف الشيخ:', err);
-
     showToast('خطأ في الاتصال بالخادم', 'error');
-
   }
-
 }
 
 function onIjazahSheikhChanged() {
-
   const sheikhId = document.getElementById('modalIjazahSheikhId')?.value;
-
   if (!sheikhId) return;
-
   const sheikh = appState.sheikhs.find(s => s.id == sheikhId);
-
   if (!sheikh) return;
-
   const rawiInput = document.getElementById('modalIjazahRawi');
-
   if (rawiInput) {
-
     const sheikhTitleName = `${sheikh.title ? sheikh.title + ' ' : ''}${sheikh.name}`;
-
     if (!rawiInput.value || rawiInput.dataset.autoFilled === 'true' || rawiInput.value.includes('إسناد') || rawiInput.value.includes('الشيخ')) {
-
       rawiInput.value = sheikh.qiraat_sanad ? `بإسناد ${sheikhTitleName}: ${sheikh.qiraat_sanad}` : `بإسناد فضيلة الشيخ ${sheikh.name} المتصل إلى رسول الله ﷺ`;
-
       rawiInput.dataset.autoFilled = 'true';
-
     }
-
   }
-
 }
 
 // تصدير الدوال إلى النطاق العام للنافذة window لضمان عمل كافة أزرار onclick
@@ -4103,7 +2498,6 @@ async function openSheikhPinDialog(sheikhId, hasPin, sheikhName) {
       { title: hasPin ? 'تغيير أو إلغاء الرمز السري' : 'تعيين رمز سري للمقرئ', tone: 'pin', inputType: 'password', placeholder: '4 خانات فأكثر...', confirmText: 'حفظ الرمز' }
     );
     if (newPin === null) return;
-
     const res = await fetch(`/api/sheikhs/${sheikhId}/pin`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -4231,104 +2625,60 @@ window.onEditSessionQariChanged = onEditSessionQariChanged;
 window.onEditSessionRawiChanged = onEditSessionRawiChanged;
 
 /* =========================================================
-
    21. شريط اليوم والتاريخ والوقت الحي المتزامن (Live Date & Time Widget)
-
    ========================================================= */
 
 function updateLiveDateTime() {
-
   const now = new Date();
 
   // 1. اسم اليوم بالعربية
-
   const daysArabic = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-
   const dayName = daysArabic[now.getDay()];
 
   // 2. التاريخ الميلادي المنسق وفق نسق النظام القياسي (2026-10-23 م)
-
   const gregDay = String(now.getDate()).padStart(2, '0');
-
   const gregMonth = String(now.getMonth() + 1).padStart(2, '0');
-
   const gregYear = now.getFullYear();
-
   const gregFormatted = `${gregYear}-${gregMonth}-${gregDay} م`;
 
   // 3. دمج اليوم والتاريخ الميلادي في مستطيل واحد بدون كلمة يوم وبدون كلمة التاريخ (السبت: 17-10-2026 م)
-
   const elMerged = document.getElementById('liveDayAndGregorianDate');
-
   if (elMerged) {
-
     elMerged.textContent = `${dayName}: ${gregFormatted}`;
-
   }
-
   const elDay = document.getElementById('liveDayName');
-
   if (elDay) elDay.textContent = dayName;
-
   const elGreg = document.getElementById('liveGregorianDate');
-
   if (elGreg) elGreg.textContent = gregFormatted;
 
   // 4. التاريخ الهجري الدقيق بحساب أم القرى بالأرقام متبوعاً بـ هـ واحدة وبدون كلمة التاريخ
-
   const elHijri = document.getElementById('liveHijriDate');
-
   if (elHijri) {
-
     try {
-
       const hijriFormatter = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', {
-
         day: 'numeric',
-
         month: 'long',
-
         year: 'numeric'
-
       });
-
       const rawHijri = hijriFormatter.format(now);
-
       const cleanHijri = rawHijri.replace(/هـ/g, '').trim();
-
       elHijri.textContent = `${cleanHijri} هـ`;
-
     } catch (e) {
-
       elHijri.textContent = 'التقويم الهجري نشط';
-
     }
-
   }
 
   // 5. التوقيت بالأرقام المنسقة الحية وبدون كلمة التوقيت (HH:MM:SS)
-
   const elClock = document.getElementById('liveClockTime');
-
   if (elClock) {
-
     const hours = String(now.getHours()).padStart(2, '0');
-
     const minutes = String(now.getMinutes()).padStart(2, '0');
-
     const seconds = String(now.getSeconds()).padStart(2, '0');
-
     elClock.textContent = `${hours}:${minutes}:${seconds}`;
-
   }
-
 }
 
 function initLiveDateTimeTicker() {
-
   updateLiveDateTime();
-
   setInterval(updateLiveDateTime, 1000);
-
 }
-

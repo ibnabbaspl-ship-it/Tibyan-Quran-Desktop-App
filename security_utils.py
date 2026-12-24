@@ -34,16 +34,14 @@ if not hasattr(BaseModel, "model_validate"):
         return cls.parse_obj(obj, **kwargs)
     BaseModel.model_validate = classmethod(_compat_model_validate)
 
-APP_VERSION = "1.0.25"
+APP_VERSION = "1.0.26"
 _SESSION_SECRET = secrets.token_bytes(32)
-
 
 def sign_sheikh_session(sheikh_id: int) -> str:
     """توليد رمز جلسة مُوقّع بـ HMAC-SHA256 للمقرئ بعد التحقق من الرمز السري"""
     payload = str(int(sheikh_id))
     sig = hmac.new(_SESSION_SECRET, payload.encode("utf-8"), hashlib.sha256).hexdigest()
     return f"{payload}.{sig}"
-
 
 def verify_sheikh_session(token: str, sheikh_id: int) -> bool:
     """التحقق من صلاحية رمز الجلسة المُوقّع ومطابقته لمعرّف المقرئ"""
@@ -58,7 +56,6 @@ def verify_sheikh_session(token: str, sheikh_id: int) -> bool:
     except Exception:
         return False
 
-
 def _is_allowed_local_or_lan_host(hostname: str) -> bool:
     if not hostname:
         return False
@@ -72,7 +69,6 @@ def _is_allowed_local_or_lan_host(hostname: str) -> bool:
     except ValueError:
         pass
     return False
-
 
 def validate_lan_peer_url(peer_url: str) -> str:
     """التحقق الصارم من عنوان الشبكة المحلية لمنع هجمات SSRF"""
@@ -90,7 +86,6 @@ def validate_lan_peer_url(peer_url: str) -> str:
     except ValueError:
         raise HTTPException(status_code=403, detail="يُسمح بالمزامنة عبر عناوين IP المحلية (LAN) فقط")
     return peer
-
 
 def verify_local_request(request: Request) -> None:
     """حماية أمنية صارمة تمنع استهداف مسارات النظام الحساسة من مواقع الإنترنت الخارجية أو DNS Rebinding"""
@@ -121,13 +116,11 @@ def verify_local_request(request: Request) -> None:
         except Exception:
             raise HTTPException(status_code=403, detail="ترويسة المرجع غير صالحة")
 
-
 def hash_pin(pin: str) -> str:
     """تشفير الرمز السري للمقرئ باستخدام PBKDF2-HMAC-SHA256 مع ملح عشوائي"""
     salt = secrets.token_hex(16)
     dk = hashlib.pbkdf2_hmac("sha256", pin.encode("utf-8"), salt.encode("utf-8"), 100_000)
     return f"pbkdf2_sha256${salt}${dk.hex()}"
-
 
 def verify_pin(pin: str, stored_hash: str) -> bool:
     """التحقق الآمن من تطابق الرمز السري في زمن ثابت"""
@@ -141,7 +134,6 @@ def verify_pin(pin: str, stored_hash: str) -> bool:
         return hmac.compare_digest(dk.hex(), hex_digest)
     except Exception:
         return False
-
 
 def validate_sync_credentials(sync_id: str, passphrase: str) -> tuple:
     """التحقق الصارم من معرّف المزامنة وقوة كلمة المرور (أحرف كبيرة وصغيرة وأرقام ورمز خاص واحد على الأقل)."""
@@ -160,13 +152,11 @@ def validate_sync_credentials(sync_id: str, passphrase: str) -> tuple:
         )
     return clean_id, clean_pass
 
-
 def derive_sync_secret(sync_id: str, passphrase: str) -> str:
     """اشتقاق سر التشفير الموحد المرتبط بالمعرّف وكلمة المرور دون إرسال كلمة المرور نصاً صريحاً."""
     clean_id = str(sync_id or "").strip().lower()
     clean_pass = str(passphrase or "").strip()
     return f"{clean_id}\n::tibyan-lan-sync-v1::\n{clean_pass}"
-
 
 def compute_sync_id_token(sync_id: str) -> str:
     """بصمة مشفرة أحادية الاتجاه لمعرّف المزامنة تُستخدم في الاكتشاف التلقائي على الشبكة المحلية."""
@@ -174,7 +164,6 @@ def compute_sync_id_token(sync_id: str) -> str:
     if not clean_id:
         return ""
     return hashlib.sha256(f"tibyan-discover-v1:{clean_id}".encode("utf-8")).hexdigest()[:24]
-
 
 def format_lockout_message(status: dict) -> str:
     """صياغة رسالة واضحة للمدة المتبقية لقفل المزامنة التصاعدي."""

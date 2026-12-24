@@ -31,11 +31,9 @@ SENSITIVE_STUDENT_COLS = ("name", "nickname", "phone", "address", "notes")
 
 _active_dek: Optional[bytes] = None
 
-
 def _require_crypto() -> None:
     if not HAS_CRYPTOGRAPHY:
         raise ValueError("مكتبة التشفير (cryptography) غير مثبتة في بيئة التشغيل الحالية")
-
 
 def _derive_key(passphrase: str, salt: bytes, iterations: int = PBKDF2_ITERATIONS) -> bytes:
     """اشتقاق مفتاح تشفير 256-بت من كلمة المرور باستخدام PBKDF2-HMAC-SHA256."""
@@ -50,7 +48,6 @@ def _derive_key(passphrase: str, salt: bytes, iterations: int = PBKDF2_ITERATION
     )
     return kdf.derive(passphrase.encode("utf-8"))
 
-
 def _encrypt_bytes_with_key(plaintext: bytes, key: bytes) -> Dict[str, str]:
     nonce = secrets.token_bytes(12)
     aesgcm = AESGCM(key)
@@ -60,18 +57,15 @@ def _encrypt_bytes_with_key(plaintext: bytes, key: bytes) -> Dict[str, str]:
         "ciphertext": base64.b64encode(ct).decode("ascii"),
     }
 
-
 def _decrypt_bytes_with_key(nonce_b64: str, ciphertext_b64: str, key: bytes) -> bytes:
     nonce = base64.b64decode(nonce_b64)
     ct = base64.b64decode(ciphertext_b64)
     return AESGCM(key).decrypt(nonce, ct, None)
 
-
 def _stdlib_derive_keys(passphrase: str, salt: bytes, iterations: int) -> tuple:
     """اشتقاق مفتاح التشفير ومفتاح المصادقة باستخدام PBKDF2-HMAC-SHA256 المدمجة."""
     dk = hashlib.pbkdf2_hmac("sha256", passphrase.encode("utf-8"), salt, iterations, dklen=64)
     return dk[:32], dk[32:]
-
 
 def _stdlib_ctr_xor(key: bytes, nonce: bytes, data: bytes) -> bytes:
     out = bytearray(len(data))
@@ -85,7 +79,6 @@ def _stdlib_ctr_xor(key: bytes, nonce: bytes, data: bytes) -> bytes:
         offset += 32
         counter += 1
     return bytes(out)
-
 
 def encrypt_bundle(payload: Dict[str, Any], passphrase: str) -> Dict[str, Any]:
     """تشفير حزمة المزامنة أو النسخة الاحتياطية (AES-256-GCM مع بديل قياسي مصادَق)."""
@@ -120,7 +113,6 @@ def encrypt_bundle(payload: Dict[str, Any], passphrase: str) -> Dict[str, Any]:
         "tag": base64.b64encode(tag).decode("ascii"),
     }
 
-
 def decrypt_bundle(envelope: Dict[str, Any], passphrase: str) -> Dict[str, Any]:
     """فك تشفير حزمة المزامنة والتحقق من سلامتها ضد أي عبث."""
     if not isinstance(envelope, dict) or not envelope.get("tibyan_encrypted"):
@@ -144,21 +136,17 @@ def decrypt_bundle(envelope: Dict[str, Any], passphrase: str) -> Dict[str, Any]:
     raw = _decrypt_bytes_with_key(envelope["nonce"], envelope["ciphertext"], key)
     return json.loads(raw.decode("utf-8"))
 
-
 def _get_vault_meta_path() -> str:
     from repositories.core import DB_DIR, DB_PATH
     db_dir = os.path.dirname(os.path.abspath(os.environ.get("QURAN_DB_PATH", DB_PATH))) or DB_DIR
     os.makedirs(db_dir, exist_ok=True)
     return os.path.join(db_dir, "vault_meta.json")
 
-
 def is_vault_enabled() -> bool:
     return os.path.exists(_get_vault_meta_path())
 
-
 def is_vault_unlocked() -> bool:
     return (not is_vault_enabled()) or (_active_dek is not None)
-
 
 def get_vault_status() -> Dict[str, Any]:
     enabled = is_vault_enabled()
@@ -169,7 +157,6 @@ def get_vault_status() -> Dict[str, Any]:
         "kdf": "PBKDF2-HMAC-SHA256",
         "iterations": PBKDF2_ITERATIONS,
     }
-
 
 def encrypt_field_value(value: Optional[str]) -> Optional[str]:
     """تشفير حقل نصي مفرد عند تفعيل الخزنة وفك قفلها."""
@@ -182,7 +169,6 @@ def encrypt_field_value(value: Optional[str]) -> Optional[str]:
     ct = AESGCM(_active_dek).encrypt(nonce, s.encode("utf-8"), None)
     packed = base64.b64encode(nonce + ct).decode("ascii")
     return f"{ENC_PREFIX}{packed}"
-
 
 def decrypt_field_value(value: Optional[str]) -> Optional[str]:
     """فك تشفير حقل نصي مشفّر بالخزنة عند توفر المفتاح."""
@@ -197,11 +183,9 @@ def decrypt_field_value(value: Optional[str]) -> Optional[str]:
     except Exception:
         return value
 
-
 def _generate_recovery_key() -> str:
     parts = [secrets.token_hex(2).upper() for _ in range(4)]
     return "TIBYAN-" + "-".join(parts)
-
 
 def enable_vault_encryption(passphrase: str) -> str:
     """تفعيل التشفير الاختياري، توليد مفتاح الاسترداد، وتشفير حقول الطلاب الحساسة."""
@@ -268,7 +252,6 @@ def enable_vault_encryption(passphrase: str) -> str:
 
     return recovery_key
 
-
 def unlock_vault_encryption(secret: str) -> bool:
     """فتح قفل التشفير باستخدام كلمة المرور أو مفتاح الاسترداد الاحتياطي."""
     global _active_dek
@@ -288,7 +271,6 @@ def unlock_vault_encryption(secret: str) -> bool:
         except Exception:
             continue
     raise ValueError("كلمة المرور أو مفتاح الاسترداد غير صحيح")
-
 
 def disable_vault_encryption(secret: str) -> None:
     """فك تشفير الحقول الحساسة في القاعدة وإيقاف التشفير الاختياري."""

@@ -36,7 +36,6 @@ _ABSENCE_CLEARED_FIELDS = [
     "grade", "revisit_notes",
 ]
 
-
 class SessionModel(BaseModel):
     student_id: int
     session_date: str
@@ -71,7 +70,6 @@ class SessionModel(BaseModel):
     duration_minutes: Optional[int] = None
     duration_display: Optional[str] = None
 
-
 class AppointmentModel(BaseModel):
     student_id: int
     sheikh_id: Optional[int] = None
@@ -85,11 +83,9 @@ class AppointmentModel(BaseModel):
     status: Optional[str] = "scheduled"
     notes: Optional[str] = None
 
-
 class SheikhExcuseModel(BaseModel):
     reason_text: str
     description: Optional[str] = ""
-
 
 class BatchSheikhApologyModel(BaseModel):
     session_date: Optional[str] = None
@@ -97,13 +93,11 @@ class BatchSheikhApologyModel(BaseModel):
     days_window: Optional[int] = 7
     sheikh_id: Optional[int] = None
 
-
 class ScheduleConfigModel(BaseModel):
     sheikh_id: Optional[int] = None
     off_days: List[int]
     require_weekly_activity: Optional[int] = 1
     notes: Optional[str] = None
-
 
 class CustomHolidayModel(BaseModel):
     holiday_date: str
@@ -113,13 +107,11 @@ class CustomHolidayModel(BaseModel):
     apply_to_active_only: Optional[int] = 1
     notes: Optional[str] = None
 
-
 class PreviewHolidayModel(BaseModel):
     holiday_date: str
     sheikh_id: Optional[int] = None
     track_id: Optional[int] = None
     apply_to_active_only: Optional[int] = 1
-
 
 class SheikhTrackCreateModel(BaseModel):
     sheikh_id: int
@@ -135,7 +127,6 @@ class SheikhTrackCreateModel(BaseModel):
     target_period: Optional[str] = ""
     notes: Optional[str] = ""
 
-
 class SheikhTrackUpdateModel(BaseModel):
     track_name: Optional[str] = None
     track_category: Optional[str] = None
@@ -149,7 +140,6 @@ class SheikhTrackUpdateModel(BaseModel):
     target_period: Optional[str] = None
     notes: Optional[str] = None
     is_active: Optional[int] = None
-
 
 class BatchTrackItemModel(BaseModel):
     id: int
@@ -166,11 +156,9 @@ class BatchTrackItemModel(BaseModel):
     notes: Optional[str] = None
     is_active: Optional[int] = None
 
-
 class BatchSheikhTracksUpdateModel(BaseModel):
     sheikh_id: int
     tracks: List[BatchTrackItemModel]
-
 
 for _m in [
     SessionModel, AppointmentModel, SheikhExcuseModel, BatchSheikhApologyModel,
@@ -182,7 +170,6 @@ for _m in [
     except Exception:
         pass
 
-
 def _norm_surah(text: str) -> str:
     if not text:
         return ""
@@ -193,7 +180,6 @@ def _norm_surah(text: str) -> str:
     t = re.sub(r'[ةه]$', 'ة', t)
     t = re.sub(r'[\u064B-\u065F\u0670]', '', t)
     return t.strip()
-
 
 def _get_quran_surah_index(surah_name: Optional[str]) -> int:
     if not surah_name:
@@ -212,7 +198,6 @@ def _get_quran_surah_index(surah_name: Optional[str]) -> int:
             if len(s_norm) >= 3 and (s_norm == norm_input or s_norm in norm_input or norm_input in s_norm):
                 return idx
     return -1
-
 
 def _normalize_session_payload(session_dict: Dict[str, Any], is_update: bool = False) -> None:
     """معالجة موحدة لحالات الغياب والتحقق من مسار التلاوة القرآني أحادي الاتجاه"""
@@ -305,7 +290,6 @@ def _normalize_session_payload(session_dict: Dict[str, Any], is_update: bool = F
     session_dict["from_verse"] = fv
     session_dict["to_verse"] = tv
 
-
 def _link_session_to_appointment(appointment_id: Optional[Any], session_dict: Dict[str, Any], session_id: int) -> None:
     if appointment_id:
         db.link_appointment_to_session(int(appointment_id), session_id)
@@ -317,7 +301,6 @@ def _link_session_to_appointment(appointment_id: Optional[Any], session_dict: Di
     )
     if appts:
         db.link_appointment_to_session(appts[0]["id"], session_id)
-
 
 @router.get("/api/sessions")
 def list_sessions(
@@ -336,7 +319,6 @@ def list_sessions(
         prioritize_recitations=prioritize_recitations,
         sheikh_id=sheikh_id,
     )
-
 
 @router.post("/api/sessions")
 def create_session(session: SessionModel):
@@ -401,7 +383,6 @@ def create_session(session: SessionModel):
     msg = "تم حفظ الجلسة بنجاح وتوثيق أخطاء التجويد في السجل" if attendance_status == "present" else "تم حفظ وتوثيق عذر/غياب الطالب بنجاح"
     return {"id": session_id, "message": msg}
 
-
 # المسارات الثابتة للجلسات قبل {session_id}
 @router.post("/api/sessions/auto-mark-absences")
 def auto_mark_absences(payload: Optional[Dict[str, Any]] = None):
@@ -412,12 +393,10 @@ def auto_mark_absences(payload: Optional[Dict[str, Any]] = None):
         target_date = datetime.date.today().isoformat()
     return db.auto_mark_weekday_absences(target_date)
 
-
 @router.post("/api/sessions/sync-all-absences")
 def sync_all_absences(limit_days: int = Query(30, ge=1, le=365)):
     """مزامنة غياب أيام الأسبوع السابقة لجميع الطلاب الذين لم يقرؤوا في الحلقات النشطة"""
     return db.sync_all_active_weekday_absences(limit_days=limit_days)
-
 
 @router.get("/api/sessions/batch-sheikh-apology/preview")
 def preview_batch_sheikh_apology(
@@ -427,7 +406,6 @@ def preview_batch_sheikh_apology(
 ):
     """معاينة حية وإحصائيات للطلاب المؤهلين والمحميين المحصورة حصرياً بطلاب الشيخ المعني"""
     return db.get_batch_sheikh_apology_preview(target_date=date, days_window=days_window, sheikh_id=sheikh_id)
-
 
 @router.post("/api/sessions/batch-sheikh-apology")
 def post_batch_sheikh_apology(payload: BatchSheikhApologyModel):
@@ -444,14 +422,12 @@ def post_batch_sheikh_apology(payload: BatchSheikhApologyModel):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"تعذر تنفيذ الإجراء الدفعي: {str(e)}")
 
-
 @router.get("/api/sessions/{session_id}")
 def get_session(session_id: int):
     session = db.get_session_by_id(session_id)
     if not session:
         raise HTTPException(status_code=404, detail="الجلسة غير موجودة")
     return session
-
 
 @router.put("/api/sessions/{session_id}")
 def update_session(session_id: int, session: SessionModel):
@@ -471,14 +447,12 @@ def update_session(session_id: int, session: SessionModel):
         raise HTTPException(status_code=404, detail="تعذر التحديث، الجلسة غير موجودة")
     return {"message": "تم تحديث بيانات الجلسة بنجاح"}
 
-
 @router.delete("/api/sessions/{session_id}")
 def delete_session(session_id: int):
     deleted = db.delete_session(session_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="الجلسة غير موجودة")
     return {"message": "تم حذف الجلسة بنجاح"}
-
 
 @router.get("/api/appointments")
 def list_appointments(
@@ -494,7 +468,6 @@ def list_appointments(
         date_str=date, student_id=student_id, sheikh_id=sheikh_id, rawi=rawi, status=status, search=q
     )
 
-
 @router.get("/api/appointments/{appointment_id}")
 def get_appointment(appointment_id: int):
     appt = db.get_appointment_by_id(appointment_id)
@@ -502,12 +475,10 @@ def get_appointment(appointment_id: int):
         raise HTTPException(status_code=404, detail="الموعد غير موجود")
     return appt
 
-
 @router.post("/api/appointments")
 def create_appointment(data: AppointmentModel):
     appt_id = db.create_appointment(data.dict())
     return {"id": appt_id, "message": "تمت إضافة موعد القراءة بنجاح"}
-
 
 @router.put("/api/appointments/{appointment_id}")
 def update_appointment(appointment_id: int, data: AppointmentModel):
@@ -516,14 +487,12 @@ def update_appointment(appointment_id: int, data: AppointmentModel):
         raise HTTPException(status_code=404, detail="الموعد غير موجود")
     return {"message": "تم تحديث موعد القراءة بنجاح"}
 
-
 @router.delete("/api/appointments/{appointment_id}")
 def delete_appointment(appointment_id: int):
     deleted = db.delete_appointment(appointment_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="الموعد غير موجود")
     return {"message": "تم حذف موعد القراءة بنجاح"}
-
 
 @router.patch("/api/appointments/{appointment_id}/status")
 def patch_appointment_status(appointment_id: int, payload: Dict[str, str]):
@@ -535,12 +504,10 @@ def patch_appointment_status(appointment_id: int, payload: Dict[str, str]):
         raise HTTPException(status_code=404, detail="الموعد غير موجود")
     return {"message": "تم تحديث حالة الموعد", "status": new_status}
 
-
 @router.get("/api/schedule/config")
 def get_schedule_configs():
     """الحصول على الإعداد العام وجداول أيام العطل الأسبوعية لجميع المشايخ"""
     return db.get_all_sheikh_workdays_configs()
-
 
 @router.post("/api/schedule/config")
 def save_schedule_config(payload: ScheduleConfigModel):
@@ -552,12 +519,10 @@ def save_schedule_config(payload: ScheduleConfigModel):
         notes=payload.notes,
     )
 
-
 @router.get("/api/schedule/holidays")
 def get_schedule_holidays(sheikh_id: Optional[int] = Query(None), limit: int = Query(50, ge=1, le=200)):
     """استرجاع سجل الإجازات والعطلات الاستثنائية المسجلة"""
     return db.get_custom_holidays(sheikh_id=sheikh_id, limit=limit)
-
 
 @router.post("/api/schedule/preview-holiday")
 def preview_schedule_holiday(payload: PreviewHolidayModel):
@@ -567,7 +532,6 @@ def preview_schedule_holiday(payload: PreviewHolidayModel):
         sheikh_id=payload.sheikh_id,
         apply_to_active_only=payload.apply_to_active_only if payload.apply_to_active_only is not None else 1,
     )
-
 
 @router.post("/api/schedule/holidays")
 def create_schedule_holiday(payload: CustomHolidayModel):
@@ -582,7 +546,6 @@ def create_schedule_holiday(payload: CustomHolidayModel):
         notes=payload.notes,
     )
 
-
 @router.delete("/api/schedule/holidays/{holiday_id}")
 def delete_schedule_holiday(holiday_id: int):
     """حذف وإلغاء إجازة مسجلة"""
@@ -591,12 +554,10 @@ def delete_schedule_holiday(holiday_id: int):
         raise HTTPException(status_code=404, detail=res.get("message", "الإجازة غير موجودة"))
     return res
 
-
 @router.get("/api/sheikh-tracks")
 def get_sheikh_tracks(sheikh_id: Optional[int] = Query(None), include_inactive: bool = Query(False)):
     """جلب قائمة مسارات وحلقات المشايخ (كبار، صغار، نساء...)"""
     return db.get_sheikh_session_tracks(sheikh_id=sheikh_id, include_inactive=include_inactive)
-
 
 @router.post("/api/sheikh-tracks/batch-update")
 def batch_update_sheikh_tracks_api(payload: BatchSheikhTracksUpdateModel):
@@ -607,7 +568,6 @@ def batch_update_sheikh_tracks_api(payload: BatchSheikhTracksUpdateModel):
         raise HTTPException(status_code=400, detail=res.get("message", "فشل الحفظ المجمع"))
     return res
 
-
 @router.get("/api/sheikh-tracks/{track_id}")
 def get_sheikh_track_by_id(track_id: int):
     """جلب تفاصيل مسار قرآني محدد"""
@@ -615,7 +575,6 @@ def get_sheikh_track_by_id(track_id: int):
     if not track:
         raise HTTPException(status_code=404, detail="المسار القرآني غير موجود")
     return track
-
 
 @router.post("/api/sheikh-tracks")
 def create_sheikh_track(payload: SheikhTrackCreateModel):
@@ -636,7 +595,6 @@ def create_sheikh_track(payload: SheikhTrackCreateModel):
         target_period=payload.target_period,
         notes=payload.notes,
     )
-
 
 @router.put("/api/sheikh-tracks/{track_id}")
 def update_sheikh_track(track_id: int, payload: SheikhTrackUpdateModel):
@@ -660,7 +618,6 @@ def update_sheikh_track(track_id: int, payload: SheikhTrackUpdateModel):
         raise HTTPException(status_code=404, detail=res.get("message", "تعذر تحديث المسار"))
     return res
 
-
 @router.delete("/api/sheikh-tracks/{track_id}")
 def delete_sheikh_track(track_id: int, transfer_to: Optional[int] = Query(None)):
     """حذف أو تعطيل مسار قرآني ونقل طلابه لمسار آخر أو فك ارتباطهم بأمان"""
@@ -669,24 +626,20 @@ def delete_sheikh_track(track_id: int, transfer_to: Optional[int] = Query(None))
         raise HTTPException(status_code=400, detail=res.get("message", "تعذر حذف المسار"))
     return res
 
-
 @router.get("/api/sheikh-tracks/{track_id}/students")
 def get_sheikh_track_students(track_id: int):
     """جلب قائمة طلاب حلقة أو درس معين للشيخ"""
     return db.get_circle_students(track_id)
-
 
 @router.get("/api/absence-reasons")
 def list_absence_reasons():
     """أسباب الغياب المصاغة والمرتبة في أبوابها المعيارية"""
     return db.get_all_absence_reasons()
 
-
 @router.get("/api/absence-reasons/sheikh")
 def get_sheikh_absence_reasons():
     """استرجاع قائمة الأعذار الخاصة باعتذار المقرأة والشيخ المقرئ"""
     return db.get_sheikh_absence_reasons()
-
 
 @router.post("/api/absence-reasons/sheikh")
 def create_sheikh_excuse(excuse: SheikhExcuseModel):
@@ -699,7 +652,6 @@ def create_sheikh_excuse(excuse: SheikhExcuseModel):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"تعذر إضافة العذر: {str(e)}")
 
-
 @router.delete("/api/absence-reasons/sheikh/{reason_id}")
 def delete_sheikh_excuse(reason_id: int):
     """حذف عذر من قائمة أعذار الشيخ"""
@@ -707,7 +659,6 @@ def delete_sheikh_excuse(reason_id: int):
     if not deleted:
         raise HTTPException(status_code=404, detail="العذر غير موجود أو تعذر حذفه")
     return {"message": "تم حذف العذر بنجاح من القائمة"}
-
 
 @router.get("/api/attendance/report")
 def attendance_report(
@@ -728,7 +679,6 @@ def attendance_report(
         offset=offset,
         sheikh_id=sheikh_id,
     )
-
 
 @router.get("/api/system/smart-alerts")
 def get_smart_alerts(sheikh_id: Optional[int] = None):
@@ -789,7 +739,6 @@ def get_smart_alerts(sheikh_id: Optional[int] = None):
     finally:
         conn.close()
 
-
 def _ensure_audio_note_column(conn) -> None:
     cur = conn.cursor()
     cur.execute("PRAGMA table_info(sessions);")
@@ -797,7 +746,6 @@ def _ensure_audio_note_column(conn) -> None:
     if "audio_note_path" not in cols:
         cur.execute("ALTER TABLE sessions ADD COLUMN audio_note_path TEXT;")
         conn.commit()
-
 
 @router.post("/api/sessions/{session_id}/audio-note")
 async def upload_session_audio_note(session_id: int, request: Request):
@@ -825,7 +773,6 @@ async def upload_session_audio_note(session_id: int, request: Request):
     finally:
         conn.close()
 
-
 @router.get("/api/sessions/{session_id}/audio-note")
 def get_session_audio_note(session_id: int):
     """استرجاع وتشغيل الملاحظة الصوتية المرتبطة بالجلسة"""
@@ -846,7 +793,6 @@ def get_session_audio_note(session_id: int):
     finally:
         conn.close()
 
-
 @router.delete("/api/sessions/{session_id}/audio-note")
 def delete_session_audio_note(session_id: int):
     """حذف الملاحظة الصوتية المرتبطة بالجلسة"""
@@ -866,18 +812,15 @@ def delete_session_audio_note(session_id: int):
     finally:
         conn.close()
 
-
 class ResolveRevisitModel(BaseModel):
     session_id: int
     resolved_status: str
     resolving_session_id: Optional[int] = None
 
-
 @router.get("/api/students/{student_id}/pending-revisits")
 def get_pending_revisits_endpoint(student_id: int):
     """جلب قائمة كافة مواضع الإعادة والتثبيت المعلقة للطالب"""
     return db.get_student_pending_revisits(student_id)
-
 
 @router.post("/api/sessions/resolve-revisit")
 def resolve_revisit_endpoint(req: ResolveRevisitModel):
@@ -886,4 +829,3 @@ def resolve_revisit_endpoint(req: ResolveRevisitModel):
     if not success:
         raise HTTPException(status_code=404, detail="تعذر تحديث الموضع، الجلسة غير موجودة")
     return {"status": "ok", "session_id": req.session_id, "resolved_status": req.resolved_status}
-

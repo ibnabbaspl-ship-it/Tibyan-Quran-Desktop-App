@@ -18,7 +18,6 @@ setup_isolated_test_db()
 
 import database as db
 
-
 class TestDatabaseIntegrity(unittest.TestCase):
     def setUp(self):
         self.conn = db.get_connection()
@@ -63,7 +62,6 @@ class TestDatabaseIntegrity(unittest.TestCase):
         count2 = conn.execute("SELECT COUNT(*) FROM ayah_fts;").fetchone()[0]
         self.assertEqual(count, count2, "الاتصال المشترك يجب أن يظل نشطاً وفعالاً")
 
-
     def test_albahes_verse_and_tafsirs_data(self):
         """التحقق من استرجاع بيانات الآية الموسوعية والكلمات والتفاسير الستة كاملة بنجاح"""
         # فحص الآية 36 من سورة النساء (32 كلمة و6 تفاسير)
@@ -85,7 +83,6 @@ class TestDatabaseIntegrity(unittest.TestCase):
         """التحقق من مرونة وديناميكية استكشاف مسار قاعدة الباحث في مختلف البيئات"""
         resolved = db.get_resolved_albahes_db_path()
         self.assertTrue(os.path.exists(resolved), f"المسار المستكشف يجب أن يكون موجوداً فعلياً: {resolved}")
-
 
 if __name__ == "__main__":
     unittest.main()

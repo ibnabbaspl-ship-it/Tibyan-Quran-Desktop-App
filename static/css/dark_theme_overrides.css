@@ -257,7 +257,6 @@
   border-color: var(--border-default);
 }
 
-
 /* ==========================================================================
    🕌 المحطة الثانية: منظومة المقرئين وعارض سلاسل الأسانيد القرآنية الملكية
    ========================================================================== */
@@ -477,7 +476,6 @@
   }
 }
 
-
 /* ==========================================================================
    🎓 المحطة الثالثة: منظومة الطلاب وسجلات الحلقات وملف الإنجاز الذكي
    ========================================================================== */
@@ -633,7 +631,6 @@
   color: #ffffff;
   box-shadow: 0 2px 6px rgba(16, 185, 129, 0.35);
 }
-
 
 /* ==========================================================================
    📖 المحطة الرابعة: محرك جلسات التسميع وعارض تقسيمات المصحف الشريف
@@ -1536,6 +1533,24 @@
   color: #ffe4e6 !important;
 }
 
+[data-theme="dark"] .standing-excuse-pill .pill-btn {
+  background-color: rgba(37, 99, 235, 0.14) !important;
+  border-color: rgba(96, 165, 250, 0.35) !important;
+  color: #93c5fd !important;
+}
+
+[data-theme="dark"] .standing-excuse-pill .pill-btn:hover {
+  background-color: rgba(37, 99, 235, 0.24) !important;
+  border-color: #60a5fa !important;
+  color: #dbeafe !important;
+}
+
+[data-theme="dark"] .standing-excuse-pill.is-active .pill-btn {
+  background-color: rgba(37, 99, 235, 0.32) !important;
+  border-color: #3b82f6 !important;
+  color: #eff6ff !important;
+}
+
 [data-theme="dark"] .count-absent {
   background: rgba(225, 29, 72, 0.25) !important;
   color: #fda4af !important;
@@ -2203,12 +2218,6 @@
   border-color: #059669 !important;
 }
 
-
-
-
-
-
-
 /* حقول التاريخ الميلادي في الشريط العلوي والنوافذ المنبثقة بالوضع الليلي */
 [data-theme="dark"] .top-date-picker-box,
 [data-theme="dark"] .modal-date-picker-box {
@@ -2247,7 +2256,6 @@
 [data-theme="dark"] .session-validation-list {
   color: #fcd34d !important;
 }
-
 
 /* ── شريط كلمات الآية التفاعلي في النوافذ المكبّرة (الوضع الداكن) ── */
 [data-theme="dark"] .albahes-maximized-words-bar {

@@ -17,7 +17,6 @@ FORBIDDEN_GIT_TRACKED = {
 FORBIDDEN_GIT_PREFIXES = (".agent/", "backups/", "data/", "build/", "dist/")
 FORBIDDEN_GIT_SUFFIXES = (".iss", ".db-wal", ".db-shm", ".db-journal", ".bak", ".tmp")
 
-
 class TestPortabilityGuard(unittest.TestCase):
     """Ensure the codebase contains zero hardcoded developer machine paths or generated/local Git artifacts."""
 
@@ -79,7 +78,6 @@ class TestPortabilityGuard(unittest.TestCase):
         self.assertIn(f"الإصدار {APP_VERSION}", html)
         self.assertIn(f"(v{APP_VERSION})", html)
         self.assertIn(f"?v={APP_VERSION}", html)
-
 
 if __name__ == "__main__":
     unittest.main()

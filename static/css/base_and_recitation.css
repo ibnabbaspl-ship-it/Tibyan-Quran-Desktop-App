@@ -16,15 +16,11 @@
 
   --primary-bg: #ecfdf5;        /* خلفية خضراء خفيفة */
 
-  
-
   --gold-dark: #92400e;         /* ذهبي معتق */
 
   --gold-base: #d97706;         /* ذهبي عربي */
 
   --gold-light: #fef3c7;        /* خلفية ذهبية هادئة */
-
-  
 
   --slate-900: #0f172a;
 
@@ -42,21 +38,15 @@
 
   --slate-50:  #f8fafc;
 
-  
-
   --red-dark: #991b1b;
 
   --red-light: #fee2e2;
-
-  
 
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
 
   --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.08), 0 2px 4px -2px rgb(0 0 0 / 0.06);
 
   --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.08);
-
-  
 
   --radius-sm: 6px;
 
@@ -1062,6 +1052,39 @@ label {
 
   transform: translateY(-1px);
 
+}
+
+/* --- 3.ب. زر العذر الاستثنائي المستقل (الأزرق النيلي) --- */
+
+button.radio-pill.standing-excuse-pill {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.standing-excuse-pill .pill-btn {
+  background-color: #eff6ff !important;
+  border: 1.5px solid #bfdbfe !important;
+  color: #1d4ed8 !important;
+  font-weight: 700 !important;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.standing-excuse-pill .pill-btn:hover {
+  background-color: #dbeafe !important;
+  border-color: #3b82f6 !important;
+  color: #1e40af !important;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.18) !important;
+}
+
+.standing-excuse-pill.is-active .pill-btn {
+  background-color: #dbeafe !important;
+  border: 2px solid #2563eb !important;
+  color: #1e3a8a !important;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.28) !important;
+  transform: translateY(-1px);
 }
 
 .quick-reason-tags {
@@ -3535,12 +3558,20 @@ body.keyboard-open .modal-overlay.active .modal-body,
   transition: all 0.25s ease;
 }
 
+.live-ayah-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+}
+
 .ayah-header-left-group {
   display: flex;
   align-items: center;
   gap: 0.65rem;
   flex-wrap: wrap;
-  margin-inline-start: auto;
+  width: 100%;
 }
 
 .live-ayah-toggle-badge {
@@ -3596,6 +3627,7 @@ body.keyboard-open .modal-overlay.active .modal-body,
   border-bottom: none !important;
 }
 
+.live-ayah-viewer.is-collapsed .ayah-header-left-group,
 .live-ayah-viewer.is-collapsed .ayah-viewer-actions,
 .live-ayah-viewer.is-collapsed .live-ayah-content {
   display: none !important;
@@ -7267,4 +7299,3 @@ img.tibyan-emoji {
   user-select: none;
   flex-shrink: 0;
 }
-

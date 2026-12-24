@@ -12,7 +12,6 @@ from security_utils import verify_local_request
 
 router = APIRouter()
 
-
 class IjazahModel(BaseModel):
     student_id: int
     date_obtained: str
@@ -30,7 +29,6 @@ class IjazahModel(BaseModel):
     witnesses: Optional[str] = None
     full_text: Optional[str] = None
 
-
 class SheikhSanadModel(BaseModel):
     title: Optional[str] = None
     qari: Optional[str] = ""
@@ -45,7 +43,6 @@ class SheikhSanadModel(BaseModel):
     is_primary: Optional[int] = 0
     notes: Optional[str] = None
 
-
 class IjazahFrameModel(BaseModel):
     name: str
     frame_type: Optional[str] = "css"
@@ -53,7 +50,6 @@ class IjazahFrameModel(BaseModel):
     border_style: Optional[str] = "gold-royal"
     frame_image: Optional[str] = None
     is_default: Optional[int] = 0
-
 
 class SheikhModel(BaseModel):
     name: str
@@ -67,21 +63,17 @@ class SheikhModel(BaseModel):
     is_active: Optional[int] = 1
     gender: Optional[str] = "شيخ"
 
-
 class IjazahTemplateModel(BaseModel):
     template_type: str  # 'ijazah_type' or 'conditions'
     title: Optional[str] = None
     content: str
 
-
 class SheikhPinSetModel(BaseModel):
     new_pin: Optional[str] = None
     current_pin: Optional[str] = None
 
-
 class SheikhPinVerifyModel(BaseModel):
     pin: str = ""
-
 
 for _m in [IjazahModel, SheikhSanadModel, IjazahFrameModel, SheikhModel, IjazahTemplateModel, SheikhPinSetModel, SheikhPinVerifyModel]:
     try:
@@ -89,11 +81,9 @@ for _m in [IjazahModel, SheikhSanadModel, IjazahFrameModel, SheikhModel, IjazahT
     except Exception:
         pass
 
-
 @router.get("/api/ijazah/templates")
 def list_ijazah_templates(template_type: Optional[str] = None):
     return db.get_ijazah_templates(template_type=template_type)
-
 
 @router.post("/api/ijazah/templates")
 def create_ijazah_template(tpl: IjazahTemplateModel):
@@ -101,7 +91,6 @@ def create_ijazah_template(tpl: IjazahTemplateModel):
         raise HTTPException(status_code=400, detail="نص القالب مطلوب")
     t_id = db.create_ijazah_template(tpl.dict())
     return {"id": t_id, "message": "تم حفظ القالب بنجاح في القائمة"}
-
 
 @router.put("/api/ijazah/templates/{template_id}")
 def update_ijazah_template(template_id: int, tpl: IjazahTemplateModel):
@@ -112,7 +101,6 @@ def update_ijazah_template(template_id: int, tpl: IjazahTemplateModel):
         raise HTTPException(status_code=404, detail="القالب غير موجود")
     return {"message": "تم تحديث القالب بنجاح"}
 
-
 @router.delete("/api/ijazah/templates/{template_id}")
 def delete_ijazah_template(template_id: int):
     deleted = db.delete_ijazah_template(template_id)
@@ -120,11 +108,9 @@ def delete_ijazah_template(template_id: int):
         raise HTTPException(status_code=404, detail="القالب غير موجود")
     return {"message": "تم حذف القالب من القائمة"}
 
-
 @router.get("/api/ijazahs")
 def list_ijazahs(student_id: Optional[int] = None, sheikh_id: Optional[int] = None):
     return db.get_all_ijazahs(student_id=student_id, sheikh_id=sheikh_id)
-
 
 @router.get("/api/ijazahs/{ijazah_id}")
 def get_ijazah(ijazah_id: int):
@@ -133,14 +119,12 @@ def get_ijazah(ijazah_id: int):
         raise HTTPException(status_code=404, detail="الإجازة غير موجودة")
     return ij
 
-
 @router.post("/api/ijazahs")
 def create_ijazah(ijazah: IjazahModel):
     if not ijazah.ijazah_type.strip():
         raise HTTPException(status_code=400, detail="نوع الإجازة مطلوب")
     ij_id = db.create_ijazah(ijazah.dict())
     return {"id": ij_id, "message": "تم توثيق الإجازة بنجاح"}
-
 
 @router.put("/api/ijazahs/{ijazah_id}")
 def update_ijazah(ijazah_id: int, ijazah: IjazahModel):
@@ -151,7 +135,6 @@ def update_ijazah(ijazah_id: int, ijazah: IjazahModel):
         raise HTTPException(status_code=404, detail="الإجازة غير موجودة")
     return {"message": "تم تعديل وحفظ بيانات الإجازة بنجاح"}
 
-
 @router.delete("/api/ijazahs/{ijazah_id}")
 def delete_ijazah(ijazah_id: int):
     deleted = db.delete_ijazah(ijazah_id)
@@ -159,30 +142,24 @@ def delete_ijazah(ijazah_id: int):
         raise HTTPException(status_code=404, detail="الإجازة غير موجودة")
     return {"message": "تم حذف الإجازة بنجاح"}
 
-
 class SheikhArchiveRequestModel(BaseModel):
     reason: Optional[str] = ""
     student_action: Optional[str] = "archive_with_sheikh"  # 'archive_with_sheikh' | 'transfer'
     target_sheikh_id: Optional[int] = None
 
-
 class SheikhRestoreRequestModel(BaseModel):
     restore_students: bool = True
 
-
 class ArchiveStudentRestoreModel(BaseModel):
     target_sheikh_id: Optional[int] = None
-
 
 @router.get("/api/sheikhs")
 def list_sheikhs(search: str = ""):
     return db.get_all_sheikhs(search=search)
 
-
 @router.get("/api/sheikhs/deleted")
 def list_deleted_sheikhs():
     return db.get_deleted_sheikhs()
-
 
 @router.get("/api/sheikhs/{sheikh_id}/impact")
 def get_sheikh_impact_endpoint(sheikh_id: int):
@@ -191,7 +168,6 @@ def get_sheikh_impact_endpoint(sheikh_id: int):
         raise HTTPException(status_code=404, detail="الشيخ المقرئ غير موجود")
     return res
 
-
 @router.get("/api/sheikhs/{sheikh_id}")
 def get_sheikh(sheikh_id: int):
     sh = db.get_sheikh_by_id(sheikh_id)
@@ -199,14 +175,12 @@ def get_sheikh(sheikh_id: int):
         raise HTTPException(status_code=404, detail="الشيخ المقرئ غير موجود")
     return sh
 
-
 @router.post("/api/sheikhs")
 def create_sheikh(sheikh: SheikhModel):
     if not sheikh.name.strip():
         raise HTTPException(status_code=400, detail="اسم الشيخ المقرئ مطلوب")
     sheikh_id = db.create_sheikh(sheikh.dict())
     return {"id": sheikh_id, "message": "تمت إضافة الشيخ المقرئ بنجاح"}
-
 
 @router.put("/api/sheikhs/{sheikh_id}")
 def update_sheikh(sheikh_id: int, sheikh: SheikhModel):
@@ -216,7 +190,6 @@ def update_sheikh(sheikh_id: int, sheikh: SheikhModel):
     if not updated:
         raise HTTPException(status_code=404, detail="الشيخ المقرئ غير موجود")
     return {"message": "تم تحديث بيانات الشيخ المقرئ بنجاح"}
-
 
 @router.post("/api/sheikhs/{sheikh_id}/archive")
 def archive_sheikh_endpoint(sheikh_id: int, payload: SheikhArchiveRequestModel):
@@ -232,7 +205,6 @@ def archive_sheikh_endpoint(sheikh_id: int, payload: SheikhArchiveRequestModel):
         raise HTTPException(status_code=400, detail=res.get("message", "تعذر طي القيد"))
     return res
 
-
 @router.delete("/api/sheikhs/{sheikh_id}")
 def delete_sheikh(sheikh_id: int):
     res = db.archive_sheikh_with_triage(sheikh_id=sheikh_id)
@@ -242,7 +214,6 @@ def delete_sheikh(sheikh_id: int):
         raise HTTPException(status_code=400, detail=res.get("message", "تعذر طي القيد"))
     return res
 
-
 @router.post("/api/sheikhs/{sheikh_id}/restore")
 def restore_sheikh_endpoint(sheikh_id: int, payload: Optional[SheikhRestoreRequestModel] = None):
     restore_stus = True if payload is None else bool(payload.restore_students)
@@ -250,7 +221,6 @@ def restore_sheikh_endpoint(sheikh_id: int, payload: Optional[SheikhRestoreReque
     if res.get("not_found"):
         raise HTTPException(status_code=404, detail=res.get("message", "المقرئ غير موجود"))
     return res
-
 
 @router.delete("/api/sheikhs/{sheikh_id}/permanent")
 def permanent_delete_sheikh_endpoint(sheikh_id: int, request: Request):
@@ -264,11 +234,9 @@ def permanent_delete_sheikh_endpoint(sheikh_id: int, request: Request):
         raise HTTPException(status_code=400, detail=res.get("message"))
     return res
 
-
 @router.get("/api/archive/overview")
 def get_archive_overview_endpoint(search: str = "", category: str = "all"):
     return db.get_institutional_archive_overview(search=search, category=category)
-
 
 @router.get("/api/archive/students/{student_id}/dossier")
 def get_archive_student_dossier_endpoint(student_id: int):
@@ -277,14 +245,12 @@ def get_archive_student_dossier_endpoint(student_id: int):
         raise HTTPException(status_code=404, detail="سجل الطالب غير موجود")
     return dossier
 
-
 @router.get("/api/archive/sheikhs/{sheikh_id}/dossier")
 def get_archive_sheikh_dossier_endpoint(sheikh_id: int):
     dossier = db.get_archived_sheikh_dossier(sheikh_id)
     if not dossier:
         raise HTTPException(status_code=404, detail="سجل المقرئ غير موجود")
     return dossier
-
 
 @router.post("/api/archive/students/{student_id}/restore")
 def restore_or_transfer_archive_student_endpoint(student_id: int, payload: Optional[ArchiveStudentRestoreModel] = None):
@@ -295,7 +261,6 @@ def restore_or_transfer_archive_student_endpoint(student_id: int, payload: Optio
     if res.get("requires_active_sheikh"):
         raise HTTPException(status_code=400, detail=res.get("message"))
     return res
-
 
 @router.post("/api/sheikhs/{sheikh_id}/pin")
 def set_sheikh_pin_endpoint(sheikh_id: int, payload: SheikhPinSetModel, request: Request):
@@ -309,7 +274,6 @@ def set_sheikh_pin_endpoint(sheikh_id: int, payload: SheikhPinSetModel, request:
     if res.get("bad_request"):
         raise HTTPException(status_code=400, detail=res.get("message", "الرمز السري غير صالح"))
     return res
-
 
 @router.post("/api/sheikhs/{sheikh_id}/verify-pin")
 def verify_sheikh_pin_endpoint(sheikh_id: int, payload: SheikhPinVerifyModel, response: Response):
@@ -330,11 +294,9 @@ def verify_sheikh_pin_endpoint(sheikh_id: int, payload: SheikhPinVerifyModel, re
     res["session_token"] = token
     return res
 
-
 @router.get("/api/sheikhs/{sheikh_id}/asanid")
 def list_sheikh_asanid(sheikh_id: int):
     return db.get_sheikh_asanid(sheikh_id)
-
 
 @router.post("/api/sheikhs/{sheikh_id}/asanid")
 def create_sheikh_sanad(sheikh_id: int, sanad: SheikhSanadModel):
@@ -351,12 +313,10 @@ def create_sheikh_sanad(sheikh_id: int, sanad: SheikhSanadModel):
     sanad_id = db.create_sheikh_sanad(data)
     return {"id": sanad_id, "message": "تمت إضافة السند الشريف بنجاح"}
 
-
 @router.get("/api/asanid/match/lookup")
 def match_sanad(sheikh_id: int, qari: Optional[str] = None, rawi: Optional[str] = None, tareeq: Optional[str] = None):
     s = db.find_matching_sanad(sheikh_id, qari, rawi, tareeq)
     return s or {}
-
 
 @router.get("/api/asanid/{sanad_id}")
 def get_sanad(sanad_id: int):
@@ -364,7 +324,6 @@ def get_sanad(sanad_id: int):
     if not s:
         raise HTTPException(status_code=404, detail="السند غير موجود")
     return s
-
 
 @router.put("/api/asanid/{sanad_id}")
 def update_sheikh_sanad(sanad_id: int, sanad: SheikhSanadModel):
@@ -378,14 +337,12 @@ def update_sheikh_sanad(sanad_id: int, sanad: SheikhSanadModel):
         raise HTTPException(status_code=404, detail="السند غير موجود")
     return {"message": "تم تحديث السند بنجاح"}
 
-
 @router.delete("/api/asanid/{sanad_id}")
 def delete_sheikh_sanad(sanad_id: int):
     deleted = db.delete_sheikh_sanad(sanad_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="السند غير موجود")
     return {"message": "تم حذف السند بنجاح"}
-
 
 @router.post("/api/asanid/{sanad_id}/set-default")
 def set_default_sanad(sanad_id: int):
@@ -394,17 +351,14 @@ def set_default_sanad(sanad_id: int):
         raise HTTPException(status_code=404, detail="السند غير موجود")
     return {"message": "تم تعيين السند كسند رئيسي معتمد للشيخ بنجاح"}
 
-
 @router.get("/api/ijazah-frames")
 def list_ijazah_frames():
     return db.get_all_ijazah_frames()
-
 
 @router.post("/api/ijazah-frames")
 def create_ijazah_frame(frame: IjazahFrameModel):
     frame_id = db.create_ijazah_frame(frame.dict())
     return {"id": frame_id, "message": "تمت إضافة الإطار الزخرفي بنجاح"}
-
 
 @router.delete("/api/ijazah-frames/{frame_id}")
 def delete_ijazah_frame(frame_id: int):
@@ -412,7 +366,6 @@ def delete_ijazah_frame(frame_id: int):
     if not deleted:
         raise HTTPException(status_code=400, detail="لا يمكن حذف هذا الإطار لأنه إطار نظامي محمي أو غير موجود")
     return {"message": "تم حذف الإطار بنجاح"}
-
 
 @router.get("/api/dashboard/stats")
 def get_dashboard_stats(active_sheikh_id: Optional[int] = None):

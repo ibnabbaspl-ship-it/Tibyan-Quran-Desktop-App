@@ -13,7 +13,6 @@ from typing import Any, Dict, List, Optional
 from repositories.core import DB_PATH, create_automatic_startup_backup, get_connection
 from repositories.migrations import run_migrations
 
-
 def _ensure_sync_uuids(conn: sqlite3.Connection) -> None:
     """ضمان امتلاك كافة السجلات الجديدة لبصمة sync_uuid ووقت التعديل قبل التصدير أو الدمج"""
     run_migrations(conn)
@@ -27,7 +26,6 @@ def _ensure_sync_uuids(conn: sqlite3.Connection) -> None:
                 (str(uuid.uuid4()), now_iso, r[0]),
             )
     conn.commit()
-
 
 def export_sync_bundle(sheikh_id: Optional[int] = None) -> Dict[str, Any]:
     """تصدير حزمة مزامنة ذكية بصيغة JSON تحوي بصمات السجلات وتستثني تجزئة كلمات المرور"""
@@ -71,7 +69,6 @@ def export_sync_bundle(sheikh_id: Optional[int] = None) -> Dict[str, Any]:
     finally:
         conn.close()
 
-
 def _upsert_row(cur: sqlite3.Cursor, table: str, row_id: int, data: Dict[str, Any], allowed_cols: List[str]) -> None:
     cols = [c for c in allowed_cols if c in data and c != "id"]
     if not cols:
@@ -80,7 +77,6 @@ def _upsert_row(cur: sqlite3.Cursor, table: str, row_id: int, data: Dict[str, An
     vals = [data[c] for c in cols] + [row_id]
     cur.execute(f"UPDATE {table} SET {assignments} WHERE id = ?;", vals)
 
-
 def _insert_row(cur: sqlite3.Cursor, table: str, data: Dict[str, Any], allowed_cols: List[str]) -> int:
     cols = [c for c in allowed_cols if c in data and c != "id"]
     placeholders = ", ".join("?" for _ in cols)
@@ -88,7 +84,6 @@ def _insert_row(cur: sqlite3.Cursor, table: str, data: Dict[str, Any], allowed_c
     vals = [data[c] for c in cols]
     cur.execute(f"INSERT INTO {table} ({col_names}) VALUES ({placeholders});", vals)
     return cur.lastrowid
-
 
 def merge_sync_bundle(bundle: Dict[str, Any]) -> Dict[str, Any]:
     """
@@ -256,7 +251,6 @@ def merge_sync_bundle(bundle: Dict[str, Any]) -> Dict[str, Any]:
     finally:
         conn.close()
 
-
 def _session_priority_rank(row: Any) -> int:
     """حساب مرتبة الأولوية للجلسة: الحضور/التلاوة (3) > العذر (2) > الغياب التلقائي/بدون عذر (1)."""
     def _val(key: str) -> str:
@@ -275,9 +269,7 @@ def _session_priority_rank(row: Any) -> int:
         return 2
     return 1
 
-
 LOCKOUT_STAGE_MINUTES = {1: 60, 2: 180, 3: 1440}
-
 
 def _ensure_sync_lockout_table(cur: sqlite3.Cursor) -> None:
     cur.execute(
@@ -291,7 +283,6 @@ def _ensure_sync_lockout_table(cur: sqlite3.Cursor) -> None:
         );
         """
     )
-
 
 def get_sync_lockout_status(scope_key: str, now_dt: Optional[datetime.datetime] = None) -> Dict[str, Any]:
     """قراءة حالة القفل التصاعدي للمزامنة وحساب الثواني المتبقية."""
@@ -325,7 +316,6 @@ def get_sync_lockout_status(scope_key: str, now_dt: Optional[datetime.datetime] 
         }
     finally:
         conn.close()
-
 
 def record_sync_failure(scope_key: str, now_dt: Optional[datetime.datetime] = None) -> Dict[str, Any]:
     """تسجيل محاولة مزامنة فاشلة وتطبيق القفل التصاعدي: 5 أخطاء ← 60 دقيقة ← 3 ساعات ← 24 ساعة."""
@@ -399,7 +389,6 @@ def record_sync_failure(scope_key: str, now_dt: Optional[datetime.datetime] = No
     finally:
         conn.close()
 
-
 def reset_sync_lockout(scope_key: str) -> None:
     """تصفير عداد ومراحل القفل التصاعدي عند نجاح المصادقة والمزامنة."""
     conn = get_connection()
@@ -410,7 +399,6 @@ def reset_sync_lockout(scope_key: str) -> None:
         conn.commit()
     finally:
         conn.close()
-
 
 def _ensure_sync_credentials_table(cur: sqlite3.Cursor) -> None:
     cur.execute(
@@ -424,12 +412,10 @@ def _ensure_sync_credentials_table(cur: sqlite3.Cursor) -> None:
         """
     )
 
-
 def _local_cred_wrap_key() -> str:
     import hashlib
     db_marker = os.path.basename(os.path.abspath(os.environ.get("QURAN_DB_PATH", DB_PATH)))
     return hashlib.sha256(f"tibyan-local-cred-wrap::{db_marker}".encode("utf-8")).hexdigest()
-
 
 def save_local_sync_credentials(sheikh_id: int, sync_id: str, passphrase: str) -> None:
     """حفظ معرّف المزامنة وكلمة المرور مشفرين بـ AES-256-GCM لكل مقرئ على هذا الجهاز."""
@@ -458,7 +444,6 @@ def save_local_sync_credentials(sheikh_id: int, sync_id: str, passphrase: str) -
         conn.commit()
     finally:
         conn.close()
-
 
 def load_local_sync_credentials(sheikh_id: Optional[int] = None) -> List[Dict[str, Any]]:
     """استرجاع وفك تشفير بيانات المزامنة المحفوظة على هذا الجهاز."""
@@ -490,7 +475,6 @@ def load_local_sync_credentials(sheikh_id: Optional[int] = None) -> List[Dict[st
         return result
     finally:
         conn.close()
-
 
 def clear_local_sync_credentials(sheikh_id: Optional[int] = None) -> None:
     """حذف بيانات المزامنة المحفوظة لمقرئ محدد أو للجميع."""

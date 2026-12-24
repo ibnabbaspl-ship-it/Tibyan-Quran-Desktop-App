@@ -3,80 +3,42 @@
 // نظام إدارة التقويم والعطلات الأسبوعية وإجازات المشايخ (Calendar & Holidays)
 
 // =====================================================================
-
 const SCHEDULE_DAYS = [
-
   { id: 5, name: 'السبت' },
-
   { id: 6, name: 'الأحد' },
-
   { id: 0, name: 'الإثنين' },
-
   { id: 1, name: 'الثلاثاء' },
-
   { id: 2, name: 'الأربعاء' },
-
   { id: 3, name: 'الخميس' },
-
   { id: 4, name: 'الجمعة' }
-
 ];
-
 const TRACK_CATEGORY_ICONS = {
-
   'adults': '🎓',
-
   'kids': '🧒',
-
   'women': '🧕',
-
   'special': '⭐',
-
   'general': '🌐'
-
 };
-
 let scheduleState = {
-
   globalConfig: null,
-
   sheikhConfigs: [],
-
   sheikhTracks: [],
-
   currentScope: 'global',
-
   currentTrackId: null,
-
   currentOffDays: [5, 6],
-
   currentWorkDays: [0, 2, 4],
-
   requireWeeklyActivity: 1
-
 };
 
 async function openScheduleHolidaysModal() {
-
   const modal = document.getElementById('scheduleHolidaysModal');
-
   if (!modal) return;
-
   modal.style.display = 'flex';
-
-  
-
   const grantDateInput = document.getElementById('holidayGrantDate');
-
   if (grantDateInput && !grantDateInput.value) {
-
     const today = new Date().toISOString().split('T')[0];
-
     grantDateInput.value = today;
-
   }
-
-  
 
   // مزامنة نطاق التقويم والعطلات تلقائياً مع المقرئ النشط
   if (appState.activeSheikhId) {
@@ -85,135 +47,71 @@ async function openScheduleHolidaysModal() {
     scheduleState.currentScope = 'global';
   }
   switchScheduleTab('workdays');
-
   await loadScheduleConfigs();
-
 }
 
 function closeScheduleHolidaysModal() {
-
   const modal = document.getElementById('scheduleHolidaysModal');
-
   if (modal) modal.style.display = 'none';
-
 }
 
 function switchScheduleTab(tabName) {
-
   const tabs = ['workdays', 'grant', 'log'];
-
   tabs.forEach(t => {
-
     const btn = document.getElementById('tabBtnSchedule' + t.charAt(0).toUpperCase() + t.slice(1));
-
     const content = document.getElementById('tabContentSchedule' + t.charAt(0).toUpperCase() + t.slice(1));
-
     if (btn) {
-
       if (t === tabName) btn.classList.add('active');
-
       else btn.classList.remove('active');
-
     }
-
     if (content) {
-
       content.style.display = (t === tabName) ? 'block' : 'none';
-
     }
-
   });
-
   if (tabName === 'grant') {
-
     updateHolidayPreview();
-
   } else if (tabName === 'log') {
-
     loadScheduleHolidaysLog();
-
   }
-
 }
 
 async function loadScheduleConfigs() {
-
   try {
-
     const [cfgRes, tracksRes] = await Promise.all([
-
       fetch('/api/schedule/config'),
-
       fetch('/api/sheikh-tracks')
-
     ]);
-
     const data = await cfgRes.json();
-
     const tracks = await tracksRes.json();
-
     if (!data.success) throw new Error(data.message || 'فشل تحميل بيانات الجدولة');
-
-    
-
     scheduleState.globalConfig = data.global_config;
-
     scheduleState.sheikhConfigs = data.sheikh_configs || [];
-
     scheduleState.sheikhTracks = Array.isArray(tracks) ? tracks : (tracks.value || []);
-
     scheduleState.tracksDraft = {};
-
     scheduleState.sheikhTracks.forEach(t => {
-
       scheduleState.tracksDraft[t.id] = {
-
         id: t.id,
-
         track_name: t.track_name,
-
         track_category: t.track_category || 'adults',
-
         circle_type: t.circle_type || 'memorization',
-
         lesson_curriculum: t.lesson_curriculum || '',
-
         target_gender: t.target_gender || 'all',
-
         display_order: t.display_order || 0,
-
         target_period: t.target_period || '',
-
         notes: t.notes || '',
-
         work_days: Array.isArray(t.work_days) ? [...t.work_days] : [0, 2, 4],
-
         off_days: Array.isArray(t.off_days) ? [...t.off_days] : [1, 3, 5, 6],
-
         require_weekly_activity: t.require_weekly_activity !== undefined ? t.require_weekly_activity : 1,
-
         is_active: t.is_active !== undefined ? t.is_active : 1
-
       };
-
     });
-
-    
-
     populateScheduleSheikhSelects();
-
     applyScheduleScopeData(scheduleState.currentScope);
-
   } catch (err) {
-
     console.error('Error loading schedule configs:', err);
-
     if (typeof showToast === 'function') showToast('تعذر تحميل إعدادات التقويم والعطلات', 'error');
-
   }
-
 }
-
 
 // =========================================================
 // بطاقة النطاق الذكية للمقرئ المعتمد في نافذة التقويم والعطلات
@@ -221,18 +119,14 @@ async function loadScheduleConfigs() {
 function renderScheduleScopeCard() {
   const container = document.getElementById('scheduleScopeCardContainer');
   if (!container) return;
-
   const activeShId = appState.activeSheikhId;
   const sheikhObj = activeShId ? (appState.sheikhs || []).find(s => s.id === activeShId) : null;
   const sheikhName = sheikhObj ? (sheikhObj.title_kunya ? `${sheikhObj.title_kunya} ${sheikhObj.name}` : sheikhObj.name) : 'المقرئ المعتمد';
-
   let tracksCount = 0;
   if (activeShId && scheduleState.sheikhTracks) {
     tracksCount = scheduleState.sheikhTracks.filter(t => t.sheikh_id === activeShId).length;
   }
-
   const curScope = scheduleState.currentScope || (activeShId ? String(activeShId) : 'global');
-
   if (activeShId && sheikhObj) {
     container.innerHTML = `
       <div style="background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%); border: 1.5px solid #a7f3d0; border-radius: 12px; padding: 1.1rem; box-shadow: 0 2px 6px rgba(16, 185, 129, 0.08);">
@@ -303,7 +197,6 @@ function populateScheduleSheikhSelects() {
   const selectGrant = document.getElementById('holidayGrantSheikhSelect');
   const activeShId = appState.activeSheikhId;
   const sheikhObj = activeShId ? (appState.sheikhs || []).find(s => s.id === activeShId) : null;
-
   if (activeShId && scheduleState.sheikhConfigs.some(s => s.sheikh_id == activeShId)) {
     scheduleState.currentScope = String(activeShId);
   } else if (!activeShId) {
@@ -326,131 +219,69 @@ function populateScheduleSheikhSelects() {
 }
 
 function onScheduleSheikhChange() {
-
   const select = document.getElementById('scheduleSheikhSelect');
-
   if (!select) return;
-
   scheduleState.currentScope = select.value;
-
   scheduleState.currentTrackId = null; // reset track when sheikh changes
-
   applyScheduleScopeData(scheduleState.currentScope);
-
 }
 
 function applyScheduleScopeData(scope) {
-
   const helpEl = document.getElementById('scheduleScopeHelp');
-
   const tracksSection = document.getElementById('sheikhTracksSection');
-
   const trackDetailsCard = document.getElementById('trackDetailsCard');
-
   const notesInput = document.getElementById('scheduleNotesInput');
-
   const reqActCheckbox = document.getElementById('scheduleRequireWeeklyActivity');
-
-  
-
   if (scope === 'global') {
-
     if (tracksSection) tracksSection.style.display = 'none';
-
     if (trackDetailsCard) trackDetailsCard.style.display = 'none';
-
     if (helpEl) helpEl.textContent = 'الإعداد العام يطبق على جميع الطلاب الذين ليس لديهم جدول خاص أو مسار مخصص.';
-
-    
-
     const cfg = scheduleState.globalConfig;
-
     if (cfg) {
-
       scheduleState.currentOffDays = Array.isArray(cfg.off_days) ? [...cfg.off_days] : [5, 6];
-
       scheduleState.requireWeeklyActivity = (cfg.require_weekly_activity !== undefined) ? cfg.require_weekly_activity : 1;
-
       if (notesInput) notesInput.value = cfg.notes || '';
-
       if (reqActCheckbox) reqActCheckbox.checked = (scheduleState.requireWeeklyActivity === 1);
-
     }
-
     renderWeekdayPills();
-
   } else {
 
     // A specific sheikh is selected
-
     const sheikhId = parseInt(scope);
-
     const sheikhTracks = scheduleState.sheikhTracks.filter(t => t.sheikh_id === sheikhId);
-
-    
-
     if (tracksSection) tracksSection.style.display = 'block';
-
     if (helpEl) helpEl.innerHTML = '<span style="color: #0d9488; font-weight: 700;">✅ يمكنك تخصيص أيام وقوانين كل حلقة لهذا الشيخ (كبار، صغار، نساء) أدناه.</span>';
-
     renderSheikhTrackBadges(sheikhTracks);
 
     // If no track selected, select the first one or sheikh general
-
     if (sheikhTracks.length > 0) {
-
       const activeTrack = scheduleState.currentTrackId ? sheikhTracks.find(t => t.id === scheduleState.currentTrackId) : sheikhTracks[0];
-
       selectSheikhTrack(activeTrack ? activeTrack.id : sheikhTracks[0].id);
-
     } else {
-
       if (trackDetailsCard) trackDetailsCard.style.display = 'none';
-
       const cfg = scheduleState.sheikhConfigs.find(s => s.sheikh_id === sheikhId);
-
       if (cfg) {
-
         scheduleState.currentOffDays = Array.isArray(cfg.off_days) ? [...cfg.off_days] : [5, 6];
-
         scheduleState.requireWeeklyActivity = (cfg.require_weekly_activity !== undefined) ? cfg.require_weekly_activity : 1;
-
         if (notesInput) notesInput.value = cfg.notes || '';
-
         if (reqActCheckbox) reqActCheckbox.checked = (scheduleState.requireWeeklyActivity === 1);
-
       }
-
       renderWeekdayPills();
-
     }
-
   }
-
 }
 
 function renderSheikhTrackBadges(tracks) {
-
   const container = document.getElementById('sheikhTrackBadgesList');
-
   if (!container) return;
-
   if (tracks.length === 0) {
-
     container.innerHTML = '<span style="color: #64748b; font-size: 0.85rem;">لا توجد حلقات مخصصة لهذا الشيخ بعد. اضغط على "+ إضافة حلقة جديدة" لإنشاء حلقات الكبار والصغار والنساء.</span>';
-
     return;
-
   }
-
   let html = '';
-
   tracks.forEach(t => {
-
     const icon = TRACK_CATEGORY_ICONS[t.track_category] || '📖';
-
     const isActive = (scheduleState.currentTrackId === t.id) ? 'active' : '';
-
     html += `
 
       <div class="sheikh-track-pill ${isActive}" onclick="selectSheikhTrack(${t.id})" title="اضغط لضبط أيام وقوانين هذه الجلسة">
@@ -464,167 +295,93 @@ function renderSheikhTrackBadges(tracks) {
       </div>
 
     `;
-
   });
-
   container.innerHTML = html;
-
 }
 
 function captureCurrentTrackDraft() {
-
   if (!scheduleState.currentTrackId || !scheduleState.tracksDraft) return;
-
   const tId = scheduleState.currentTrackId;
-
   if (!scheduleState.tracksDraft[tId]) {
-
     const orig = (scheduleState.sheikhTracks || []).find(t => t.id === tId);
-
     if (!orig) return;
-
     scheduleState.tracksDraft[tId] = { ...orig };
-
   }
-
   const nameInput = document.getElementById('scheduleTrackNameInput');
-
   const catSelect = document.getElementById('scheduleTrackCategorySelect');
-
   const periodInput = document.getElementById('scheduleTrackPeriodInput');
-
   const circleTypeSelect = document.getElementById('scheduleTrackCircleTypeSelect');
-
   const genderSelect = document.getElementById('scheduleTrackGenderSelect');
-
   const curriculumInput = document.getElementById('scheduleTrackCurriculumInput');
-
   const notesInput = document.getElementById('scheduleNotesInput');
-
   const reqActCheckbox = document.getElementById('scheduleRequireWeeklyActivity');
-
   if (nameInput) scheduleState.tracksDraft[tId].track_name = nameInput.value.trim();
-
   if (catSelect) scheduleState.tracksDraft[tId].track_category = catSelect.value;
-
   if (periodInput) scheduleState.tracksDraft[tId].target_period = periodInput.value.trim();
-
   if (circleTypeSelect) scheduleState.tracksDraft[tId].circle_type = circleTypeSelect.value;
-
   if (genderSelect) scheduleState.tracksDraft[tId].target_gender = genderSelect.value;
-
   if (curriculumInput) scheduleState.tracksDraft[tId].lesson_curriculum = curriculumInput.value.trim();
-
   if (notesInput) scheduleState.tracksDraft[tId].notes = notesInput.value.trim();
-
   if (reqActCheckbox) scheduleState.tracksDraft[tId].require_weekly_activity = reqActCheckbox.checked ? 1 : 0;
-
   scheduleState.tracksDraft[tId].off_days = [...scheduleState.currentOffDays];
-
   scheduleState.tracksDraft[tId].work_days = [0, 1, 2, 3, 4, 5, 6].filter(d => !scheduleState.currentOffDays.includes(d));
-
 }
 
 function selectSheikhTrack(trackId) {
 
   // Capture current open track draft before switching
-
   captureCurrentTrackDraft();
-
   scheduleState.currentTrackId = trackId;
-
   const track = (scheduleState.tracksDraft && scheduleState.tracksDraft[trackId]) || (scheduleState.sheikhTracks || []).find(t => t.id === trackId);
-
   if (!track) return;
 
   // Highlight badge
-
   const pills = document.querySelectorAll('.sheikh-track-pill');
-
   pills.forEach(p => p.classList.remove('active'));
-
   const currentPill = Array.from(pills).find(p => p.textContent.includes(track.track_name));
-
   if (currentPill) currentPill.classList.add('active');
 
   // Fill track details card
-
   const trackDetailsCard = document.getElementById('trackDetailsCard');
-
   if (trackDetailsCard) trackDetailsCard.style.display = 'block';
 
   // Update header toolbar in card
-
   const trackHeaderIcon = document.getElementById('trackHeaderIcon');
-
   const trackHeaderTitle = document.getElementById('trackHeaderTitle');
-
   const trackHeaderStudentCount = document.getElementById('trackHeaderStudentCount');
-
   if (trackHeaderIcon) trackHeaderIcon.textContent = TRACK_CATEGORY_ICONS[track.track_category] || '📖';
-
   if (trackHeaderTitle) trackHeaderTitle.textContent = track.track_name;
-
   if (trackHeaderStudentCount) trackHeaderStudentCount.textContent = `${track.student_count || 0} طالب`;
-
   const nameInput = document.getElementById('scheduleTrackNameInput');
-
   const catSelect = document.getElementById('scheduleTrackCategorySelect');
-
   const periodInput = document.getElementById('scheduleTrackPeriodInput');
-
   const circleTypeSelect = document.getElementById('scheduleTrackCircleTypeSelect');
-
   const genderSelect = document.getElementById('scheduleTrackGenderSelect');
-
   const curriculumInput = document.getElementById('scheduleTrackCurriculumInput');
-
   const notesInput = document.getElementById('scheduleNotesInput');
-
   const reqActCheckbox = document.getElementById('scheduleRequireWeeklyActivity');
-
   if (nameInput) nameInput.value = track.track_name || '';
-
   if (catSelect) catSelect.value = track.track_category || 'adults';
-
   if (periodInput) periodInput.value = track.target_period || '';
-
   if (circleTypeSelect) circleTypeSelect.value = track.circle_type || 'memorization';
-
   if (genderSelect) genderSelect.value = track.target_gender || 'all';
-
   if (curriculumInput) curriculumInput.value = track.lesson_curriculum || '';
-
   if (notesInput) notesInput.value = track.notes || '';
-
   if (reqActCheckbox) reqActCheckbox.checked = (track.require_weekly_activity === 1);
-
   scheduleState.currentOffDays = Array.isArray(track.off_days) ? [...track.off_days] : [1, 3, 5, 6];
-
   scheduleState.requireWeeklyActivity = track.require_weekly_activity;
-
   renderWeekdayPills();
-
 }
 
 function renderWeekdayPills() {
-
   const container = document.getElementById('weekdayPillsSelector');
-
   if (!container) return;
-
   let html = '';
-
   SCHEDULE_DAYS.forEach(d => {
-
     const isOff = scheduleState.currentOffDays.includes(d.id);
-
     const pillClass = isOff ? 'weekday-pill is-offday' : 'weekday-pill is-workday';
-
     const statusText = isOff ? '🏖️ عطلة رسمية' : '📖 يوم تسميع';
-
     const icon = isOff ? '⏸️' : '▶️';
-
     html += `
 
       <div class="${pillClass}" onclick="toggleWeekday(${d.id})" title="اضغط لتبديل الحالة بين عطلة ويوم تسميع">
@@ -638,53 +395,31 @@ function renderWeekdayPills() {
       </div>
 
     `;
-
   });
-
   container.innerHTML = html;
-
   updateScheduleSummaryBadge();
-
 }
 
 function toggleWeekday(dayId) {
-
   const idx = scheduleState.currentOffDays.indexOf(dayId);
-
   if (idx > -1) {
-
     scheduleState.currentOffDays.splice(idx, 1);
-
   } else {
-
     if (scheduleState.currentOffDays.length >= 6) {
-
       if (typeof showToast === 'function') showToast('يجب إبقاء يوم عمل وتسميع واحد على الأقل في الأسبوع', 'warning');
-
       return;
-
     }
-
     scheduleState.currentOffDays.push(dayId);
-
     scheduleState.currentOffDays.sort((a, b) => a - b);
-
   }
-
   renderWeekdayPills();
-
 }
 
 function updateScheduleSummaryBadge() {
-
   const badge = document.getElementById('scheduleSummaryBadge');
-
   if (!badge) return;
-
   const offNames = SCHEDULE_DAYS.filter(d => scheduleState.currentOffDays.includes(d.id)).map(d => d.name);
-
   const workNames = SCHEDULE_DAYS.filter(d => !scheduleState.currentOffDays.includes(d.id)).map(d => d.name);
-
   badge.innerHTML = `
 
     <div>
@@ -700,611 +435,322 @@ function updateScheduleSummaryBadge() {
     </div>
 
   `;
-
 }
 
 async function saveCurrentScheduleConfig() {
-
   try {
-
     const reqActCheckbox = document.getElementById('scheduleRequireWeeklyActivity');
-
     const notesInput = document.getElementById('scheduleNotesInput');
-
     if (scheduleState.currentTrackId) {
 
       // Update specific track
-
       const nameInput = document.getElementById('scheduleTrackNameInput');
-
       const catSelect = document.getElementById('scheduleTrackCategorySelect');
-
       const periodInput = document.getElementById('scheduleTrackPeriodInput');
-
       const workDays = [0, 1, 2, 3, 4, 5, 6].filter(d => !scheduleState.currentOffDays.includes(d));
-
       const payload = {
-
         track_name: nameInput ? nameInput.value.trim() : '',
-
         track_category: catSelect ? catSelect.value : 'adults',
-
         target_period: periodInput ? periodInput.value.trim() : '',
-
         work_days: workDays,
-
         off_days: scheduleState.currentOffDays,
-
         require_weekly_activity: reqActCheckbox && reqActCheckbox.checked ? 1 : 0,
-
         notes: notesInput ? notesInput.value.trim() : ''
-
       };
-
       const res = await fetch(`/api/sheikh-tracks/${scheduleState.currentTrackId}`, {
-
         method: 'PUT',
-
         headers: { 'Content-Type': 'application/json' },
-
         body: JSON.stringify(payload)
-
       });
-
       const data = await res.json();
-
       if (!data.success) throw new Error(data.message || 'فشل تحديث المسار');
-
       if (typeof showToast === 'function') showToast(`تم حفظ وتحديث جدول حلقة (${payload.track_name}) بنجاح ✅`, 'success');
-
       await loadScheduleConfigs();
-
     } else {
 
       // Update general schedule
-
       const sheikhId = (scheduleState.currentScope === 'global') ? null : parseInt(scheduleState.currentScope);
-
       const payload = {
-
         sheikh_id: sheikhId,
-
         off_days: scheduleState.currentOffDays,
-
         require_weekly_activity: reqActCheckbox && reqActCheckbox.checked ? 1 : 0,
-
         notes: notesInput ? notesInput.value.trim() : ''
-
       };
-
       const res = await fetch('/api/schedule/config', {
-
         method: 'POST',
-
         headers: { 'Content-Type': 'application/json' },
-
         body: JSON.stringify(payload)
-
       });
-
       const data = await res.json();
-
       if (!data.success) throw new Error(data.message || 'فشل حفظ الإعدادات');
-
       if (typeof showToast === 'function') showToast('تم حفظ وتحديث جدول أيام العطلات بنجاح ✅', 'success');
-
       await loadScheduleConfigs();
-
     }
-
   } catch (err) {
-
     console.error('Error saving schedule config:', err);
-
     if (typeof showToast === 'function') showToast('تعذر حفظ جدول العطلات: ' + err.message, 'error');
-
   }
-
 }
 
 function applyCurrentScheduleToAllTracks() {
-
   captureCurrentTrackDraft();
-
   const currentOff = [...scheduleState.currentOffDays];
-
   const currentWork = [0, 1, 2, 3, 4, 5, 6].filter(d => !currentOff.includes(d));
-
   const reqAct = document.getElementById('scheduleRequireWeeklyActivity')?.checked ? 1 : 0;
-
   if (!scheduleState.tracksDraft || Object.keys(scheduleState.tracksDraft).length === 0) {
-
     if (typeof showToast === 'function') showToast('لا توجد حلقات للتعميم عليها', 'warning');
-
     return;
-
   }
-
   let count = 0;
-
   for (const tId in scheduleState.tracksDraft) {
-
     scheduleState.tracksDraft[tId].off_days = [...currentOff];
-
     scheduleState.tracksDraft[tId].work_days = [...currentWork];
-
     scheduleState.tracksDraft[tId].require_weekly_activity = reqAct;
-
     count++;
-
   }
-
   const workNames = currentWork.map(d => {
-
     const dayObj = SCHEDULE_DAYS.find(sd => sd.id === d);
-
     return dayObj ? dayObj.name : d;
-
   }).join('، ');
-
   if (typeof showToast === 'function') {
-
     showToast(`تم تعميم أيام الدوام (${workNames}) على كافة حلقات الشيخ (${count} حلقات)! اضغط "حفظ جميع الحقول" لتثبيتها دفعة واحدة ✅`, 'success');
-
   }
-
 }
 
 async function saveAllSheikhTracksBatch() {
-
   try {
-
     const sheikhSelect = document.getElementById('scheduleSheikhSelect');
-
     const isSheikh = sheikhSelect && sheikhSelect.value !== 'global';
-
-    
-
     if (!isSheikh || !scheduleState.currentSheikhId) {
-
       await saveCurrentScheduleConfig();
-
       return;
-
     }
 
     // Capture latest open inputs
-
     captureCurrentTrackDraft();
-
     const tracksList = Object.values(scheduleState.tracksDraft || {});
-
     if (tracksList.length === 0) {
-
       await saveCurrentScheduleConfig();
-
       return;
-
     }
-
     const payload = {
-
       sheikh_id: scheduleState.currentSheikhId,
-
       tracks: tracksList
-
     };
-
     const res = await fetch('/api/sheikh-tracks/batch-update', {
-
       method: 'POST',
-
       headers: { 'Content-Type': 'application/json' },
-
       body: JSON.stringify(payload)
-
     });
-
     const data = await res.json();
-
     if (!data.success) {
-
       throw new Error(data.message || 'فشل الحفظ المجمع');
-
     }
-
     if (typeof showToast === 'function') {
-
       showToast(`تم حفظ وتحديث جميع حقول (${data.updated_count || tracksList.length}) حلقات دفعة واحدة بنجاح! 💾✨`, 'success');
-
     }
-
     await loadScheduleConfigs();
-
     if (typeof loadAllSheikhTracks === 'function') {
-
       await loadAllSheikhTracks();
-
     }
-
   } catch (err) {
-
     console.error('Error in saveAllSheikhTracksBatch:', err);
-
     if (typeof showToast === 'function') {
-
       showToast('تعذر الحفظ المجمع: ' + err.message, 'error');
-
     }
-
   }
-
 }
 
 // Dialog for creating or editing a track
 
 function openNewTrackDialog(mode = 'create', trackId = null) {
-
   const sheikhSelect = document.getElementById('scheduleSheikhSelect');
-
   if (!sheikhSelect || sheikhSelect.value === 'global') {
-
     if (typeof showToast === 'function') showToast('يرجى اختيار شيخ أولاً لإدارة حلقاته', 'warning');
-
     return;
-
   }
-
   const modal = document.getElementById('newSheikhTrackModal');
-
   const modalTitle = document.getElementById('newSheikhTrackModalTitle');
-
   const modalIcon = document.getElementById('newSheikhTrackModalIcon');
-
   const submitBtn = document.getElementById('btnSubmitSheikhTrack');
-
   const editingIdInput = document.getElementById('editingTrackId');
-
   const newTrackSheikhSelect = document.getElementById('newTrackSheikhSelect');
-
   const nameInput = document.getElementById('newTrackNameInput');
-
   const catSelect = document.getElementById('newTrackCategorySelect');
-
   const circleTypeSelect = document.getElementById('newTrackCircleTypeSelect');
-
   const curriculumInput = document.getElementById('newTrackCurriculumInput');
-
   const genderSelect = document.getElementById('newTrackGenderSelect');
-
   const periodInput = document.getElementById('newTrackPeriodInput');
-
   const notesInput = document.getElementById('newTrackNotesInput');
-
   if (newTrackSheikhSelect) newTrackSheikhSelect.value = sheikhSelect.value;
-
   if (mode === 'edit') {
-
     const targetId = trackId || scheduleState.currentTrackId;
-
     const track = (scheduleState.sheikhTracks || []).find(t => t.id === targetId) || (window.allSheikhTracks || []).find(t => t.id === targetId);
-
     if (!track) {
-
       if (typeof showToast === 'function') showToast('تعذر العثور على بيانات الحلقة المراد تعديلها', 'error');
-
       return;
-
     }
-
     if (editingIdInput) editingIdInput.value = track.id;
-
     if (modalTitle) modalTitle.textContent = `تعديل بيانات الحلقة: ${track.track_name}`;
-
     if (modalIcon) modalIcon.textContent = '✏️';
-
     if (submitBtn) submitBtn.innerHTML = '💾 حفظ التعديلات';
-
     if (newTrackSheikhSelect && track.sheikh_id) newTrackSheikhSelect.value = track.sheikh_id;
-
     if (nameInput) nameInput.value = track.track_name || '';
-
     if (catSelect) catSelect.value = track.track_category || 'adults';
-
     if (circleTypeSelect) circleTypeSelect.value = track.circle_type || 'memorization';
-
     if (curriculumInput) curriculumInput.value = track.lesson_curriculum || '';
-
     if (genderSelect) genderSelect.value = track.target_gender || 'all';
-
     if (periodInput) periodInput.value = track.target_period || '';
-
     if (notesInput) notesInput.value = track.notes || '';
-
   } else {
 
     // Mode create
-
     if (editingIdInput) editingIdInput.value = '';
-
     if (modalTitle) modalTitle.textContent = 'إضافة حلقة جديدة';
-
     if (modalIcon) modalIcon.textContent = '✨';
-
     if (submitBtn) submitBtn.innerHTML = '💾 حفظ وإنشاء الحلقة';
-
     if (nameInput) nameInput.value = '';
-
     if (catSelect) catSelect.value = 'adults';
-
     if (circleTypeSelect) circleTypeSelect.value = 'memorization';
-
     if (curriculumInput) curriculumInput.value = '';
-
     if (genderSelect) genderSelect.value = 'all';
-
     if (periodInput) periodInput.value = '';
-
     if (notesInput) notesInput.value = '';
-
   }
-
   if (modal) modal.style.display = 'flex';
-
   if (nameInput) nameInput.focus();
-
 }
 
 function closeNewTrackDialog() {
-
   const modal = document.getElementById('newSheikhTrackModal');
-
   if (modal) modal.style.display = 'none';
-
 }
 
 function setQuickTrackName(name, category, period) {
-
   const nameInput = document.getElementById('newTrackNameInput');
-
   const catSelect = document.getElementById('newTrackCategorySelect');
-
   const periodInput = document.getElementById('newTrackPeriodInput');
-
   if (nameInput) nameInput.value = name;
-
   if (catSelect) catSelect.value = category;
-
   if (periodInput) periodInput.value = period;
-
 }
 
 async function submitCreateSheikhTrack() {
-
   const editingIdInput = document.getElementById('editingTrackId');
-
   const isEdit = editingIdInput && editingIdInput.value && editingIdInput.value !== '';
-
   const trackId = isEdit ? parseInt(editingIdInput.value) : null;
-
   const sheikhSelect = document.getElementById('newTrackSheikhSelect') || document.getElementById('scheduleSheikhSelect');
-
   const nameInput = document.getElementById('newTrackNameInput');
-
   const catSelect = document.getElementById('newTrackCategorySelect');
-
   const circleTypeSelect = document.getElementById('newTrackCircleTypeSelect');
-
   const curriculumInput = document.getElementById('newTrackCurriculumInput');
-
   const genderSelect = document.getElementById('newTrackGenderSelect');
-
   const periodInput = document.getElementById('newTrackPeriodInput');
-
   const notesInput = document.getElementById('newTrackNotesInput');
-
   if (!nameInput || !nameInput.value.trim()) {
-
     if (typeof showToast === 'function') showToast('يرجى كتابة اسم الحلقة أو الجلسة', 'warning');
-
     if (nameInput) nameInput.focus();
-
     return;
-
   }
-
   const sheikhId = parseInt(sheikhSelect?.value || document.getElementById('scheduleSheikhSelect')?.value || 3);
-
   const trackName = nameInput.value.trim();
-
   const category = catSelect ? catSelect.value : 'adults';
-
   const circleType = circleTypeSelect ? circleTypeSelect.value : 'memorization';
-
   const curriculum = curriculumInput ? curriculumInput.value.trim() : '';
-
   const targetGender = genderSelect ? genderSelect.value : 'all';
-
   const period = periodInput ? periodInput.value.trim() : '';
-
   const notes = notesInput ? notesInput.value.trim() : '';
-
   try {
-
     if (isEdit) {
 
       // PUT update
-
       const payload = {
-
         track_name: trackName,
-
         track_category: category,
-
         circle_type: circleType,
-
         lesson_curriculum: curriculum,
-
         target_gender: targetGender,
-
         target_period: period,
-
         notes: notes
-
       };
-
       const res = await fetch(`/api/sheikh-tracks/${trackId}`, {
-
         method: 'PUT',
-
         headers: { 'Content-Type': 'application/json' },
-
         body: JSON.stringify(payload)
-
       });
-
       const data = await res.json();
-
       if (!res.ok || !data.success) throw new Error(data.detail || data.message || 'فشل تحديث بيانات الحلقة');
-
       if (typeof showToast === 'function') showToast(`تم تعديل بيانات حلقة (${trackName}) بنجاح ✅`, 'success');
-
       closeNewTrackDialog();
 
       // Update draft if present
-
       if (scheduleState.tracksDraft && scheduleState.tracksDraft[trackId]) {
-
         scheduleState.tracksDraft[trackId].track_name = trackName;
-
         scheduleState.tracksDraft[trackId].track_category = category;
-
         scheduleState.tracksDraft[trackId].circle_type = circleType;
-
         scheduleState.tracksDraft[trackId].lesson_curriculum = curriculum;
-
         scheduleState.tracksDraft[trackId].target_gender = targetGender;
-
         scheduleState.tracksDraft[trackId].target_period = period;
-
         scheduleState.tracksDraft[trackId].notes = notes;
-
       }
-
       await loadAllSheikhTracks();
-
       if (typeof loadScheduleConfigs === 'function') await loadScheduleConfigs();
-
       selectSheikhTrack(trackId);
-
       if (typeof renderStudentsTable === 'function') renderStudentsTable();
-
       if (typeof populateSessionCirclesBar === 'function') populateSessionCirclesBar();
-
     } else {
 
       // POST create
-
       let defaultWorkDays = [0, 2, 4];
-
       let defaultOffDays = [1, 3, 5, 6];
-
       if (category === 'kids') {
-
         defaultWorkDays = [0, 2, 4];
-
         defaultOffDays = [1, 3, 5, 6];
-
       } else if (category === 'women') {
-
         defaultWorkDays = [1, 3];
-
         defaultOffDays = [0, 2, 4, 5, 6];
-
       } else if (category === 'matn') {
-
         defaultWorkDays = [4];
-
         defaultOffDays = [0, 1, 2, 3, 5, 6];
-
       }
-
       const payload = {
-
         sheikh_id: sheikhId,
-
         track_name: trackName,
-
         track_category: category,
-
         circle_type: circleType,
-
         lesson_curriculum: curriculum,
-
         target_gender: targetGender,
-
         display_order: 0,
-
         work_days: defaultWorkDays,
-
         off_days: defaultOffDays,
-
         require_weekly_activity: 1,
-
         target_period: period,
-
         notes: notes
-
       };
-
       const res = await fetch('/api/sheikh-tracks', {
-
         method: 'POST',
-
         headers: { 'Content-Type': 'application/json' },
-
         body: JSON.stringify(payload)
-
       });
-
       const data = await res.json();
-
       if (!data.success) throw new Error(data.message || 'فشل إنشاء الحلقة');
-
       if (typeof showToast === 'function') showToast(`تم إنشاء حلقة (${trackName}) بنجاح 🎉`, 'success');
-
       closeNewTrackDialog();
 
-      
-
       // Reload tracks
-
       await loadAllSheikhTracks();
-
       if (window.scheduleState) {
-
         window.scheduleState.currentTrackId = data.track_id;
-
         if (typeof loadScheduleConfigs === 'function') await loadScheduleConfigs();
-
       }
 
-      
-
       // Select this circle in session context bar
-
       if (typeof selectSessionActiveCircle === 'function') selectSessionActiveCircle(data.track_id);
-
     }
-
   } catch (err) {
-
     console.error('Error saving sheikh track:', err);
-
     if (typeof showToast === 'function') showToast('تعذر حفظ الحلقة: ' + err.message, 'error');
-
   }
-
 }
 
 // ----------------------------------------------------
@@ -1314,369 +760,199 @@ async function submitCreateSheikhTrack() {
 // ----------------------------------------------------
 
 function promptDeleteSheikhTrack(trackId = null) {
-
   const targetId = trackId || scheduleState.currentTrackId;
-
   if (!targetId) {
-
     if (typeof showToast === 'function') showToast('يرجى اختيار الحلقة المراد حذفها أولاً', 'warning');
-
     return;
-
   }
-
   const sheikhTracks = scheduleState.sheikhTracks || [];
-
   if (sheikhTracks.length <= 1) {
-
     if (typeof showToast === 'function') showToast('⚠️ لا يمكن حذف هذه الحلقة لأنها الحلقة الوحيدة المتبقية لفضيلة الشيخ.', 'warning');
-
     return;
-
   }
-
   const track = sheikhTracks.find(t => t.id === targetId) || (window.allSheikhTracks || []).find(t => t.id === targetId);
-
   if (!track) {
-
     if (typeof showToast === 'function') showToast('تعذر العثور على بيانات الحلقة', 'error');
-
     return;
-
   }
-
   const modal = document.getElementById('deleteSheikhTrackModal');
-
   const deletingIdInput = document.getElementById('deletingTrackId');
-
   const nameLabel = document.getElementById('deleteTrackNameLabel');
-
   const warningBox = document.getElementById('deleteTrackWarningBox');
-
   const emptyBox = document.getElementById('deleteTrackEmptyBox');
-
   const studentCountSpan = document.getElementById('deleteTrackStudentCount');
-
   const transferSelect = document.getElementById('deleteTrackTransferSelect');
-
   if (deletingIdInput) deletingIdInput.value = track.id;
-
   if (nameLabel) nameLabel.textContent = track.track_name;
-
   const count = track.student_count || 0;
-
   if (studentCountSpan) studentCountSpan.textContent = count;
-
   if (count > 0) {
-
     if (warningBox) warningBox.style.display = 'block';
-
     if (emptyBox) emptyBox.style.display = 'none';
 
     // Populate other tracks of this sheikh
-
     if (transferSelect) {
-
       const otherTracks = sheikhTracks.filter(t => t.id !== targetId);
-
       transferSelect.innerHTML = otherTracks.map(t => `<option value="${t.id}">${t.track_name} (${t.student_count || 0} طالب)</option>`).join('');
-
     }
-
   } else {
-
     if (warningBox) warningBox.style.display = 'none';
-
     if (emptyBox) emptyBox.style.display = 'block';
-
   }
-
   if (modal) modal.style.display = 'flex';
-
 }
 
 function closeDeleteTrackDialog() {
-
   const modal = document.getElementById('deleteSheikhTrackModal');
-
   if (modal) modal.style.display = 'none';
-
 }
 
 function onDeleteTrackActionChange() {
-
   const actionRadio = document.querySelector('input[name="deleteTrackStudentAction"]:checked');
-
   const transferGroup = document.getElementById('deleteTrackTransferGroup');
-
   if (!transferGroup) return;
-
   if (actionRadio && actionRadio.value === 'transfer') {
-
     transferGroup.style.opacity = '1';
-
     transferGroup.style.pointerEvents = 'auto';
-
   } else {
-
     transferGroup.style.opacity = '0.4';
-
     transferGroup.style.pointerEvents = 'none';
-
   }
-
 }
 
 async function executeDeleteSheikhTrack() {
-
   const deletingIdInput = document.getElementById('deletingTrackId');
-
   const trackId = deletingIdInput ? parseInt(deletingIdInput.value) : null;
-
   if (!trackId) return;
-
   const actionRadio = document.querySelector('input[name="deleteTrackStudentAction"]:checked');
-
   const transferSelect = document.getElementById('deleteTrackTransferSelect');
-
   const warningBox = document.getElementById('deleteTrackWarningBox');
-
   const hasStudents = warningBox && warningBox.style.display !== 'none';
-
   let transferTo = null;
-
   if (hasStudents && actionRadio && actionRadio.value === 'transfer' && transferSelect) {
-
     transferTo = transferSelect.value ? parseInt(transferSelect.value) : null;
-
   }
-
   const btnConfirm = document.getElementById('btnConfirmDeleteTrack');
-
   if (btnConfirm) {
-
     btnConfirm.disabled = true;
-
     btnConfirm.innerHTML = 'جاري الحذف...';
-
   }
-
   try {
-
     let url = `/api/sheikh-tracks/${trackId}`;
-
     if (transferTo) url += `?transfer_to=${transferTo}`;
-
     const res = await fetch(url, { method: 'DELETE' });
-
     const data = await res.json();
-
     if (!res.ok || !data.success) {
-
       throw new Error(data.detail || data.message || 'فشل حذف الحلقة');
-
     }
-
     if (typeof showToast === 'function') {
-
       showToast(data.message || 'تم حذف الحلقة بنجاح ✅', 'success');
-
     }
 
     // Clean up draft
-
     if (scheduleState.tracksDraft && scheduleState.tracksDraft[trackId]) {
-
       delete scheduleState.tracksDraft[trackId];
-
     }
-
     closeDeleteTrackDialog();
 
     // Reload tracks
-
     await loadAllSheikhTracks();
 
     // Pick first remaining track for this sheikh
-
     const remaining = (window.allSheikhTracks || []).filter(t => t.sheikh_id === scheduleState.currentSheikhId);
-
     if (remaining.length > 0) {
-
       scheduleState.currentTrackId = remaining[0].id;
-
     } else {
-
       scheduleState.currentTrackId = null;
-
     }
-
     if (typeof loadScheduleConfigs === 'function') await loadScheduleConfigs();
-
     if (typeof renderStudentsTable === 'function') renderStudentsTable();
-
     if (typeof populateSessionCirclesBar === 'function') populateSessionCirclesBar();
-
   } catch (err) {
-
     console.error('Error deleting sheikh track:', err);
-
     if (typeof showToast === 'function') showToast(err.message, 'error');
-
   } finally {
-
     if (btnConfirm) {
-
       btnConfirm.disabled = false;
-
       btnConfirm.innerHTML = '<span>✕</span> تأكيد حذف الحلقة';
-
     }
-
   }
-
 }
 
 // Student Modal Track Population
 
 async function populateModalStudentTracks(sheikhId, selectedTrackId = null) {
-
   const trackSelect = document.getElementById('modalStudentTrackId');
-
   if (!trackSelect) return;
-
   if (!sheikhId) {
-
     trackSelect.innerHTML = '<option value="">-- تتبع الجدول العام للمقرأة --</option>';
-
     return;
-
   }
-
   try {
-
     const res = await fetch(`/api/sheikh-tracks?sheikh_id=${sheikhId}`);
-
     const tracks = await res.json();
-
     if (!Array.isArray(tracks) || tracks.length === 0) {
-
       trackSelect.innerHTML = '<option value="">-- تتبع الجدول العام للشيخ --</option>';
-
       return;
-
     }
-
     let html = '<option value="">-- تتبع الجدول العام للشيخ --</option>';
-
     tracks.forEach(t => {
-
       const icon = TRACK_CATEGORY_ICONS[t.track_category] || '📖';
-
       html += `<option value="${t.id}">${icon} ${t.track_name} (${t.track_category_name})</option>`;
-
     });
-
     trackSelect.innerHTML = html;
-
     if (selectedTrackId) {
-
       trackSelect.value = String(selectedTrackId);
-
     }
-
   } catch (err) {
-
     console.error('Error populating student tracks:', err);
-
   }
-
 }
 
 function onModalStudentSheikhChanged() {
-
   const sheikhSelect = document.getElementById('modalStudentSheikhId');
-
   const shId = sheikhSelect ? sheikhSelect.value : null;
-
   populateModalStudentTracks(shId, null);
-
 }
 
 function setHolidayReason(reason) {
-
   const titleInput = document.getElementById('holidayGrantTitle');
-
   if (titleInput) {
-
     titleInput.value = reason;
-
     updateHolidayPreview();
-
   }
-
 }
 
 async function updateHolidayPreview(showToastNotice = false) {
-
   const dateInput = document.getElementById('holidayGrantDate');
-
   const scopeSelect = document.getElementById('holidayGrantSheikhSelect');
-
   const activeOnlyCheckbox = document.getElementById('holidayApplyActiveOnly');
-
   const previewBox = document.getElementById('holidayPreviewBox');
-
   if (!dateInput || !dateInput.value || !previewBox) return;
-
   try {
-
     let sheikhId = null;
-
     let trackId = null;
-
     if (scopeSelect && scopeSelect.value) {
-
       const parts = scopeSelect.value.split(':');
-
       if (parts[0] === 'sheikh') {
-
         sheikhId = parseInt(parts[1]);
-
       } else if (parts[0] === 'track') {
-
         trackId = parseInt(parts[1]);
-
       }
-
     }
-
     const payload = {
-
       holiday_date: dateInput.value,
-
       sheikh_id: sheikhId,
-
       track_id: trackId,
-
       apply_to_active_only: activeOnlyCheckbox && activeOnlyCheckbox.checked ? 1 : 0
-
     };
-
     const res = await fetch('/api/schedule/preview-holiday', {
-
       method: 'POST',
-
       headers: { 'Content-Type': 'application/json' },
-
       body: JSON.stringify(payload)
-
     });
-
     const data = await res.json();
-
     previewBox.style.display = 'block';
-
     let html = `
 
       <div class="holiday-stat-chips">
@@ -1708,19 +984,12 @@ async function updateHolidayPreview(showToastNotice = false) {
       </div>
 
     `;
-
     if (data.to_excuse_students && data.to_excuse_students.length > 0) {
-
       const studentPills = data.to_excuse_students.map(s => {
-
         const actionLabel = s.action === 'update' ? '(تحديث عذر)' : '(جلسة عذر)';
-
         const trackTag = s.track_name ? ` [${s.track_name}]` : '';
-
         return `<span style="background: #f1f5f9; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.8rem; color: #1e293b; border: 1px solid #cbd5e1;">${s.name}${trackTag} <small style="color: #64748b;">${actionLabel}</small></span>`;
-
       }).join(' ');
-
       html += `
 
         <div style="font-size: 0.82rem; color: #475569; margin-top: 0.5rem;">
@@ -1736,177 +1005,92 @@ async function updateHolidayPreview(showToastNotice = false) {
         </div>
 
       `;
-
     } else {
-
       html += '<p style="margin: 0.4rem 0 0 0; font-size: 0.83rem; color: #64748b;">لا يوجد طلاب مؤهلون للعذر وفق الشروط المحددة.</p>';
-
     }
-
     previewBox.innerHTML = html;
-
     if (showToastNotice && typeof showToast === 'function') {
-
       showToast(`تم فحص المعاينة: ${data.to_excuse_count} مستحق للعذر، و${data.protected_present_count} محمي بالتلاوة.`, 'info');
-
     }
-
   } catch (err) {
-
     console.error('Error fetching holiday preview:', err);
-
   }
-
 }
 
 async function executeGrantHoliday() {
-
   const dateInput = document.getElementById('holidayGrantDate');
-
   const scopeSelect = document.getElementById('holidayGrantSheikhSelect');
-
   const titleInput = document.getElementById('holidayGrantTitle');
-
   const activeOnlyCheckbox = document.getElementById('holidayApplyActiveOnly');
-
   const btn = document.getElementById('btnExecuteHolidayGrant');
-
   if (!dateInput || !dateInput.value) {
-
     if (typeof showToast === 'function') showToast('يرجى تحديد تاريخ الإجازة', 'warning');
-
     return;
-
   }
-
   const title = titleInput ? titleInput.value.trim() : '';
-
   if (!title) {
-
     if (typeof showToast === 'function') showToast('يرجى إدخال عنوان أو سبب الإجازة', 'warning');
-
     if (titleInput) titleInput.focus();
-
     return;
-
   }
-
   let sheikhId = null;
-
   let trackId = null;
-
   if (scopeSelect && scopeSelect.value) {
-
     const parts = scopeSelect.value.split(':');
-
     if (parts[0] === 'sheikh') {
-
       sheikhId = parseInt(parts[1]);
-
     } else if (parts[0] === 'track') {
-
       trackId = parseInt(parts[1]);
-
     }
-
   }
-
   const scopeText = scopeSelect ? scopeSelect.options[scopeSelect.selectedIndex].text : 'كافة حلقات المقرأة';
-
   if (!(await tibyanConfirm(`هل أنت متأكد من اعتماد إجازة: "${title}" بتاريخ ${dateInput.value} لـ (${scopeText})؟\nسيتم رصد العذر الرسمي تلقائياً لجميع الطلاب المستحقين.`, { title: 'اعتماد إجازة رسمية', tone: 'confirm', confirmText: 'اعتماد الإجازة' }))) {
-
     return;
-
   }
-
   try {
-
     if (btn) btn.disabled = true;
-
     const payload = {
-
       holiday_date: dateInput.value,
-
       sheikh_id: sheikhId,
-
       track_id: trackId,
-
       title: title,
-
       apply_to_active_only: activeOnlyCheckbox && activeOnlyCheckbox.checked ? 1 : 0
-
     };
-
     const res = await fetch('/api/schedule/holidays', {
-
       method: 'POST',
-
       headers: { 'Content-Type': 'application/json' },
-
       body: JSON.stringify(payload)
-
     });
-
     const data = await res.json();
-
     if (!data.success) throw new Error(data.message || 'فشل اعتماد الإجازة');
-
     if (typeof showToast === 'function') showToast(`تم اعتماد الإجازة ورصد عذر رسمي لـ ${data.to_excuse_count} من الطلاب بنجاح 🎉`, 'success');
-
-    
-
     if (typeof loadSessions === 'function') loadSessions();
-
     if (typeof loadDashboardStats === 'function') loadDashboardStats();
-
     if (typeof loadAttendanceReport === 'function') loadAttendanceReport();
-
     switchScheduleTab('log');
-
   } catch (err) {
-
     console.error('Error granting holiday:', err);
-
     if (typeof showToast === 'function') showToast('تعذر اعتماد الإجازة: ' + err.message, 'error');
-
   } finally {
-
     if (btn) btn.disabled = false;
-
   }
-
 }
 
 async function loadScheduleHolidaysLog() {
-
   const tbody = document.getElementById('scheduleHolidaysTableBody');
-
   if (!tbody) return;
-
   tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 1.5rem; color: #64748b;">جاري تحميل سجل الإجازات...</td></tr>';
-
   try {
-
     const res = await fetch('/api/schedule/holidays');
-
     const holidays = await res.json();
-
     if (!Array.isArray(holidays) || holidays.length === 0) {
-
       tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 1.5rem; color: #94a3b8;">لا توجد إجازات استثنائية مسجلة حتى الآن.</td></tr>';
-
       return;
-
     }
-
     let html = '';
-
     holidays.forEach(h => {
-
       const activeOnlyBadge = h.apply_to_active_only ? '<span style="background: #fef3c7; color: #92400e; padding: 0.15rem 0.4rem; border-radius: 4px; font-size: 0.72rem; margin-right: 0.4rem;">نشطون فقط</span>' : '';
-
       const safeTitle = (h.title || '').replace(/'/g, "\\'");
-
       html += `
 
         <tr style="border-bottom: 1px solid #f1f5f9;">
@@ -1940,53 +1124,30 @@ async function loadScheduleHolidaysLog() {
         </tr>
 
       `;
-
     });
-
     tbody.innerHTML = html;
-
   } catch (err) {
-
     console.error('Error loading holidays log:', err);
-
     tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 1.5rem; color: #e11d48;">تعذر تحميل سجل الإجازات.</td></tr>';
-
   }
-
 }
 
 async function deleteHolidayRecord(holidayId, title) {
-
   if (!(await tibyanConfirm(`هل أنت متأكد من رغبتك في إلغاء وحذف إجازة: "${title}"؟`, { title: 'إلغاء إجازة رسمية', tone: 'danger', confirmText: 'إلغاء الإجازة' }))) {
-
     return;
-
   }
-
   try {
-
     const res = await fetch(`/api/schedule/holidays/${holidayId}`, {
-
       method: 'DELETE'
-
     });
-
     const data = await res.json();
-
     if (!data.success) throw new Error(data.message || 'فشل حذف الإجازة');
-
     if (typeof showToast === 'function') showToast(data.message || 'تم حذف الإجازة بنجاح', 'success');
-
     loadScheduleHolidaysLog();
-
   } catch (err) {
-
     console.error('Error deleting holiday:', err);
-
     if (typeof showToast === 'function') showToast('تعذر حذف الإجازة: ' + err.message, 'error');
-
   }
-
 }
 
 // تصدير الدوال للنافذة
@@ -2048,187 +1209,102 @@ window.currentSessionCircleId = null;
 window.allSheikhTracks = [];
 
 async function loadAllSheikhTracks() {
-
   try {
-
     const res = await fetch('/api/sheikh-tracks');
-
     if (!res.ok) return;
-
     const data = await res.json();
-
     window.allSheikhTracks = Array.isArray(data) ? data : (data.value || []);
 
-    
-
     // Update circle filter dropdown in students screen
-
     populateFilterCircleSelect();
 
     // Update new track sheikh selector
-
     populateNewTrackSheikhSelect();
 
     // Render circle context bar for active sheikh in recitation screen
-
     const activeShId = document.getElementById('sessSheikhSelect')?.value || document.getElementById('headerSheikhSelect')?.value;
-
     renderSessionCircleContextBar(activeShId);
-
   } catch (err) {
-
     console.error('Error loading sheikh tracks:', err);
-
   }
-
 }
 
 function populateFilterCircleSelect() {
-
   const sel = document.getElementById('filterStudentCircleSelect');
-
   if (!sel) return;
-
   const currentVal = sel.value;
-
   let html = '<option value="">جميع الحلقات والدروس</option>';
-
-  
-
   const sheikhGroups = {};
-
   window.allSheikhTracks.forEach(t => {
-
     if (!sheikhGroups[t.sheikh_name]) sheikhGroups[t.sheikh_name] = [];
-
     sheikhGroups[t.sheikh_name].push(t);
-
   });
-
-  
-
   for (const [shName, tracks] of Object.entries(sheikhGroups)) {
-
     html += `<optgroup label="حلقات ${shName}">`;
-
     tracks.forEach(t => {
-
       html += `<option value="${t.id}">${t.track_name} (${t.student_count || 0})</option>`;
-
     });
-
     html += `</optgroup>`;
-
   }
-
   sel.innerHTML = html;
-
   if (currentVal) sel.value = currentVal;
-
 }
 
 function populateNewTrackSheikhSelect() {
-
   const sel = document.getElementById('newTrackSheikhSelect');
-
   if (!sel || !appState || !appState.sheikhs) return;
-
   const currentVal = sel.value;
-
   sel.innerHTML = appState.sheikhs.map(sh => {
-
     const prefix = sh.title_kunya ? (sh.title_kunya + ' ') : '';
-
     return `<option value="${sh.id}">${prefix}${sh.name}</option>`;
-
   }).join('');
-
   if (currentVal) sel.value = currentVal;
-
 }
 
 function onFilterStudentSheikhChanged() {
-
   const shId = document.getElementById('filterStudentSheikhSelect')?.value;
-
   const circleSel = document.getElementById('filterStudentCircleSelect');
-
   if (circleSel) {
-
     if (!shId) {
-
       populateFilterCircleSelect();
-
     } else {
-
       let html = '<option value="">جميع حلقات الشيخ</option>';
-
       const filteredTracks = window.allSheikhTracks.filter(t => t.sheikh_id == shId);
-
       filteredTracks.forEach(t => {
-
         html += `<option value="${t.id}">${t.track_name} (${t.student_count || 0})</option>`;
-
       });
-
       circleSel.innerHTML = html;
-
     }
-
   }
-
   filterStudents();
-
 }
 
 function renderSessionCircleContextBar(sheikhId = null) {
-
   const container = document.getElementById('sessionCirclePillsList');
-
   const sheikhNameEl = document.getElementById('circleActiveSheikhName');
-
   if (!container) return;
-
   const activeShId = sheikhId ? parseInt(sheikhId) : (parseInt(document.getElementById('sessSheikhSelect')?.value) || null);
 
-  
-
   // Find sheikh name
-
   let shObj = null;
-
   if (activeShId && appState && appState.sheikhs) {
-
     shObj = appState.sheikhs.find(s => s.id === activeShId);
-
   }
-
   if (sheikhNameEl) {
-
     sheikhNameEl.textContent = shObj ? (shObj.title_kunya ? `${shObj.title_kunya} ${shObj.name}` : shObj.name) : 'جميع المشايخ';
-
   }
 
   // Filter tracks
-
   let tracks = window.allSheikhTracks;
-
   if (activeShId) {
-
     tracks = window.allSheikhTracks.filter(t => t.sheikh_id === activeShId);
-
   }
 
   // Calculate total students count
-
   let totalInSheikh = 0;
-
   if (appState && appState.students) {
-
     totalInSheikh = activeShId ? appState.students.filter(s => s.assigned_sheikh_id === activeShId).length : appState.students.length;
-
   }
-
   let html = `
 
     <button type="button" class="circle-switcher-pill ${!window.currentSessionCircleId ? 'active' : ''}" data-track-id="" onclick="selectSessionActiveCircle(null)">
@@ -2242,13 +1318,9 @@ function renderSessionCircleContextBar(sheikhId = null) {
     </button>
 
   `;
-
   tracks.forEach(t => {
-
     const isAct = window.currentSessionCircleId === t.id;
-
     const catClass = t.track_category || 'general';
-
     html += `
 
       <button type="button" class="circle-switcher-pill ${isAct ? 'active' : ''}" data-track-id="${t.id}" onclick="selectSessionActiveCircle(${t.id})" title="${t.notes || t.track_name}">
@@ -2262,107 +1334,60 @@ function renderSessionCircleContextBar(sheikhId = null) {
       </button>
 
     `;
-
   });
-
   container.innerHTML = html;
-
   updateCircleActiveMetaStrip(window.currentSessionCircleId);
-
 }
 
 function updateCircleActiveMetaStrip(trackId) {
-
   const strip = document.getElementById('circleActiveMetaStrip');
-
   if (!strip) return;
-
   if (!trackId) {
-
     strip.style.display = 'none';
-
     return;
-
   }
-
   const track = window.allSheikhTracks.find(t => t.id === trackId);
-
   if (!track) {
-
     strip.style.display = 'none';
-
     return;
-
   }
-
   strip.style.display = 'flex';
-
   const nameEl = document.getElementById('activeCircleNameDisplay');
-
   const catEl = document.getElementById('activeCircleCategoryDisplay');
-
   const periodEl = document.getElementById('activeCirclePeriodDisplay');
-
   const currEl = document.getElementById('activeCircleCurriculumDisplay');
-
   if (nameEl) nameEl.textContent = track.track_name;
-
   if (catEl) {
-
     catEl.textContent = track.track_category_name || track.track_category;
-
     catEl.className = `badge-circle-cat badge-cat-${track.track_category || 'general'}`;
-
   }
-
   if (periodEl) periodEl.textContent = track.target_period ? `⏰ ${track.target_period}` : (track.work_day_names ? `📅 ${track.work_day_names.join('، ')}` : '');
-
   if (currEl) currEl.textContent = track.lesson_curriculum ? `📖 المنهج: ${track.lesson_curriculum}` : (track.notes || '');
-
 }
 
 async function selectSessionActiveCircle(trackId) {
-
   window.currentSessionCircleId = trackId ? parseInt(trackId) : null;
 
-  
-
   // Re-render pills state
-
   const pills = document.querySelectorAll('.circle-switcher-pill');
-
   pills.forEach(p => {
-
     const pId = p.getAttribute('data-track-id');
-
     if ((!trackId && !pId) || (trackId && parseInt(pId) === parseInt(trackId))) {
-
       p.classList.add('active');
-
     } else {
-
       p.classList.remove('active');
-
     }
-
   });
-
   updateCircleActiveMetaStrip(window.currentSessionCircleId);
 
   // Filter student select in recitation form
-
   const sessSelect = document.getElementById('sessStudentSelect');
-
   if (!sessSelect) return;
-
   const activeShId = parseInt(document.getElementById('sessSheikhSelect')?.value) || null;
-
   if (!trackId) {
 
     // Show all students for this sheikh or all
-
     let candidates = appState.students || [];
-
     if (!activeShId) {
       sessSelect.innerHTML = '<option value="">-- يرجى اختيار المقرئ أولاً --</option>';
       sessSelect.value = '';
@@ -2374,71 +1399,40 @@ async function selectSessionActiveCircle(trackId) {
       let candidates = (appState.students || []).filter(s => parseInt(s.assigned_sheikh_id) === activeShId);
       repopulateSessStudentSelectWithList(candidates, '-- اختر الطالب --');
     }
-
   } else {
 
     // Fetch circle students from API or filter
-
     try {
-
       const res = await fetch(`/api/sheikh-tracks/${trackId}/students`);
-
       if (res.ok) {
-
         const circleStudents = await res.json();
-
         repopulateSessStudentSelectWithList(circleStudents, `-- اختر طالباً من (${getTrackName(trackId)}) --`);
-
       } else {
-
         const filtered = (appState.students || []).filter(s => s.assigned_track_id === trackId);
-
         repopulateSessStudentSelectWithList(filtered, `-- اختر طالباً من (${getTrackName(trackId)}) --`);
-
       }
-
     } catch (e) {
-
       const filtered = (appState.students || []).filter(s => s.assigned_track_id === trackId);
-
       repopulateSessStudentSelectWithList(filtered, `-- اختر طالباً من (${getTrackName(trackId)}) --`);
-
     }
 
     // Auto adapt sessLessonTypeSelect based on circle type
-
     const track = window.allSheikhTracks.find(t => t.id === trackId);
-
     const lessonTypeSelect = document.getElementById('sessLessonTypeSelect');
-
     if (track && lessonTypeSelect) {
-
       if (track.circle_type === 'tajweed_matn' || track.track_category === 'matn') {
-
         lessonTypeSelect.value = 'تجويد نظري ومتون علمية';
-
       } else if (track.circle_type === 'revision') {
-
         lessonTypeSelect.value = 'مراجعة صغرى (الماضي القريب)';
-
       } else if (track.circle_type === 'ijazah_sanad') {
-
         lessonTypeSelect.value = 'إقراء بالسند وإجازة';
-
       } else if (track.circle_type === 'recitation_correction') {
-
         lessonTypeSelect.value = 'تصحيح تلاوة وتدبر';
-
       } else {
-
         lessonTypeSelect.value = 'تسميع حفظ جديد';
-
       }
-
     }
-
   }
-
 }
 
 function repopulateSessStudentSelectWithList(studentList, emptyPlaceholder) {
@@ -2452,110 +1446,61 @@ function repopulateSessStudentSelectWithList(studentList, emptyPlaceholder) {
     }
     return;
   }
-
-
   const sessSelect = document.getElementById('sessStudentSelect');
-
   if (!sessSelect) return;
-
   const prevVal = sessSelect.value;
-
   const males = studentList.filter(s => !GenderGrammar.isFemaleStudent(s));
-
   const females = studentList.filter(s => GenderGrammar.isFemaleStudent(s));
-
   const buildOpts = (list) => list.map(s => {
-
     const attend = ` — [${s.present_count || 0} حضور / ${s.total_sessions || 0} جلسة]`;
-
     return `<option value="${s.id}">${s.name}${attend}</option>`;
-
   }).join('');
-
   let html = `<option value="">${emptyPlaceholder}</option>`;
-
   if (males.length > 0) {
-
     html += `<optgroup label="👨 الطلاب (${males.length})">${buildOpts(males)}</optgroup>`;
-
   }
-
   if (females.length > 0) {
-
     html += `<optgroup label="👩 الطالبات (${females.length})">${buildOpts(females)}</optgroup>`;
-
   }
-
   sessSelect.innerHTML = html;
-
   if (prevVal && studentList.some(s => s.id == prevVal)) {
-
     sessSelect.value = prevVal;
-
   }
-
   if (typeof onSessionStudentChanged === 'function') {
-
     onSessionStudentChanged();
-
   }
-
 }
 
 function getTrackName(trackId) {
-
   const t = window.allSheikhTracks.find(tr => tr.id === trackId);
-
   return t ? t.track_name : 'الحلقة';
-
 }
 
 function openNewTrackDialogFromSession() {
-
   const sessSheikhSelect = document.getElementById('sessSheikhSelect');
-
   const targetSheikhId = sessSheikhSelect?.value || (appState?.sheikhs?.[0]?.id || 3);
-
   const newTrackSheikhSelect = document.getElementById('newTrackSheikhSelect');
-
   if (newTrackSheikhSelect) newTrackSheikhSelect.value = targetSheikhId;
-
   openNewTrackDialog();
-
 }
 
 function getStudentCircleTagHtml(student) {
-
   if (!student.assigned_track_id) {
-
     return `<span class="text-muted" style="font-size: 0.8rem; color: #94a3b8;">-</span>`;
-
   }
-
   const track = (Array.isArray(window.allSheikhTracks) ? window.allSheikhTracks : []).find(t => t.id === student.assigned_track_id);
-
   if (!track) {
-
     return `<span class="badge badge-neutral" style="font-size: 0.78rem;">حلقة #${student.assigned_track_id}</span>`;
-
   }
-
   const catClass = track.track_category || 'general';
-
   return `<span class="badge-circle-cat badge-cat-${catClass}" title="${track.sheikh_name}: ${track.track_name}"><span class="pill-dot dot-${catClass}"></span> ${track.track_name}</span>`;
-
 }
 
 // Auto hook into initial load
-
 document.addEventListener('DOMContentLoaded', () => {
-
   setTimeout(() => {
-
     loadAllSheikhTracks();
-
   }, 300);
-
 });
 
 // =====================================================================
@@ -2564,57 +1509,47 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // =====================================================================
 
-async function openStudentActivityReport(studentId) {
-
+async function openStudentActivityReport(studentId, preserveScroll = false) {
   if (!studentId) return;
-
   const modal = document.getElementById('modalStudentActivityReport');
-
   const body = document.getElementById('studentActivityReportBody');
-
   if (!modal || !body) return;
-
   window._currentActivityReportStudentId = studentId;
-
+  const savedScrollTop = preserveScroll ? body.scrollTop : 0;
   modal.style.display = 'flex';
-
   modal.classList.add('active');
-
-  body.innerHTML = '<div class="text-center" style="padding: 2.5rem; color: #64748b; font-size: 0.95rem;">⏳ جارٍ استخراج وتجميع سجلات ونشاط الطالب القرآني الشامل...</div>';
-
+  if (!preserveScroll) {
+    body.innerHTML = '<div class="text-center" style="padding: 2.5rem; color: #64748b; font-size: 0.95rem;">⏳ جارٍ استخراج وتجميع سجلات ونشاط الطالب القرآني الشامل...</div>';
+  }
   try {
-
     const res = await fetch(`/api/students/${studentId}/activity-report`);
-
     if (!res.ok) throw new Error('فشل جلب تقرير نشاط الطالب');
-
     const data = await res.json();
-
     const stu = data.student || {};
-
     const stats = data.statistics || {};
-
     const khatmahs = data.completed_khatmahs || [];
-
     const currBd = data.current_khatmah_breakdown || {};
-
     const ijazahs = data.ijazahs || [];
-
+    const readSum = data.reading_summary || {};
+    const completedKhCount = (data.completed_khatmahs_count !== undefined && data.completed_khatmahs_count !== null)
+      ? data.completed_khatmahs_count
+      : khatmahs.filter(k => k.status !== 'in_progress').length;
+    window._activeActivityReportData = { studentId, student: stu, khatmahs, ijazahs };
     let html = `
 
       <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; margin-bottom: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
 
         <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f1f5f9; padding-bottom: 0.85rem; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
 
-          <div>
+          <div style="min-width: 0;">
 
             <h2 style="margin: 0; color: #065f46; font-size: 1.35rem; font-weight: 800;">${escapeHtml(stu.name)}</h2>
 
-            <div style="color: #64748b; font-size: 0.85rem; margin-top: 0.25rem;">
+            <div style="color: #64748b; font-size: 0.85rem; margin-top: 0.25rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem;">
 
-              <span>الرقم الأكاديمي: <strong>${stu.student_number || stu.id}</strong></span> • 
+              <span>الرقم الأكاديمي: <strong dir="ltr" style="unicode-bidi: isolate; display: inline-block; font-family: monospace; color: #065f46; background: #ecfdf5; padding: 0.05rem 0.45rem; border-radius: 5px; border: 1px solid #a7f3d0;">${escapeHtml(String(stu.student_number || stu.id))}</strong></span> • 
 
-              <span>تاريخ التسجيل: <strong>${stu.enrollment_date || 'غير محدد'}</strong></span> • 
+              <span>تاريخ الانتساب: <strong dir="ltr" style="unicode-bidi: isolate; display: inline-block;">${escapeHtml(stu.enrollment_date || 'غير محدد')}</strong></span> • 
 
               <span>المقرأة: <strong>مقرأة التبيان لعلوم القرآن</strong></span>
 
@@ -2672,51 +1607,28 @@ async function openStudentActivityReport(studentId) {
 
           <div style="background: #fdf4ff; border: 1px solid #f5d0fe; border-radius: 8px; padding: 0.75rem; text-align: center;">
 
-            <div style="font-size: 0.78rem; color: #86198f; font-weight: 700;">الختمات المعتمدة</div>
+            <div style="font-size: 0.78rem; color: #86198f; font-weight: 700;">الختمات المكتملة</div>
 
-            <div style="font-size: 1.3rem; font-weight: 800; color: #a21caf; margin-top: 0.2rem;">${khatmahs.length}</div>
+            <div style="font-size: 1.3rem; font-weight: 800; color: #a21caf; margin-top: 0.2rem;">${completedKhCount}</div>
 
           </div>
 
         </div>
 
-        <div style="font-size: 0.85rem; color: #475569; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; background: #f8fafc; padding: 0.6rem 0.85rem; border-radius: 6px;">
+        <div style="font-size: 0.85rem; color: #475569; display: flex; flex-direction: column; gap: 0.45rem; background: #f8fafc; padding: 0.7rem 0.9rem; border-radius: 6px; border: 1px solid #e2e8f0;">
 
-          <span><strong>الشيخ المشرف الملازم:</strong> ${escapeHtml(stu.sheikh_name || 'غير محدد')}</span>
+          <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
+            <span><strong>الشيخ المشرف الملازم:</strong> ${escapeHtml(stu.sheikh_name || 'غير محدد')}</span>
+            <span><strong>الحلقة والمسار:</strong> ${escapeHtml(stu.track_name || 'حلقة عامة')}</span>
+            <span><strong>القراءة الجارية:</strong> ${escapeHtml(readSum.current_riwayah || stu.target_qiraat || 'حفص عن عاصم')}</span>
+          </div>
 
-          <span><strong>الحلقة والمسار:</strong> ${escapeHtml(stu.track_name || 'حلقة عامة')}</span>
-
-          <span><strong>الرواية المستهدفة:</strong> ${escapeHtml(stu.target_qiraat || 'حفص عن عاصم')}</span>
-
-          <span><strong>أسلوب التسميع المعتمد:</strong> ${escapeHtml(stu.reading_mode || 'القراءة نظراً من المصحف')}</span>
-
-        </div>
-
-      </div>
-
-      <!-- فترات الختمة الجارية -->
-
-      <div style="background: #ffffff; border: 1.5px solid #bbf7d0; border-radius: 10px; padding: 1.25rem; margin-bottom: 1.25rem;">
-
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; flex-wrap: wrap; gap: 0.5rem;">
-
-          <h3 style="margin: 0; color: #065f46; font-size: 1.05rem; font-weight: 800;">📖 فترات التلاوة الموثقة للختمة الحالية (#${data.current_khatmah_number || 1})</h3>
-
-          <span class="badge" style="background: #dcfce7; color: #166534; font-weight: 700;">
-
-            ${currBd.ghaiban_percentage || 0}% غيباً | ${currBd.nazaran_percentage || 0}% نظراً
-
-          </span>
+          <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
+            <span><strong>أسلوب القراءة:</strong> ${escapeHtml(readSum.reading_mode_summary || stu.reading_mode || 'القراءة نظراً من المصحف')}</span>
+            ${(readSum.readings_list && readSum.readings_list.length > 1) ? `<span><strong>القراءات المسجلة (${readSum.readings_list.length}):</strong> ${escapeHtml(readSum.readings_list.join(' • '))}</span>` : ''}
+          </div>
 
         </div>
-
-        <div style="font-size: 0.88rem; color: #334155; margin-bottom: 0.6rem; font-weight: 600;">
-
-          ${escapeHtml(currBd.summary_text || 'لا توجد جلسات مسجلة')}
-
-        </div>
-
-        ${renderIntervalsTable(currBd.intervals || [])}
 
       </div>
 
@@ -2727,20 +1639,21 @@ async function openStudentActivityReport(studentId) {
         <h3 style="margin: 0 0 0.85rem 0; color: #0f172a; font-size: 1.05rem; font-weight: 800;">📚 الأرشيف التاريخي للختمات المعتمدة للطالب</h3>
 
         ${khatmahs.length === 0 ? `
-
           <div style="color: #64748b; font-size: 0.88rem; padding: 0.75rem; background: #f8fafc; border-radius: 6px;">
-
             لا توجد ختمات سابقة مكتملة؛ الطالب يخوض ختمته الأولى حالياً.
-
           </div>
-
         ` : `
-
           <div style="display: flex; flex-direction: column; gap: 0.85rem;">
+            ${khatmahs.map(k => {
+              const isInProg = (k.status === 'in_progress');
+              const isNoIj = (k.status === 'completed_no_ijazah');
+              const borderCol = isInProg ? '#d97706' : (isNoIj ? '#2563eb' : '#059669');
+              const badgeBg = isInProg ? '#fffbeb' : (isNoIj ? '#eff6ff' : '#ecfdf5');
+              const badgeTxt = isInProg ? '#b45309' : (isNoIj ? '#1e40af' : '#065f46');
+              const badgeLbl = isInProg ? '📖 قيد القراءة (جارية)' : (isNoIj ? '🔄 إتمام دون إجازة' : '👑 إتمام مع منح الإجازة بالسند');
+              return `
 
-            ${khatmahs.map(k => `
-
-              <div style="border: 1px solid #e2e8f0; border-right: 5px solid ${k.status === 'completed_no_ijazah' ? '#2563eb' : '#059669'}; border-radius: 8px; padding: 0.95rem; background: #ffffff;">
+              <div style="border: 1px solid #e2e8f0; border-right: 5px solid ${borderCol}; border-radius: 8px; padding: 0.95rem; background: #ffffff;">
 
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.45rem; flex-wrap: wrap; gap: 0.5rem;">
 
@@ -2748,116 +1661,604 @@ async function openStudentActivityReport(studentId) {
 
                     <strong style="color: #0f172a; font-size: 0.95rem;">الختمة رقم (${k.khatmah_number})</strong>
 
-                    <span style="font-size: 0.8rem; color: #64748b; margin-right: 0.5rem;">تاريخ الختم: <strong>${k.completion_date}</strong></span>
+                    ${k.start_date ? `<span style="font-size: 0.8rem; color: #64748b; margin-inline-start: 0.5rem;">البداية: <strong dir="ltr" style="unicode-bidi: isolate; display: inline-block;">${escapeHtml(k.start_date)}</strong></span>` : ''}
+
+                    ${!isInProg ? `<span style="font-size: 0.8rem; color: #64748b; margin-inline-start: 0.5rem;">تاريخ الختم: <strong dir="ltr" style="unicode-bidi: isolate; display: inline-block;">${escapeHtml(k.completion_date || '—')}</strong></span>` : ''}
 
                   </div>
 
-                  <span class="badge" style="background: ${k.status === 'completed_no_ijazah' ? '#eff6ff' : '#ecfdf5'}; color: ${k.status === 'completed_no_ijazah' ? '#1e40af' : '#065f46'}; font-weight: 700;">
-
-                    ${k.status === 'completed_no_ijazah' ? '🔄 إتمام دون إجازة' : '👑 إتمام مع منح الإجازة بالسند'}
-
-                  </span>
+                  <div style="display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap;">
+                    <span class="badge" style="background: ${badgeBg}; color: ${badgeTxt}; font-weight: 700;">
+                      ${badgeLbl}
+                    </span>
+                    <button type="button" class="btn btn-outline btn-sm no-print" onclick="openEditKhatmahFromReport(${k.id})" title="تعديل كافة معلومات هذه الختمة" style="padding: 0.2rem 0.55rem; font-size: 0.78rem;">✏️ تعديل</button>
+                    <button type="button" class="btn btn-outline btn-sm no-print" onclick="deleteKhatmahFromReport(${k.id})" title="حذف توثيق هذه الختمة" style="padding: 0.2rem 0.55rem; font-size: 0.78rem; color: #dc2626; border-color: #fecaca;">✕ حذف</button>
+                  </div>
 
                 </div>
 
                 <div style="font-size: 0.85rem; color: #334155; margin-bottom: 0.45rem;">
 
-                  <strong>الرواية والشيخ:</strong> ${escapeHtml(k.rawi || stu.target_qiraat || 'حفص')} ${k.sheikh_name ? 'بإشراف ' + escapeHtml(k.sheikh_name) : ''}
+                  ${formatKhatmahReadingHtml(k, stu)}${k.sheikh_name ? ` <span style="color: #94a3b8; margin-inline: 0.35rem;">|</span> <strong>بإشراف:</strong> ${escapeHtml(k.sheikh_name)}` : ''}
+                  ${k.reading_mode ? `<span style="margin-inline-start: 0.5rem; color: #047857; font-weight: 600;">(${escapeHtml(k.reading_mode)})</span>` : ''}
 
                 </div>
 
-                ${k.breakdown ? `
-
-                  <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 6px; padding: 0.45rem 0.75rem; font-size: 0.82rem; color: #475569;">
-
-                    <strong>نسب التلاوة:</strong> <span style="color: #047857; font-weight: 700;">${k.breakdown.ghaiban_percentage}% غيباً</span> • <span style="color: #2563eb; font-weight: 700;">${k.breakdown.nazaran_percentage}% نظراً</span> (${k.breakdown.total_present_sessions} جلسة)
-
+                ${(k.recommendations || k.notes) ? `
+                  <div style="font-size: 0.82rem; color: #475569; margin-bottom: 0.25rem; padding: 0.35rem 0.65rem; background: #f8fafc; border-radius: 6px;">
+                    ${k.recommendations ? `<div><strong>التوصيات:</strong> ${escapeHtml(k.recommendations)}</div>` : ''}
+                    ${k.notes ? `<div><strong>الملاحظات:</strong> ${escapeHtml(k.notes)}</div>` : ''}
                   </div>
-
-                  ${renderIntervalsTable(k.breakdown.intervals || [], false)}
-
                 ` : ''}
 
               </div>
 
-            `).join('')}
-
+            `; }).join('')}
           </div>
-
         `}
 
       </div>
 
-      <!-- الإجازات الممنوحة بالسند -->
-
-      ${ijazahs.length > 0 ? `
-
-        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem;">
-
-          <h3 style="margin: 0 0 0.85rem 0; color: #92400e; font-size: 1.05rem; font-weight: 800;">👑 الإجازات القرآنية الموثقة بالسند المتصل</h3>
-
-          <div style="display: flex; flex-direction: column; gap: 0.65rem;">
-
-            ${ijazahs.map(ij => `
-
-              <div style="background: #fffbeb; border: 1px solid #fef3c7; border-radius: 8px; padding: 0.75rem 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
-
-                <div>
-
-                  <strong style="color: #78350f;">${escapeHtml(ij.ijazah_type || 'إجازة قرآنية بالسند المتصل')}</strong>
-
-                  <div style="font-size: 0.8rem; color: #92400e; margin-top: 0.2rem;">
-
-                    <span>المقرئ المجيز: ${escapeHtml(ij.sheikh_name || '')}</span> • 
-
-                    <span>تاريخ المنح: ${ij.date_obtained}</span> • 
-
-                    <span>رقم الوثيقة: ${escapeHtml(ij.certificate_number || 'معتمد')}</span>
-
-                  </div>
-
-                </div>
-
-              </div>
-
-            `).join('')}
-
-          </div>
-
-        </div>
-
-      ` : ''}
-
     `;
-
     body.innerHTML = html;
-
+    if (preserveScroll) {
+      requestAnimationFrame(() => {
+        body.scrollTop = savedScrollTop;
+      });
+    }
   } catch (e) {
-
     body.innerHTML = `<div class="text-center" style="color: #dc2626; padding: 2rem;">خطأ أثناء استخراج تقرير النشاط: ${escapeHtml(e.message)}</div>`;
-
   }
-
 }
 
-function renderIntervalsTable(intervals, isCollapsible = true) {
+function _ensureReportRecordEditModal() {
+  let el = document.getElementById('modalReportRecordEditor');
+  if (el) return el;
+  el = document.createElement('div');
+  el.id = 'modalReportRecordEditor';
+  el.style.cssText = 'display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.62); backdrop-filter: blur(3px); align-items: center; justify-content: center; z-index: 10700;';
+  el.onclick = (e) => { if (e.target === el) closeReportRecordEditModal(); };
+  el.innerHTML = `
+    <div style="max-width: 620px; width: 94%; max-height: 90vh; display: flex; flex-direction: column; background: var(--bg-card, #ffffff); color: var(--text-primary, #1e293b); border: 1px solid var(--border-default, #e2e8f0); border-radius: 14px; overflow: hidden; box-shadow: 0 25px 55px rgba(15, 23, 42, 0.32);">
+      <div id="rreHeader" style="background: linear-gradient(135deg, #065f46 0%, #047857 100%); color: #ffffff; padding: 0.9rem 1.25rem; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;">
+        <h3 id="rreTitle" style="margin: 0; font-size: 1rem; font-weight: 700; color: #ffffff;">تعديل السجل</h3>
+        <button type="button" class="btn-close" onclick="closeReportRecordEditModal()" aria-label="إغلاق" style="color: #ffffff; background: transparent; border: none; font-size: 1.4rem; cursor: pointer;">&times;</button>
+      </div>
+      <div id="rreBody" style="padding: 1.25rem 1.35rem; overflow-y: auto; flex: 1; min-height: 0; background: var(--bg-card, #ffffff);"></div>
+      <div style="padding: 0.85rem 1.3rem; display: flex; align-items: center; justify-content: flex-end; gap: 0.6rem; border-top: 1px solid var(--border-default, #e2e8f0); background: var(--bg-card-header, #f8fafc); flex-shrink: 0;">
+        <button type="button" class="btn btn-outline" onclick="closeReportRecordEditModal()">إلغاء</button>
+        <button type="button" class="btn btn-primary" id="rreSaveBtn">💾 حفظ التعديلات</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(el);
+  return el;
+}
 
-  if (!intervals || intervals.length === 0) {
+function closeReportRecordEditModal() {
+  const el = document.getElementById('modalReportRecordEditor');
+  if (el) el.style.display = 'none';
+}
 
-    return '<div style="font-size: 0.82rem; color: #64748b; margin-top: 0.35rem;">لا توجد فترات تلاوة مسجلة بعد.</div>';
+function _buildSheikhOptionsHtml(selectedId) {
+  const list = (typeof appState !== 'undefined' && Array.isArray(appState.sheikhs)) ? appState.sheikhs : [];
+  let opts = '<option value="">— غير محدد —</option>';
+  list.forEach(sh => {
+    const sel = String(sh.id) === String(selectedId || '') ? 'selected' : '';
+    opts += `<option value="${sh.id}" ${sel}>${escapeHtml(sh.name || '')}</option>`;
+  });
+  return opts;
+}
 
+function _getCanonicalQiraatList() {
+  const ref = (typeof appState !== 'undefined') ? appState.qiraatReference : null;
+  if (Array.isArray(ref)) return ref;
+  if (ref && Array.isArray(ref.reference)) return ref.reference;
+  if (ref && Array.isArray(ref.qiraat)) return ref.qiraat;
+  return [
+    { qari: 'نافع المدني', ruwat: [{ rawi: 'قالون', turuq: ['طريق الشاطبية (أبي نشيط)', 'طريق طيبة النشر'] }, { rawi: 'ورش', turuq: ['طريق الأزرق', 'طريق الأصبهاني', 'طريق الشاطبية'] }] },
+    { qari: 'ابن كثير المكي', ruwat: [{ rawi: 'البزي', turuq: ['طريق الشاطبية (أبي ربيعة)', 'طريق طيبة النشر'] }, { rawi: 'قنبل', turuq: ['طريق الشاطبية (ابن مجاهد)', 'طريق طيبة النشر'] }] },
+    { qari: 'أبو عمرو البصري', ruwat: [{ rawi: 'الدوري عن أبي عمرو', turuq: ['طريق الشاطبية (أبي الزعراء)', 'طريق طيبة النشر'] }, { rawi: 'السوسي', turuq: ['طريق الشاطبية (ابن جرير)', 'طريق طيبة النشر'] }] },
+    { qari: 'ابن عامر الشامي', ruwat: [{ rawi: 'هشام', turuq: ['طريق الشاطبية (الحلواني)', 'طريق طيبة النشر'] }, { rawi: 'ابن ذكوان', turuq: ['طريق الشاطبية (الأخفش)', 'طريق طيبة النشر'] }] },
+    { qari: 'عاصم الكوفي', ruwat: [{ rawi: 'حفص', turuq: ['طريق الشاطبية', 'طريق طيبة النشر (الفيل)', 'طريق طيبة النشر (زرعان)'] }, { rawi: 'شعبة', turuq: ['طريق الشاطبية (يحيى العليمي)', 'طريق طيبة النشر'] }] },
+    { qari: 'حمزة الكوفي', ruwat: [{ rawi: 'خلف عن حمزة', turuq: ['طريق الشاطبية (إدريس)', 'طريق طيبة النشر'] }, { rawi: 'خلاد', turuq: ['طريق الشاطبية (ابن شاذان)', 'طريق طيبة النشر'] }] },
+    { qari: 'الكسائي الكوفي', ruwat: [{ rawi: 'أبو الحارث', turuq: ['طريق الشاطبية (محمد بن يحيى)', 'طريق طيبة النشر'] }, { rawi: 'الدوري عن الكسائي', turuq: ['طريق الشاطبية (جعفر بن محمد)', 'طريق طيبة النشر'] }] },
+    { qari: 'أبو جعفر المدني', ruwat: [{ rawi: 'ابن وردان', turuq: ['طريق الدرة', 'طريق طيبة النشر'] }, { rawi: 'ابن جماز', turuq: ['طريق الدرة', 'طريق طيبة النشر'] }] },
+    { qari: 'يعقوب الحضرمي', ruwat: [{ rawi: 'رويس', turuq: ['طريق الدرة', 'طريق طيبة النشر'] }, { rawi: 'روح', turuq: ['طريق الدرة', 'طريق طيبة النشر'] }] },
+    { qari: 'خلف العاشر', ruwat: [{ rawi: 'إسحاق', turuq: ['طريق الدرة', 'طريق طيبة النشر'] }, { rawi: 'إدريس', turuq: ['طريق الدرة', 'طريق طيبة النشر'] }] },
+  ];
+}
+const _RRE_COLLECTIVE_QIRAAT = [
+  'القراءات السبع',
+  'القراءات الثلاث المتممة للعشر',
+  'القراءات العشر الصغرى',
+  'القراءات العشر الكبرى',
+  'جمع الأربعة الأوائل (نافع وابن كثير وأبو عمرو وابن عامر)',
+];
+const _RRE_COMMON_TURUQ = [
+  'طريق الشاطبية',
+  'طريق الأزرق',
+  'طريق الأزرق بتوسط البدل',
+  'طريق الأزرق بقصر البدل',
+  'طريق الأزرق بأوجه البدل الثلاثة',
+  'طريق الأصبهاني',
+  'طريق الدرة المضية',
+  'طريقي الشاطبية والدرة',
+  'طريق طيبة النشر',
+];
+
+function _populateRreQiraatDropdowns(prefix, initQari, initRawi, initTareeq) {
+  const qSel = document.getElementById(`${prefix}Qari`);
+  const rSel = document.getElementById(`${prefix}Rawi`);
+  const tSel = document.getElementById(`${prefix}Tareeq`);
+  if (!qSel || !rSel || !tSel) return;
+  const list = _getCanonicalQiraatList();
+  function fillQari(selectedQ) {
+    const vals = [];
+    let html = '<option value="">— اختر القارئ / القراءة —</option>';
+    list.forEach(item => {
+      vals.push(item.qari);
+      html += `<option value="${escapeHtml(item.qari)}">${escapeHtml(item.qari)}</option>`;
+    });
+    html += '<optgroup label="الجمع والقراءات المتعددة">';
+    _RRE_COLLECTIVE_QIRAAT.forEach(cq => {
+      vals.push(cq);
+      html += `<option value="${escapeHtml(cq)}">${escapeHtml(cq)}</option>`;
+    });
+    html += '</optgroup>';
+    if (selectedQ && !vals.includes(selectedQ)) {
+      html += `<option value="${escapeHtml(selectedQ)}">${escapeHtml(selectedQ)} (حالي)</option>`;
+    }
+    qSel.innerHTML = html;
+    qSel.value = selectedQ || '';
+  }
+  function fillRawi(qariVal, selectedR) {
+    const vals = [];
+    let html = '<option value="">— اختر الرواية / القراءة —</option>';
+    const foundQ = list.find(item => item.qari === qariVal);
+    if (foundQ && Array.isArray(foundQ.ruwat)) {
+      const fullReadingLabel = `قراءة ${foundQ.qari} كاملة (براوييه)`;
+      vals.push(fullReadingLabel);
+      html += `<option value="${escapeHtml(fullReadingLabel)}">${escapeHtml(fullReadingLabel)}</option>`;
+      foundQ.ruwat.forEach(rw => {
+        vals.push(rw.rawi);
+        html += `<option value="${escapeHtml(rw.rawi)}">${escapeHtml(rw.rawi)}</option>`;
+      });
+    } else if (_RRE_COLLECTIVE_QIRAAT.includes(qariVal)) {
+      vals.push(qariVal);
+      html += `<option value="${escapeHtml(qariVal)}">${escapeHtml(qariVal)}</option>`;
+    } else {
+      list.forEach(item => {
+        const fullReadingLabel = `قراءة ${item.qari}`;
+        vals.push(fullReadingLabel);
+        html += `<option value="${escapeHtml(fullReadingLabel)}">${escapeHtml(fullReadingLabel)}</option>`;
+        (item.ruwat || []).forEach(rw => {
+          vals.push(rw.rawi);
+          html += `<option value="${escapeHtml(rw.rawi)}">${escapeHtml(rw.rawi)}</option>`;
+        });
+      });
+    }
+    if (selectedR && !vals.includes(selectedR)) {
+      html += `<option value="${escapeHtml(selectedR)}">${escapeHtml(selectedR)} (حالي)</option>`;
+    }
+    rSel.innerHTML = html;
+    rSel.value = selectedR || '';
+  }
+  function fillTareeq(qariVal, rawiVal, selectedT) {
+    const vals = [];
+    let html = '<option value="">— اختر الطريق —</option>';
+    const foundQ = list.find(item => item.qari === qariVal);
+    const foundR = foundQ && Array.isArray(foundQ.ruwat)
+      ? foundQ.ruwat.find(rw => rw.rawi === rawiVal)
+      : null;
+    const turuqList = (foundR && Array.isArray(foundR.turuq) && foundR.turuq.length)
+      ? [...foundR.turuq, ..._RRE_COMMON_TURUQ.filter(t => !foundR.turuq.includes(t))]
+      : _RRE_COMMON_TURUQ;
+    turuqList.forEach(tr => {
+      if (!vals.includes(tr)) {
+        vals.push(tr);
+        html += `<option value="${escapeHtml(tr)}">${escapeHtml(tr)}</option>`;
+      }
+    });
+    if (selectedT && !vals.includes(selectedT)) {
+      html += `<option value="${escapeHtml(selectedT)}">${escapeHtml(selectedT)} (حالي)</option>`;
+    }
+    tSel.innerHTML = html;
+    tSel.value = selectedT || '';
+  }
+  fillQari(initQari || '');
+  fillRawi(initQari || '', initRawi || '');
+  fillTareeq(initQari || '', initRawi || '', initTareeq || '');
+  qSel.onchange = () => {
+    fillRawi(qSel.value, '');
+    fillTareeq(qSel.value, '', '');
+  };
+  rSel.onchange = () => {
+    fillTareeq(qSel.value, rSel.value, tSel.value);
+  };
+}
+
+function openEditKhatmahFromReport(khatmahId) {
+  const state = window._activeActivityReportData || {};
+  const k = (state.khatmahs || []).find(item => String(item.id) === String(khatmahId));
+  if (!k) return;
+  const modal = _ensureReportRecordEditModal();
+  const titleEl = document.getElementById('rreTitle');
+  const bodyEl = document.getElementById('rreBody');
+  const saveBtn = document.getElementById('rreSaveBtn');
+  if (titleEl) titleEl.textContent = `✏️ تعديل بيانات الختمة رقم (${k.khatmah_number || ''})`;
+  if (bodyEl) {
+    bodyEl.innerHTML = `
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.85rem;">
+        <div class="form-group">
+          <label for="rreKhNumber">رقم الختمة:</label>
+          <input type="number" id="rreKhNumber" class="form-input" min="1" value="${escapeHtml(String(k.khatmah_number || 1))}">
+        </div>
+        <div class="form-group">
+          <label for="rreKhStatus">حالة الختمة:</label>
+          <select id="rreKhStatus" class="form-input">
+            <option value="completed_with_ijazah" ${k.status === 'completed_with_ijazah' ? 'selected' : ''}>👑 إتمام مع منح الإجازة بالسند</option>
+            <option value="completed_no_ijazah" ${k.status === 'completed_no_ijazah' ? 'selected' : ''}>🔄 إتمام دون إجازة</option>
+            <option value="in_progress" ${k.status === 'in_progress' ? 'selected' : ''}>📖 قيد القراءة (جارية لم تكتمل بعد)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="rreKhStartDate">تاريخ البداية:</label>
+          <input type="date" id="rreKhStartDate" class="form-input" value="${escapeHtml((k.start_date || '').slice(0, 10))}">
+        </div>
+        <div class="form-group">
+          <label for="rreKhCompletionDate">تاريخ الختم:</label>
+          <input type="date" id="rreKhCompletionDate" class="form-input" value="${escapeHtml((k.completion_date || '').slice(0, 10))}">
+        </div>
+        <div class="form-group">
+          <label for="rreKhQari">القارئ / القراءة:</label>
+          <select id="rreKhQari" class="form-input"></select>
+        </div>
+        <div class="form-group">
+          <label for="rreKhRawi">الرواية:</label>
+          <select id="rreKhRawi" class="form-input"></select>
+        </div>
+        <div class="form-group">
+          <label for="rreKhTareeq">الطريق:</label>
+          <select id="rreKhTareeq" class="form-input"></select>
+        </div>
+        <div class="form-group">
+          <label for="rreKhReadingMode">طريقة التلاوة:</label>
+          <select id="rreKhReadingMode" class="form-input">
+            <option value="" ${!k.reading_mode ? 'selected' : ''}>— غير محددة —</option>
+            <option value="القراءة غيباً من الحفظ" ${(k.reading_mode || '').includes('غيب') ? 'selected' : ''}>القراءة غيباً من الحفظ</option>
+            <option value="القراءة نظراً من المصحف" ${(k.reading_mode || '').includes('نظر') ? 'selected' : ''}>القراءة نظراً من المصحف</option>
+          </select>
+        </div>
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <label for="rreKhSheikhId">الشيخ المشرف:</label>
+          <select id="rreKhSheikhId" class="form-input">${_buildSheikhOptionsHtml(k.sheikh_id)}</select>
+        </div>
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <label for="rreKhRecommendations">التوصيات:</label>
+          <textarea id="rreKhRecommendations" class="form-input" rows="2" placeholder="توصيات الشيخ بعد الختمة...">${escapeHtml(k.recommendations || '')}</textarea>
+        </div>
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <label for="rreKhNotes">الملاحظات:</label>
+          <textarea id="rreKhNotes" class="form-input" rows="2" placeholder="ملاحظات إضافية...">${escapeHtml(k.notes || '')}</textarea>
+        </div>
+      </div>
+    `;
+    _populateRreQiraatDropdowns('rreKh', k.qari || '', k.rawi || '', k.tareeq || '');
+  }
+  if (saveBtn) {
+    saveBtn.onclick = () => saveEditedKhatmahFromReport(k.id);
+  }
+  modal.style.display = 'flex';
+}
+const _TIBYAN_IMAMS_RUWAT_MAP = [
+  { key: 'نافع', imam: 'نافع المدني', ruwat: 'قالون وورش' },
+  { key: 'ابن كثير', imam: 'ابن كثير المكي', ruwat: 'البزي وقنبل' },
+  { key: 'ابو عمرو', imam: 'أبو عمرو البصري', ruwat: 'الدوري والسوسي' },
+  { key: 'ابي عمرو', imam: 'أبو عمرو البصري', ruwat: 'الدوري والسوسي' },
+  { key: 'ابن عامر', imam: 'ابن عامر الشامي', ruwat: 'هشام وابن ذكوان' },
+  { key: 'عاصم', imam: 'عاصم الكوفي', ruwat: 'شعبة وحفص' },
+  { key: 'حمزه', imam: 'حمزة الكوفي', ruwat: 'خلف وخلاد' },
+  { key: 'الكسائي', imam: 'الكسائي الكوفي', ruwat: 'أبو الحارث والدوري' },
+  { key: 'ابو جعفر', imam: 'أبو جعفر المدني', ruwat: 'ابن وردان وابن جماز' },
+  { key: 'ابي جعفر', imam: 'أبو جعفر المدني', ruwat: 'ابن وردان وابن جماز' },
+  { key: 'يعقوب', imam: 'يعقوب الحضرمي', ruwat: 'رويس وروح' },
+  { key: 'خلف العاشر', imam: 'خلف العاشر', ruwat: 'إسحاق وإدريس' },
+];
+
+function _normQiraatAr(s) {
+  return String(s || '')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function formatKhatmahReadingHtml(k, stu) {
+  const rawi = String(k?.rawi || '').trim();
+  const qari = String(k?.qari || '').trim();
+  const tareeqRaw = String(k?.tareeq || '').trim();
+  const tareeq = (tareeqRaw && tareeqRaw !== 'جمع') ? tareeqRaw : '';
+  const qType = _normQiraatAr(k?.qiraat_type || '');
+  const nRawi = _normQiraatAr(rawi);
+  const nQari = _normQiraatAr(qari);
+  const combined = `${nRawi} ${nQari} ${qType}`;
+
+  // 1) الجمع بالقراءات
+  const isCollective = qType.includes('جمع')
+    || tareeqRaw === 'جمع'
+    || /(جمع|القراءات السبع|القراءات العشر|القراءات الثلاث|السبع من الشاطبيه|العشر الصغري|العشر الكبري)/.test(combined)
+    || (typeof _RRE_COLLECTIVE_QIRAAT !== 'undefined' && (_RRE_COLLECTIVE_QIRAAT.includes(qari) || _RRE_COLLECTIVE_QIRAAT.includes(rawi)));
+  if (isCollective) {
+    let desc = '';
+    if (combined.includes('السبع')) {
+      desc = 'القراءات السبع (نافع، ابن كثير، أبو عمرو، ابن عامر، عاصم، حمزة، الكسائي)';
+    } else if (combined.includes('الثلاث')) {
+      desc = 'القراءات الثلاث المتممة للعشر (أبو جعفر، يعقوب، خلف العاشر)';
+    } else if (combined.includes('الكبري') || combined.includes('طيبه')) {
+      desc = 'القراءات العشر الكبرى (نافع، ابن كثير، أبو عمرو، ابن عامر، عاصم، حمزة، الكسائي، أبو جعفر، يعقوب، خلف العاشر — طريق طيبة النشر)';
+    } else if (combined.includes('العشر')) {
+      desc = 'القراءات العشر الصغرى (نافع، ابن كثير، أبو عمرو، ابن عامر، عاصم، حمزة، الكسائي، أبو جعفر، يعقوب، خلف العاشر — طريق الشاطبية والدرة)';
+    } else {
+      const base = (rawi.length >= qari.length ? rawi : qari).replace(/^جمع\s+/i, '').trim() || 'القراءات';
+      desc = tareeq && !_normQiraatAr(base).includes(_normQiraatAr(tareeq)) ? `${base} (${tareeq})` : base;
+    }
+    return `<strong>بالجمع:</strong> ${escapeHtml(desc)}`;
   }
 
+  // 2) قراءة إمام كامل براوييه
+  const isFullQiraah = (qType.includes('قراء') && !qType.includes('جمع'))
+    || nRawi.startsWith('قراءه ')
+    || nRawi.includes('براويي')
+    || nRawi.includes('كامله')
+    || (!rawi && !!qari);
+  if (isFullQiraah) {
+    const imamObj = _TIBYAN_IMAMS_RUWAT_MAP.find((item) => nQari.includes(item.key) || nRawi.includes(item.key));
+    const imamName = imamObj ? imamObj.imam : (qari || rawi.replace(/^قراءة\s+/, '').replace(/\(.*?\)/g, '').replace(/كاملة/g, '').trim());
+    const detailParts = [];
+    if (imamObj) detailParts.push(`براوييه: ${imamObj.ruwat}`);
+    if (tareeq) detailParts.push(tareeq);
+    const detailStr = detailParts.length ? ` (${detailParts.join(' — ')})` : '';
+    return `<strong>بقراءة:</strong> ${escapeHtml(imamName)}${escapeHtml(detailStr)}`;
+  }
+
+  // 3) رواية مفردة
+  let rClean = rawi.replace(/^رواية\s+/, '').trim();
+  let qClean = qari.trim();
+  if (!rClean && !qClean) {
+    rClean = String(stu?.target_qiraat || 'حفص - عاصم الكوفي').replace(/^رواية\s+/, '').trim();
+  }
+  // منع التكرار في السجلات القديمة مثل: "حفص عن عاصم" + "عاصم الكوفي"
+  const mAn = rClean.match(/^(.+?)\s+عن\s+(.+)$/);
+  if (mAn) {
+    rClean = mAn[1].trim();
+    if (!qClean) qClean = mAn[2].trim();
+  }
+  const imamObj = _TIBYAN_IMAMS_RUWAT_MAP.find((item) => _normQiraatAr(qClean).includes(item.key));
+  if (imamObj) qClean = imamObj.imam;
+  const core = (rClean && qClean && _normQiraatAr(rClean) !== _normQiraatAr(qClean))
+    ? `${rClean} - ${qClean}`
+    : (rClean || qClean || 'حفص - عاصم الكوفي');
+  const tareeqSuffix = (tareeq && !_normQiraatAr(core).includes(_normQiraatAr(tareeq))) ? ` (${tareeq})` : '';
+  return `<strong>برواية:</strong> ${escapeHtml(core)}${escapeHtml(tareeqSuffix)}`;
+}
+window.formatKhatmahReadingHtml = formatKhatmahReadingHtml;
+
+async function saveEditedKhatmahFromReport(khatmahId) {
+  const saveBtn = document.getElementById('rreSaveBtn');
+  const statusVal = document.getElementById('rreKhStatus')?.value || 'completed_no_ijazah';
+  const qariVal = document.getElementById('rreKhQari')?.value?.trim() || '';
+  const rawiVal = document.getElementById('rreKhRawi')?.value?.trim() || '';
+  const tareeqVal = document.getElementById('rreKhTareeq')?.value?.trim() || '';
+  const nComb = _normQiraatAr(`${qariVal} ${rawiVal} ${tareeqVal}`);
+  const derivedQiraatType = (nComb.includes('جمع') || nComb.includes('القراءات السبع') || nComb.includes('القراءات العشر') || nComb.includes('القراءات الثلاث'))
+    ? 'جمع بالقراءات'
+    : ((nComb.includes('براويي') || nComb.includes('قراءه ')) ? 'قراءة براوييها' : 'رواية مفردة');
+  const payload = {
+    khatmah_number: parseInt(document.getElementById('rreKhNumber')?.value || '1', 10) || 1,
+    status: statusVal,
+    status_text: statusVal === 'completed_with_ijazah'
+      ? 'إتمام مع منح الإجازة بالسند المتصل'
+      : (statusVal === 'in_progress'
+        ? 'ختمة جارية قيد القراءة (لم تكتمل بعد)'
+        : 'إتمام ختمة تلاوة وعرض (دون منح إجازة)'),
+    start_date: document.getElementById('rreKhStartDate')?.value || '',
+    completion_date: document.getElementById('rreKhCompletionDate')?.value || '',
+    qari: qariVal,
+    rawi: rawiVal,
+    tareeq: tareeqVal,
+    qiraat_type: derivedQiraatType,
+    reading_mode: document.getElementById('rreKhReadingMode')?.value || '',
+    sheikh_id: document.getElementById('rreKhSheikhId')?.value ? parseInt(document.getElementById('rreKhSheikhId').value, 10) : null,
+    recommendations: document.getElementById('rreKhRecommendations')?.value?.trim() || '',
+    notes: document.getElementById('rreKhNotes')?.value?.trim() || '',
+  };
+  if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'جاري الحفظ...'; }
+  try {
+    const res = await fetch(`/api/students/khatmahs/${khatmahId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'تعذر حفظ تعديلات الختمة');
+    closeReportRecordEditModal();
+    if (typeof showToast === 'function') showToast(data.message || 'تم تعديل بيانات الختمة بنجاح', 'success');
+    const sid = window._currentActivityReportStudentId;
+    if (sid) await openStudentActivityReport(sid, true);
+    if (typeof loadStudents === 'function') loadStudents();
+  } catch (err) {
+    if (typeof showToast === 'function') showToast(err.message || 'خطأ في الحفظ', 'error');
+  } finally {
+    if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '💾 حفظ التعديلات'; }
+  }
+}
+
+async function deleteKhatmahFromReport(khatmahId) {
+  const confirmed = typeof tibyanConfirm === 'function'
+    ? await tibyanConfirm('هل أنت متأكد من حذف توثيق هذه الختمة من سجل الطالب نهائياً؟', { title: 'تأكيد حذف الختمة', confirmText: 'نعم، احذف', cancelText: 'إلغاء', tone: 'danger' })
+    : confirm('هل أنت متأكد من حذف توثيق هذه الختمة نهائياً؟');
+  if (!confirmed) return;
+  try {
+    const res = await fetch(`/api/students/khatmahs/${khatmahId}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'تعذر حذف الختمة');
+    if (typeof showToast === 'function') showToast(data.message || 'تم حذف توثيق الختمة بنجاح', 'success');
+    const sid = window._currentActivityReportStudentId;
+    if (sid) await openStudentActivityReport(sid, true);
+    if (typeof loadStudents === 'function') loadStudents();
+  } catch (err) {
+    if (typeof showToast === 'function') showToast(err.message || 'حدث خطأ أثناء الحذف', 'error');
+  }
+}
+
+function openEditIjazahFromReport(ijazahId) {
+  const state = window._activeActivityReportData || {};
+  const ij = (state.ijazahs || []).find(item => String(item.id) === String(ijazahId));
+  if (!ij) return;
+  const modal = _ensureReportRecordEditModal();
+  const titleEl = document.getElementById('rreTitle');
+  const bodyEl = document.getElementById('rreBody');
+  const saveBtn = document.getElementById('rreSaveBtn');
+  if (titleEl) titleEl.textContent = '✏️ تعديل بيانات الإجازة القرآنية';
+  if (bodyEl) {
+    bodyEl.innerHTML = `
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.85rem;">
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <label for="rreIjType" class="required">نوع الإجازة / الرواية:</label>
+          <input type="text" id="rreIjType" class="form-input" value="${escapeHtml(ij.ijazah_type || '')}" placeholder="مثال: إجازة في رواية ورش عن نافع">
+        </div>
+        <div class="form-group">
+          <label for="rreIjDate" class="required">تاريخ المنح:</label>
+          <input type="date" id="rreIjDate" class="form-input" value="${escapeHtml((ij.date_obtained || '').slice(0, 10))}">
+        </div>
+        <div class="form-group">
+          <label for="rreIjCertNum">رقم الوثيقة:</label>
+          <input type="text" id="rreIjCertNum" class="form-input" value="${escapeHtml(ij.certificate_number || '')}" placeholder="مثال: IJ-2025-001">
+        </div>
+        <div class="form-group">
+          <label for="rreIjSheikhId">المقرئ المجيز:</label>
+          <select id="rreIjSheikhId" class="form-input">${_buildSheikhOptionsHtml(ij.sheikh_id)}</select>
+        </div>
+        <div class="form-group">
+          <label for="rreIjReadingMode">طريقة القراءة:</label>
+          <select id="rreIjReadingMode" class="form-input">
+            <option value="" ${!ij.reading_mode ? 'selected' : ''}>— غير محددة —</option>
+            <option value="القراءة غيباً من الحفظ" ${(ij.reading_mode || '').includes('غيب') ? 'selected' : ''}>القراءة غيباً من الحفظ</option>
+            <option value="القراءة نظراً من المصحف" ${(ij.reading_mode || '').includes('نظر') ? 'selected' : ''}>القراءة نظراً من المصحف</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="rreIjQari">القارئ / القراءة:</label>
+          <select id="rreIjQari" class="form-input"></select>
+        </div>
+        <div class="form-group">
+          <label for="rreIjRawi">الرواية:</label>
+          <select id="rreIjRawi" class="form-input"></select>
+        </div>
+        <div class="form-group">
+          <label for="rreIjTareeq">الطريق:</label>
+          <select id="rreIjTareeq" class="form-input"></select>
+        </div>
+        <div class="form-group">
+          <label for="rreIjWitnesses">الشهود:</label>
+          <input type="text" id="rreIjWitnesses" class="form-input" value="${escapeHtml(ij.witnesses || '')}">
+        </div>
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <label for="rreIjConditions">الشروط والوصية:</label>
+          <textarea id="rreIjConditions" class="form-input" rows="3">${escapeHtml(ij.conditions || '')}</textarea>
+        </div>
+      </div>
+    `;
+    _populateRreQiraatDropdowns('rreIj', ij.qari || '', ij.rawi || '', ij.tareeq || '');
+  }
+  if (saveBtn) {
+    saveBtn.onclick = () => saveEditedIjazahFromReport(ij);
+  }
+  modal.style.display = 'flex';
+}
+
+async function saveEditedIjazahFromReport(origIj) {
+  const saveBtn = document.getElementById('rreSaveBtn');
+  const ijazahType = document.getElementById('rreIjType')?.value?.trim() || '';
+  const dateObtained = document.getElementById('rreIjDate')?.value || origIj.date_obtained || '';
+  if (!ijazahType) {
+    if (typeof showToast === 'function') showToast('نوع الإجازة مطلوب', 'warning');
+    return;
+  }
+  const payload = {
+    student_id: origIj.student_id || window._currentActivityReportStudentId,
+    date_obtained: dateObtained,
+    ijazah_type: ijazahType,
+    certificate_number: document.getElementById('rreIjCertNum')?.value?.trim() || '',
+    sheikh_id: document.getElementById('rreIjSheikhId')?.value ? parseInt(document.getElementById('rreIjSheikhId').value, 10) : null,
+    reading_mode: document.getElementById('rreIjReadingMode')?.value || '',
+    qari: document.getElementById('rreIjQari')?.value?.trim() || '',
+    rawi: document.getElementById('rreIjRawi')?.value?.trim() || '',
+    tareeq: document.getElementById('rreIjTareeq')?.value?.trim() || '',
+    witnesses: document.getElementById('rreIjWitnesses')?.value?.trim() || '',
+    conditions: document.getElementById('rreIjConditions')?.value?.trim() || '',
+    rawi_sanad: origIj.rawi_sanad || null,
+    sanad_id: origIj.sanad_id || null,
+    frame_id: origIj.frame_id || null,
+    full_text: origIj.full_text || null,
+  };
+  if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'جاري الحفظ...'; }
+  try {
+    const res = await fetch(`/api/ijazahs/${origIj.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'تعذر حفظ تعديلات الإجازة');
+    closeReportRecordEditModal();
+    if (typeof showToast === 'function') showToast(data.message || 'تم تعديل وحفظ بيانات الإجازة بنجاح', 'success');
+    const sid = window._currentActivityReportStudentId;
+    if (sid) await openStudentActivityReport(sid, true);
+    if (typeof loadIjazahs === 'function') loadIjazahs();
+  } catch (err) {
+    if (typeof showToast === 'function') showToast(err.message || 'خطأ في الحفظ', 'error');
+  } finally {
+    if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '💾 حفظ التعديلات'; }
+  }
+}
+
+async function deleteIjazahFromReport(ijazahId) {
+  const confirmed = typeof tibyanConfirm === 'function'
+    ? await tibyanConfirm('هل أنت متأكد من حذف هذه الإجازة من سجل الطالب نهائياً؟', { title: 'تأكيد حذف الإجازة', confirmText: 'نعم، احذف', cancelText: 'إلغاء', tone: 'danger' })
+    : confirm('هل أنت متأكد من حذف هذه الإجازة نهائياً؟');
+  if (!confirmed) return;
+  try {
+    const res = await fetch(`/api/ijazahs/${ijazahId}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'تعذر حذف الإجازة');
+    if (typeof showToast === 'function') showToast(data.message || 'تم حذف الإجازة بنجاح', 'success');
+    const sid = window._currentActivityReportStudentId;
+    if (sid) await openStudentActivityReport(sid, true);
+    if (typeof loadIjazahs === 'function') loadIjazahs();
+  } catch (err) {
+    if (typeof showToast === 'function') showToast(err.message || 'حدث خطأ أثناء الحذف', 'error');
+  }
+}
+
+window.openEditKhatmahFromReport = openEditKhatmahFromReport;
+window.deleteKhatmahFromReport = deleteKhatmahFromReport;
+window.openEditIjazahFromReport = openEditIjazahFromReport;
+window.deleteIjazahFromReport = deleteIjazahFromReport;
+window.closeReportRecordEditModal = closeReportRecordEditModal;
+
+function renderIntervalsTable(intervals, isCollapsible = true) {
+  if (!intervals || intervals.length === 0) {
+    return '<div style="font-size: 0.82rem; color: #64748b; margin-top: 0.35rem;">لا توجد فترات تلاوة مسجلة بعد.</div>';
+  }
   let rows = intervals.map((inv, idx) => {
-
     const isGh = inv.mode.includes('غيب');
-
     const color = isGh ? '#047857' : '#1d4ed8';
-
     const bg = isGh ? '#f0fdf4' : '#eff6ff';
-
     const icon = isGh ? '🧠 غيباً من الحفظ' : '📖 نظراً من المصحف';
-
     return `
 
       <tr style="border-bottom: 1px solid #f1f5f9;">
@@ -2866,7 +2267,7 @@ function renderIntervalsTable(intervals, isCollapsible = true) {
 
         <td style="padding: 0.4rem 0.6rem;"><span style="background: ${bg}; color: ${color}; font-weight: 700; font-size: 0.78rem; padding: 0.15rem 0.45rem; border-radius: 4px;">${icon}</span></td>
 
-        <td style="padding: 0.4rem 0.6rem; font-size: 0.82rem; color: #1e293b;">من <strong>${escapeHtml(inv.start_position || inv.start_date)}</strong> إلى <strong>${escapeHtml(inv.end_position || inv.end_date)}</strong></td>
+        <td style="padding: 0.4rem 0.6rem; font-size: 0.82rem; color: #1e293b;">${(inv.start_page && inv.end_page) ? `من <strong>ص ${inv.start_page}</strong> (${escapeHtml(inv.start_position || '')}) إلى <strong>ص ${inv.end_page}</strong> (${escapeHtml(inv.end_position || '')})` : `من <strong>${escapeHtml(inv.start_position || inv.start_date)}</strong> إلى <strong>${escapeHtml(inv.end_position || inv.end_date)}</strong>`}</td>
 
         <td style="padding: 0.4rem 0.6rem; font-size: 0.82rem; color: #64748b;">${inv.start_date} ← ${inv.end_date}</td>
 
@@ -2875,9 +2276,7 @@ function renderIntervalsTable(intervals, isCollapsible = true) {
       </tr>
 
     `;
-
   }).join('');
-
   return `
 
     <div style="margin-top: 0.5rem; overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 6px;">
@@ -2913,39 +2312,24 @@ function renderIntervalsTable(intervals, isCollapsible = true) {
     </div>
 
   `;
-
 }
 
 function closeStudentActivityReportModal() {
-
   const modal = document.getElementById('modalStudentActivityReport');
-
   if (modal) {
-
     modal.style.display = 'none';
-
     modal.classList.remove('active');
-
   }
-
 }
 
 function printStudentActivityReport() {
-
   const reportContent = document.getElementById('studentActivityReportBody');
-
   if (!reportContent) return;
-
   const printWindow = window.open('', '_blank', 'width=900,height=700');
-
   if (!printWindow) {
-
     if (typeof showToast === 'function') showToast('يرجى السماح بالنوافذ المنبثقة لطباعة التقرير', 'warning');
-
     return;
-
   }
-
   printWindow.document.write(`
 
     <!DOCTYPE html>
@@ -3007,15 +2391,11 @@ function printStudentActivityReport() {
     </html>
 
   `);
-
   printWindow.document.close();
-
 }
 
 async function viewKhatmahBreakdownModal(khatmahId, studentId, khatmahNumber) {
-
   openStudentActivityReport(studentId);
-
 }
 
 window.openStudentActivityReport = openStudentActivityReport;
@@ -3080,7 +2460,6 @@ async function openGuardianWhatsappLink() {
 
 window.copyGuardianWhatsappSummary = copyGuardianWhatsappSummary;
 window.openGuardianWhatsappLink = openGuardianWhatsappLink;
-
 let _syncLockoutTimer = null;
 
 function _populateLanSyncSheikhs() {
@@ -3452,7 +2831,6 @@ window.discoverLanPeers = discoverLanPeers;
 window.runLanBidirectionalSync = runLanBidirectionalSync;
 window.downloadSyncBundleFile = downloadSyncBundleFile;
 window.importAndMergeSyncBundle = importAndMergeSyncBundle;
-
 let _autoLanSyncInFlight = false;
 let _autoLanSyncIntervalId = null;
 
@@ -3476,20 +2854,17 @@ async function runSilentAutoLanSync() {
     if (!lockRes.ok) return;
     const lockData = await lockRes.json();
     if (lockData.lockout && lockData.lockout.locked) return;
-
     const savedSid = parseInt(localStorage.getItem('tibyanLanSyncSheikhId') || '0', 10) || 0;
     const credRes = await fetch(`/api/sync/saved-credentials?sheikh_id=${savedSid}`);
     if (!credRes.ok) return;
     const credData = await credRes.json();
     const cred = (credData.items || [])[0];
     if (!cred || !cred.sync_id || !cred.passphrase) return;
-
     const discRes = await fetch(`/api/sync/discover?sync_id=${encodeURIComponent(cred.sync_id)}`);
     if (!discRes.ok) return;
     const discData = await discRes.json();
     const matchedPeer = (discData.peers || []).find(p => p.matched);
     if (!matchedPeer || !matchedPeer.url) return;
-
     const syncRes = await fetch('/api/sync/lan-sync', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -3519,7 +2894,6 @@ async function runSilentAutoLanSync() {
     _autoLanSyncInFlight = false;
   }
 }
-
 (function initAutoLanSyncScheduler() {
   if (typeof window === 'undefined') return;
   if (_autoLanSyncIntervalId) return;
@@ -3534,24 +2908,19 @@ function confirmSystemShutdown() {
 }
 
 function closeShutdownModal() {
-
   const modal = document.getElementById('shutdownConfirmModal');
-
   if (modal) modal.style.display = 'none';
-
 }
 
 async function executeSystemShutdown() {
   window.isSystemShuttingDown = true;
   window.onbeforeunload = null;
   closeShutdownModal();
-
   try {
     await fetch('/api/system/shutdown', { method: 'POST' });
   } catch (err) {
     console.warn('Shutdown request sent (server shutting down):', err);
   }
-
   closeShutdownWindow();
 }
 
@@ -3579,9 +2948,7 @@ function toggleTajweedPicker(forceOpen = null) {
   const badgeText = document.getElementById('tajweedPickerToggleText');
   const pickerBox = document.querySelector('.smart-tajweed-picker');
   if (!container) return;
-
   const willBeOpen = forceOpen !== null ? forceOpen : container.classList.contains('collapsed');
-
   if (willBeOpen) {
     container.classList.remove('collapsed');
     if (pickerBox) pickerBox.classList.remove('is-collapsed');
@@ -3623,10 +2990,8 @@ function toggleMasterySection(forceOpen = null) {
   const header = document.getElementById('masterySectionHeaderToggle');
   const badgeText = document.getElementById('masteryToggleText');
   if (!card || !body) return;
-
   const isCurrentlyOpen = (body.style.display !== 'none');
   const willBeOpen = forceOpen !== null ? forceOpen : !isCurrentlyOpen;
-
   if (willBeOpen) {
     body.style.display = 'block';
     card.classList.add('is-open');
@@ -3648,9 +3013,7 @@ function toggleLiveAyahViewer(forceOpen = null) {
   const viewer = document.getElementById('liveAyahViewer');
   const header = document.getElementById('liveAyahHeaderToggle');
   if (!viewer) return;
-
   const willBeOpen = forceOpen !== null ? forceOpen : viewer.classList.contains('is-collapsed');
-
   if (willBeOpen) {
     viewer.classList.remove('is-collapsed');
     viewer.classList.add('is-open');
@@ -3682,7 +3045,6 @@ window.initLiveAyahViewerCollapse = initLiveAyahViewerCollapse;
 function populateMizanSurahsList() {
   const customSelect = document.getElementById('mizanCustomSurahSelect');
   if (!customSelect || customSelect.options.length > 5) return;
-
   const sessSurah = document.getElementById('sessSurah');
   if (sessSurah && sessSurah.options.length > 1) {
     customSelect.innerHTML = '';
@@ -3723,7 +3085,6 @@ function toggleMizanStartSurahCustom(isCustom) {
   const lblCustom = document.getElementById('lblMizanStartChoiceCustom');
   const radFatihah = document.getElementById('mizanStartChoiceFatihah');
   const radCustom = document.getElementById('mizanStartChoiceCustom');
-
   if (isCustom) {
     if (customBox) customBox.style.display = 'flex';
     if (lblFatihah) lblFatihah.classList.remove('active');
@@ -3770,10 +3131,8 @@ function openMizanKhatmahModal() {
   const studentId = (sessStudentSelect && sessStudentSelect.value ? parseInt(sessStudentSelect.value) : null) ||
                     (profileStudentSelect && profileStudentSelect.value ? parseInt(profileStudentSelect.value) : null) ||
                     (window.appState && window.appState.activeSessionStudentId ? window.appState.activeSessionStudentId : null);
-
   const studentNameEl = document.getElementById('mizanCurrentStudentName');
   const statusBadgeEl = document.getElementById('mizanStudentStatusBadge');
-
   if (studentId && window.appState && window.appState.students) {
     const studentObj = window.appState.students.find(s => s.id === studentId);
     if (studentObj) {
@@ -3811,7 +3170,6 @@ function openMizanKhatmahModal() {
       statusBadgeEl.style.borderColor = '#fde68a';
     }
   }
-
   modal.style.display = 'flex';
   modal.classList.add('active');
 
@@ -3848,11 +3206,9 @@ async function handleMizanDecisionClick(decisionType) {
   // فحص خيار الابتداء المختار (سورة الفاتحة تلقائياً أو موضع مخصص يحدده المقرئ)
   const radCustom = document.getElementById('mizanStartChoiceCustom');
   const isCustom = radCustom && radCustom.checked;
-
   let startSurah = 'الفاتحة';
   let startFromVerse = 1;
   let startToVerse = 7;
-
   if (isCustom) {
     const selSurah = document.getElementById('mizanCustomSurahSelect');
     const inFrom = document.getElementById('mizanCustomFromVerse');
@@ -3935,7 +3291,6 @@ async function handleMizanDecisionClick(decisionType) {
   const sessSurah = document.getElementById('sessSurah');
   const sessFrom = document.getElementById('sessFromVerse');
   const sessTo = document.getElementById('sessToVerse');
-
   if (sessSurah) {
     sessSurah.value = startSurah;
     if (typeof onSurahChanged === 'function') {
@@ -4002,121 +3357,68 @@ window.handleMizanDecisionClick = handleMizanDecisionClick;
 // ============================================================================
 
 function handleMainKhatmIjazahClick() {
-
   const sessStudentSelect = document.getElementById('sessStudentSelect');
-
   const studentId = sessStudentSelect && sessStudentSelect.value ? parseInt(sessStudentSelect.value) : null;
-
   if (!studentId) {
-
     if (typeof showToast === 'function') {
-
       showToast('يرجى اختيار طالب أولاً من قائمة الطلاب لتوثيق الختمة', 'warning');
-
     }
-
     if (sessStudentSelect) sessStudentSelect.focus();
-
     return;
-
   }
-
   if (typeof openKhatmIjazahModal === 'function') {
-
     openKhatmIjazahModal(null, studentId);
-
   }
-
 }
 
 window.handleMainKhatmIjazahClick = handleMainKhatmIjazahClick;
 
 function handleMainKhatmNoIjazahClick() {
-
   const sessStudentSelect = document.getElementById('sessStudentSelect');
-
   const studentId = sessStudentSelect && sessStudentSelect.value ? parseInt(sessStudentSelect.value) : null;
-
   if (!studentId) {
-
     if (typeof showToast === 'function') {
-
       showToast('يرجى اختيار طالب أولاً من قائمة الطلاب لتوثيق الختمة', 'warning');
-
     }
-
     if (sessStudentSelect) sessStudentSelect.focus();
-
     return;
-
   }
-
   if (typeof openKhatmNoIjazahModal === 'function') {
-
     openKhatmNoIjazahModal(null, studentId);
-
   }
-
 }
 
 window.handleMainKhatmNoIjazahClick = handleMainKhatmNoIjazahClick;
 
 function toggleKhatmReasonChip(chipEl, reasonText) {
-
   const textarea = document.getElementById('khatmNoIjRecommendations');
-
   if (!textarea) return;
-
   const currentVal = textarea.value.trim();
-
   const cleanReason = reasonText.trim();
-
   if (currentVal.includes(cleanReason)) {
-
     let updated = currentVal
-
       .replace(new RegExp('(?:^|\\s*•\\s*)' + cleanReason.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), '')
-
       .trim();
-
     if (updated.startsWith('•')) {
-
       updated = updated.substring(1).trim();
-
     }
-
     textarea.value = updated;
-
     if (chipEl) chipEl.classList.remove('active');
-
   } else {
-
     if (currentVal.length > 0) {
-
       textarea.value = currentVal + ' • ' + cleanReason;
-
     } else {
-
       textarea.value = cleanReason;
-
     }
-
     if (chipEl) chipEl.classList.add('active');
-
     if (typeof showToast === 'function') {
-
       showToast('أُضيف السبب لملاحظات وتوجيهات الختمة', 'info');
-
     }
-
   }
-
   textarea.dispatchEvent(new Event('input', { bubbles: true }));
-
 }
 
 window.toggleKhatmReasonChip = toggleKhatmReasonChip;
-
 
 // Safe stubs for editor modals
 window.openSheikhAsanidModal = function() { console.log('[Info] Sheikh Asanid Editor is disabled.'); };
@@ -4126,7 +3428,6 @@ window.closeIjazahFramesManager = function() {};
 window.openTemplatesManagerModal = function() {};
 window.closeTemplatesManagerModal = function() {};
 window.openAsanidFromCurrentSheikhModal = function() {};
-
 
 /* ==========================================================================
    إدارة وتخصيص جمل تقدير الأداء العام (Performance Grades Management)
@@ -4148,17 +3449,14 @@ async function loadPerformanceGrades(preservedVal = null) {
 function populateGradeSelect(grades, targetVal = null) {
   const select = document.getElementById('sessGrade');
   if (!select) return;
-
   const currentVal = targetVal !== null ? targetVal : select.value;
   select.innerHTML = '<option value="">-- تقدير الأداء العام (لم يُحدد بعد) --</option>';
-
   (grades || []).forEach(g => {
     const opt = document.createElement('option');
     opt.value = g.grade_text;
     opt.textContent = g.grade_text;
     select.appendChild(opt);
   });
-
   setSelectValueSafely(select, currentVal || '', { allowDynamic: true });
 }
 
@@ -4183,13 +3481,11 @@ function closeGradeManagementModal() {
 function renderGradeManagementList() {
   const container = document.getElementById('gradeManagementList') || document.getElementById('gradesManagementList');
   if (!container) return;
-
   const grades = appState.performanceGrades || [];
   if (grades.length === 0) {
     container.innerHTML = '<div style="text-align: center; color: #64748b; padding: 2rem;">لا توجد خيارات تقدير حالياً. أضف خياراً جديداً من الأعلى أو اضغط استعادة الافتراضي.</div>';
     return;
   }
-
   container.innerHTML = grades.map((g, idx) => {
     const isFirst = idx === 0;
     const isLast = idx === grades.length - 1;
@@ -4216,14 +3512,12 @@ function renderGradeManagementList() {
   `;
   }).join('');
 }
-
 let isReorderingGrades = false;
 async function moveGrade(gradeId, direction) {
   if (isReorderingGrades) return;
   const grades = appState.performanceGrades || [];
   const idx = grades.findIndex(g => g.id === gradeId);
   if (idx === -1) return;
-
   if (direction === 'up' && idx > 0) {
     const temp = grades[idx];
     grades[idx] = grades[idx - 1];
@@ -4240,7 +3534,6 @@ async function moveGrade(gradeId, direction) {
   renderGradeManagementList();
   const currentVal = document.getElementById('sessGrade')?.value;
   populateGradeSelect(grades, currentVal);
-
   isReorderingGrades = true;
   try {
     const orderedIds = grades.map(g => g.id);
@@ -4277,7 +3570,6 @@ async function addNewGrade() {
     input.focus();
     return;
   }
-
   try {
     const res = await fetch('/api/grades', {
       method: 'POST',
@@ -4301,7 +3593,6 @@ async function addNewGrade() {
 async function editGrade(id) {
   const grade = (appState.performanceGrades || []).find(g => g.id === id);
   if (!grade) return;
-
   const currentVal = document.getElementById('sessGrade')?.value;
   const newText = await tibyanPrompt('تعديل نص التقدير:', grade.grade_text, { title: 'تعديل التقدير', tone: 'edit', confirmText: 'حفظ التعديل' });
   if (newText === null) return;
@@ -4311,7 +3602,6 @@ async function editGrade(id) {
     return;
   }
   if (trimmed === grade.grade_text) return;
-
   try {
     const res = await fetch(`/api/grades/${id}`, {
       method: 'PUT',
@@ -4336,13 +3626,10 @@ async function editGrade(id) {
 async function deleteGrade(id) {
   const grade = (appState.performanceGrades || []).find(g => g.id === id);
   if (!grade) return;
-
   if (!(await tibyanConfirm(`هل أنت متأكد من حذف التقدير: "${grade.grade_text}"؟`, { title: 'حذف تقدير', tone: 'danger', confirmText: 'حذف' }))) {
     return;
   }
-
   const currentVal = document.getElementById('sessGrade')?.value;
-
   try {
     const res = await fetch(`/api/grades/${id}`, { method: 'DELETE' });
     if (res.ok) {
@@ -4363,7 +3650,6 @@ async function resetDefaultGrades() {
   if (!(await tibyanConfirm('هل أنت متأكد من استعادة خيارات التقدير الافتراضية؟ سيتم إعادة تعيين القائمة إلى الجمل النموذجية الخمس.', { title: 'استعادة التقديرات الافتراضية', tone: 'warning', confirmText: 'استعادة' }))) {
     return;
   }
-
   try {
     const res = await fetch('/api/grades/reset', { method: 'POST' });
     if (res.ok) {
@@ -4437,16 +3723,13 @@ function switchAboutSubtab(subtabId) {
     var el = document.getElementById(id);
     if (el) el.style.display = 'none';
   });
-
   var buttons = ['btnSubtabWaqf', 'btnSubtabFeedback', 'btnSubtabSysInfo', 'btnSubtabFuture'];
   buttons.forEach(function(id) {
     var btn = document.getElementById(id);
     if (btn) btn.classList.remove('active');
   });
-
   var titleEl = document.getElementById('aboutMainTitle');
   var descEl = document.getElementById('aboutMainDesc');
-
   if (subtabId === 'waqf') {
     var v = document.getElementById('aboutSubViewWaqf');
     if (v) v.style.display = 'block';
@@ -4508,7 +3791,6 @@ window.closeNavSettingsMenu = function() {
   }
   if (btn) btn.classList.remove('open');
 };
-
 document.addEventListener('click', function(e) {
   const wrap = document.getElementById('navSettingsDropdownWrap');
   if (wrap && !wrap.contains(e.target)) {
@@ -4526,7 +3808,6 @@ window.onNavAboutMenuItemClick = function() {
 // ---------------------------------------------------------
 // منظومة التحديث التلقائي والترقية المباشرة
 // ---------------------------------------------------------
-
 appState.latestUpdateData = null;
 
 window.checkForAppUpdates = async function(isManual = false) {
@@ -4540,25 +3821,21 @@ window.checkForAppUpdates = async function(isManual = false) {
     }
     const data = await res.json();
     appState.latestUpdateData = data;
-
     const badgeDot = document.getElementById('navUpdateBadgeDot');
     const itemBadge = document.getElementById('settingsItemUpdateBadge');
     const itemDesc = document.getElementById('settingsItemUpdateDesc');
     const banner = document.getElementById('updateNotificationBanner');
     const bannerVer = document.getElementById('updateBannerVersion');
-
     if (data.has_update) {
       if (badgeDot) badgeDot.classList.remove('hidden');
       if (itemBadge) itemBadge.classList.remove('hidden');
       if (itemDesc) itemDesc.textContent = `يتوفر الإصدار الجديد (v${data.latest_version}) 🚀`;
       if (bannerVer) bannerVer.textContent = `v${data.latest_version}`;
-
       const snoozed = sessionStorage.getItem('tibyan_update_snooze');
       if (banner && !snoozed) {
         banner.classList.remove('hidden');
         banner.style.display = 'block';
       }
-
       if (isManual) {
         openUpdateModal();
       }
@@ -4570,7 +3847,6 @@ window.checkForAppUpdates = async function(isManual = false) {
         banner.classList.add('hidden');
         banner.style.display = 'none';
       }
-
       if (isManual && typeof showToast === 'function') {
         if (data.status === 'offline') {
           showToast('أنت في وضع عدم الاتصال (لم يتم فحص GitHub)', 'info');
@@ -4578,6 +3854,31 @@ window.checkForAppUpdates = async function(isManual = false) {
           showToast(`أنت تستخدم أحدث إصدار للمقرأة بالفعل (v${data.current_version}) 🟢`, 'success');
         }
       }
+    }
+
+    // فحص اختياري لتحديث موسوعة التفسير وعلوم الآية عند الفحص اليدوي فقط
+    if (isManual && data.status !== 'offline') {
+      try {
+        const pkRes = await fetch('/api/albahes/pack/check-update');
+        if (pkRes.ok) {
+          const pk = await pkRes.json();
+          if (pk.installed && pk.update_available && typeof window.tibyanConfirm === 'function') {
+            const ok = await window.tibyanConfirm(
+              `يتوفر إصدار أحدث لموسوعة التفسير وعلوم الآية (v${pk.remote_version} — الحجم المضغوط: ${pk.remote_size_mb} MB). ستبقى نسختك الحالية تعمل حتى يكتمل التحميل والتحقق بأمان. هل تود تحديثها الآن؟`,
+              { title: 'تحديث موسوعة التفسير وعلوم الآية', confirmText: 'تحديث الموسوعة الآن', tone: 'primary' }
+            );
+            if (ok) {
+              if (typeof window.openLiveAlbahesModal === 'function') {
+                const modal = document.getElementById('albahesExplorerModal');
+                if (modal) modal.style.display = 'flex';
+              }
+              if (typeof window.startAlbahesPackDownload === 'function') {
+                await window.startAlbahesPackDownload();
+              }
+            }
+          }
+        }
+      } catch (_) {}
     }
   } catch (err) {
     if (isManual && typeof showToast === 'function') {
@@ -4604,7 +3905,6 @@ window.openUpdateModal = function() {
   closeNavSettingsMenu();
   const modal = document.getElementById('updateAppModal');
   if (!modal) return;
-
   const data = appState.latestUpdateData || {
     current_version: '1.0.0',
     latest_version: '1.0.0',
@@ -4614,7 +3914,6 @@ window.openUpdateModal = function() {
     download_url: 'https://github.com/ibnabbaspl-ship-it/Tibyan-Quran-Desktop-App/releases/latest',
     asset_size_mb: 44.2
   };
-
   const curEl = document.getElementById('updateModalCurrentVer');
   const latEl = document.getElementById('updateModalLatestVer');
   const titleEl = document.getElementById('updateModalReleaseTitle');
@@ -4623,7 +3922,6 @@ window.openUpdateModal = function() {
   const dlBtn = document.getElementById('btnDownloadUpdateDirect');
   const ghBtn = document.getElementById('btnOpenGitHubRelease');
   const sizeEl = document.getElementById('updateModalAssetSize');
-
   if (curEl) curEl.textContent = `v${data.current_version}`;
   if (latEl) latEl.textContent = `v${data.latest_version}`;
   if (titleEl) titleEl.textContent = data.release_title || `الإصدار v${data.latest_version}`;
@@ -4632,7 +3930,6 @@ window.openUpdateModal = function() {
   if (dlBtn) dlBtn.href = data.download_url || data.html_url;
   if (ghBtn) ghBtn.href = data.html_url || 'https://github.com/ibnabbaspl-ship-it/Tibyan-Quran-Desktop-App/releases';
   if (sizeEl && data.asset_size_mb) sizeEl.textContent = `(${data.asset_size_mb} MB)`;
-
   modal.style.display = 'flex';
 };
 
@@ -4644,7 +3941,6 @@ window.closeUpdateModal = function() {
 // ---------------------------------------------------------
 // منظومة استعادة قاعدة البيانات والرجوع للنسخ السابقة
 // ---------------------------------------------------------
-
 let selectedRestoreBackup = null;
 
 window.openRestoreDatabaseModal = function() {
@@ -4666,7 +3962,6 @@ window.loadAvailableBackupsList = async function() {
   const btnConfirm = document.getElementById('btnConfirmRestore');
   const summaryEl = document.getElementById('restoreSelectedSummary');
   if (!listEl) return;
-
   listEl.innerHTML = '<div style="text-align: center; padding: 2rem; color: #64748b;">جاري قراءة النسخ الاحتياطية المتوفرة...</div>';
   if (btnConfirm) {
     btnConfirm.disabled = true;
@@ -4676,28 +3971,23 @@ window.loadAvailableBackupsList = async function() {
   }
   if (summaryEl) summaryEl.textContent = 'يرجى تحديد نقطة استرجاع من القائمة أعلاه';
   selectedRestoreBackup = null;
-
   try {
     const res = await fetch('/api/system/backups');
     if (!res.ok) throw new Error('فشل جلب النسخ الاحتياطية');
     const data = await res.json();
     const backups = data.backups || [];
-
     if (backups.length === 0) {
       listEl.innerHTML = '<div style="text-align: center; padding: 2rem; color: #64748b; background: #f8fafc; border-radius: 8px;">لا توجد نسخ احتياطية مسجلة بعد في مجلد auto_backups.</div>';
       return;
     }
-
     let html = '';
     backups.forEach((b, idx) => {
       const isRec = b.is_recommended;
       const recClass = isRec ? 'recommended' : '';
       const recBadge = isRec ? '<span class="backup-card-badge-rec">⭐ موصى به (الأحدث)</span>' : '';
       const preBadge = b.is_pre_restore ? '<span style="background: #e0e7ff; color: #3730a3; font-size: 0.72rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 999px;">نسخة أمان استرجاع سابق</span>' : '';
-      
       const s = b.summary || { students: 0, sheikhs: 0, sessions: 0 };
       const contentSummary = `${s.students} طلاب • ${s.sheikhs} مقرئين • ${s.sessions} جلسة مسجلة`;
-
       html += `
         <div class="backup-restore-card ${recClass}" id="backupCard_${idx}" onclick="selectBackupItem('${b.filename}', '${b.datetime_str}', ${idx})">
           <div style="display: flex; align-items: flex-start; gap: 0.85rem; flex: 1;">
@@ -4721,9 +4011,7 @@ window.loadAvailableBackupsList = async function() {
         </div>
       `;
     });
-
     listEl.innerHTML = html;
-
     if (backups.length > 0) {
       selectBackupItem(backups[0].filename, backups[0].datetime_str, 0);
     }
@@ -4734,24 +4022,19 @@ window.loadAvailableBackupsList = async function() {
 
 window.selectBackupItem = function(filename, datetimeStr, index) {
   selectedRestoreBackup = { filename, datetimeStr };
-  
   document.querySelectorAll('.backup-restore-card').forEach(c => c.style.outline = 'none');
   const card = document.getElementById(`backupCard_${index}`);
   if (card) card.style.outline = '2px solid #047857';
-
   const radio = document.getElementById(`radioBackup_${index}`);
   if (radio) radio.checked = true;
-
   const btnConfirm = document.getElementById('btnConfirmRestore');
   const summaryEl = document.getElementById('restoreSelectedSummary');
-
   if (btnConfirm) {
     btnConfirm.disabled = false;
     btnConfirm.style.opacity = '1';
     btnConfirm.style.cursor = 'pointer';
     btnConfirm.textContent = `تأكيد استرجاع نسخة (${datetimeStr})`;
   }
-
   if (summaryEl) {
     summaryEl.innerHTML = `النسخة المختارة: <strong style="color: #047857;">${datetimeStr}</strong>`;
   }
@@ -4762,36 +4045,28 @@ window.executeDatabaseRestore = async function() {
     if (typeof showToast === 'function') showToast('يرجى تحديد نقطة استرجاع أولاً', 'warning');
     return;
   }
-
   const ok = await tibyanConfirm(`تأكيد نهائي لاستعادة قاعدة البيانات:\n\nسيتم استرجاع سجلات المقرأة إلى تاريخ: (${selectedRestoreBackup.datetimeStr}).\nأي جلسات أو بيانات سُجلت بعد هذا التاريخ لن تظهر في النسخة المستعادة.\n\n(ملاحظة أمان: سيقوم النظام بحفظ نسخة احتياطية من حالتك الحالية فوراً قبل الاسترجاع).\n\nهل تريد المتابعة وتأكيد الاسترجاع الآن؟`, { title: 'استرجاع قاعدة البيانات', tone: 'warning', confirmText: 'تأكيد الاسترجاع' });
   if (!ok) return;
-
   const btnConfirm = document.getElementById('btnConfirmRestore');
   if (btnConfirm) {
     btnConfirm.disabled = true;
     btnConfirm.textContent = 'جاري أخذ نسخة الأمان واسترجاع البيانات...';
   }
-
   try {
     const res = await fetch('/api/system/restore-backup', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ filename: selectedRestoreBackup.filename })
     });
-
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || 'فشلت عملية الاسترجاع');
-
     if (typeof showToast === 'function') {
       showToast('تمت استعادة قاعدة البيانات بنجاح تام وحفظ نسخة الأمان 🟢', 'success');
     }
-
     closeRestoreDatabaseModal();
-
     setTimeout(() => {
       window.location.reload();
     }, 1200);
-
   } catch (err) {
     await tibyanAlert(`تعذر استرجاع قاعدة البيانات: ${err.message}`, { title: 'تعذر الاسترجاع', tone: 'danger' });
     if (btnConfirm) {
@@ -4821,7 +4096,6 @@ setInterval(() => {
 function initUniversalScrollIsolation() {
   if (window._universalScrollIsolationInitialized) return;
   window._universalScrollIsolationInitialized = true;
-
   const overlaySelectors = [
     '.modal.active',
     '.modal-overlay.active',
@@ -4830,12 +4104,10 @@ function initUniversalScrollIsolation() {
     '.swal2-container',
     '[role="dialog"].active'
   ].join(', ');
-
   window.addEventListener('wheel', function(e) {
     const overlay = e.target.closest(overlaySelectors);
     if (!overlay) return;
     if (overlay.offsetParent === null && window.getComputedStyle(overlay).display === 'none') return;
-
     const deltaY = e.deltaY;
     if (deltaY !== 0) {
       let scrollableY = null;
@@ -4850,27 +4122,22 @@ function initUniversalScrollIsolation() {
         if (node === overlay) break;
         node = node.parentElement;
       }
-
       if (!scrollableY) {
         return;
       }
-
       const isAtTop = scrollableY.scrollTop <= 0;
       const isAtBottom = Math.ceil(scrollableY.scrollTop + scrollableY.clientHeight) >= (scrollableY.scrollHeight - 1.5);
-
       if ((deltaY < 0 && isAtTop) || (deltaY > 0 && isAtBottom)) {
         e.preventDefault();
       }
     }
   }, { passive: false });
 }
-
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initUniversalScrollIsolation);
 } else {
   initUniversalScrollIsolation();
 }
-
 
 /* ==========================================================================
    🌙☀️ نظام تبديل الوضع الداكن / الفاتح — المحطة الأولى
@@ -4893,23 +4160,19 @@ function setAppThemePalette(paletteId, animate = true) {
   const pal = TIBYAN_APP_PALETTES[paletteId] ? paletteId : 'emerald';
   const cfg = TIBYAN_APP_PALETTES[pal];
   const html = document.documentElement;
-
   if (animate) html.classList.add('theme-transitioning');
   html.setAttribute('data-palette', pal);
   html.setAttribute('data-theme', cfg.mode);
   localStorage.setItem('tibyan-palette', pal);
   localStorage.setItem('tibyan-theme', cfg.mode);
-
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) metaTheme.setAttribute('content', cfg.metaColor);
-
   const dot = document.getElementById('appThemeTriggerDot');
   if (dot) dot.style.background = cfg.dot;
   const lbl = document.getElementById('appThemeTriggerLabel');
   if (lbl) lbl.textContent = cfg.label;
   const triggerBtn = document.getElementById('themeToggleBtn');
   if (triggerBtn) triggerBtn.title = `المظهر الحالي: ${cfg.label} — انقر للتبديل للمظهر التالي`;
-
   document.querySelectorAll('#appThemePopover [data-palette-opt]').forEach((btn) => {
     const isAct = btn.getAttribute('data-palette-opt') === pal;
     btn.classList.toggle('active', isAct);
@@ -4920,7 +4183,6 @@ function setAppThemePalette(paletteId, animate = true) {
     btn.classList.toggle('active', isAct);
     btn.setAttribute('aria-checked', isAct ? 'true' : 'false');
   });
-
   closeAppThemePopover();
   if (animate) {
     setTimeout(() => html.classList.remove('theme-transitioning'), 280);
@@ -4960,7 +4222,6 @@ window.cycleAppThemePalette = cycleAppThemePalette;
 window.toggleAppThemePopover = toggleAppThemePopover;
 window.closeAppThemePopover = closeAppThemePopover;
 window.toggleDarkMode = toggleDarkMode;
-
 document.addEventListener('click', (ev) => {
   const wrap = document.getElementById('appThemePickerWrap');
   if (wrap && !wrap.contains(ev.target)) closeAppThemePopover();
@@ -4968,7 +4229,6 @@ document.addEventListener('click', (ev) => {
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape') closeAppThemePopover();
 });
-
 (function initTheme() {
   let savedPal = localStorage.getItem('tibyan-palette');
   if (!savedPal) {
@@ -5100,7 +4360,6 @@ window.submitDisableVaultEncryption = async function () {
   if (typeof showToast === 'function') showToast('تم إيقاف التشفير الاختياري وإعادة البيانات بنجاح', 'success');
   await window.refreshVaultEncryptionStatus();
 };
-
 document.addEventListener('DOMContentLoaded', () => {
   if (typeof window.refreshVaultEncryptionStatus === 'function') {
     window.refreshVaultEncryptionStatus();
@@ -5230,7 +4489,6 @@ window.startAiNotesSpeechAssist = function (targetInputId) {
 // ==========================================================================
 const DEFAULT_TIBYAN_TITLE = 'مَقْرَأَةُ التِّبْيَانِ لِعُلُومِ القُرْآنِ';
 const DEFAULT_TIBYAN_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6c3-1.5 7-1.5 10 1 3-2.5 7-2.5 10-1v9.5c-3-1.5-7-1.5-10 1-3-2.5-7-2.5-10-1z" fill="rgba(251, 191, 36, 0.22)"/><path d="M12 7v10.5"/><path d="M5 9.5c2-.8 4-.8 5 .2"/><path d="M5 12.5c2-.8 4-.8 5 .2"/><path d="M14 9.7c1-.8 3-.8 5-.2"/><path d="M14 12.7c1-.8 3-.8 5-.2"/><path d="M4 20l4-3 4 3"/><path d="M20 20l-4-3-4 3"/></svg>`;
-
 let currentBrandingState = { title: '', icon_data_url: '' };
 let pendingBrandingIconDataUrl = '';
 
@@ -5247,17 +4505,14 @@ function applyBrandingToHeader(state) {
     title: (state && state.title) ? String(state.title).trim() : '',
     icon_data_url: (state && state.icon_data_url) ? String(state.icon_data_url).trim() : '',
   };
-
   const titleEl = document.getElementById('appBrandTitle');
   const iconEl = document.getElementById('appBrandIcon');
   const badgeEl = document.getElementById('settingsBrandingBadge');
   const displayTitle = currentBrandingState.title || DEFAULT_TIBYAN_TITLE;
-
   if (titleEl) {
     titleEl.textContent = displayTitle;
   }
   document.title = displayTitle;
-
   if (iconEl) {
     iconEl.setAttribute('title', displayTitle);
     if (currentBrandingState.icon_data_url) {
@@ -5266,11 +4521,9 @@ function applyBrandingToHeader(state) {
       iconEl.innerHTML = DEFAULT_TIBYAN_SVG;
     }
   }
-
   if (badgeEl) {
     badgeEl.textContent = (currentBrandingState.title || currentBrandingState.icon_data_url) ? 'مخصص' : 'الافتراضي';
   }
-
   try {
     localStorage.setItem('tibyan_custom_branding', JSON.stringify(currentBrandingState));
   } catch (e) {}
@@ -5283,7 +4536,6 @@ window.loadAppBranding = async function () {
       applyBrandingToHeader(JSON.parse(cached));
     }
   } catch (e) {}
-
   try {
     const res = await fetch('/api/system/branding');
     if (res.ok) {
@@ -5445,7 +4697,6 @@ window.resetAppBranding = async function () {
     if (typeof showToast === 'function') showToast('تعذر استعادة الإعدادات الافتراضية', 'error');
   }
 };
-
 document.addEventListener('DOMContentLoaded', () => {
   if (typeof window.loadAppBranding === 'function') {
     window.loadAppBranding();
@@ -5478,7 +4729,6 @@ window.openCustomSelectModal = function (selectEl) {
   const titleEl = document.getElementById('tibyanCustomSelectTitle');
   const listEl = document.getElementById('tibyanCustomSelectList');
   if (!modal || !titleEl || !listEl) return;
-
   activeCustomSelectTarget = selectEl;
 
   // استخلاص عنوان الحقل من أقرب label أو من الخيار الأول
@@ -5491,39 +4741,31 @@ window.openCustomSelectModal = function (selectEl) {
     heading = selectEl.getAttribute('aria-label');
   }
   titleEl.textContent = heading;
-
   listEl.innerHTML = '';
   const currentVal = selectEl.value;
-
   const appendOptionBtn = (opt) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'tibyan-select-option-btn' + (opt.value === currentVal ? ' is-selected' : '');
     btn.disabled = Boolean(opt.disabled);
     btn.setAttribute('dir', 'rtl');
-
     const radio = document.createElement('span');
     radio.className = 'tibyan-select-option-radio';
     radio.textContent = (opt.value === currentVal) ? '✓' : '';
-
     const txt = document.createElement('span');
     txt.className = 'tibyan-select-option-text';
     txt.setAttribute('dir', 'rtl');
     txt.textContent = opt.textContent.trim();
-
     btn.appendChild(radio);
     btn.appendChild(txt);
-
     btn.addEventListener('click', () => {
       if (opt.disabled) return;
       selectEl.value = opt.value;
       window.closeCustomSelectModal();
       selectEl.dispatchEvent(new Event('change', { bubbles: true }));
     });
-
     listEl.appendChild(btn);
   };
-
   Array.from(selectEl.children).forEach((child) => {
     if (child.tagName === 'OPTGROUP') {
       const grpLabel = document.createElement('div');
@@ -5538,7 +4780,6 @@ window.openCustomSelectModal = function (selectEl) {
       appendOptionBtn(child);
     }
   });
-
   modal.style.display = 'flex';
   const selectedBtn = listEl.querySelector('.tibyan-select-option-btn.is-selected');
   if (selectedBtn && typeof selectedBtn.scrollIntoView === 'function') {
@@ -5552,11 +4793,9 @@ window.initTouchCustomSelectModal = function () {
     || (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent || ''));
   if (!isTouch) return;
   window._touchCustomSelectInitialized = true;
-
   let touchStartY = 0;
   let touchStartX = 0;
   let lastTouchHandledAt = 0;
-
   document.addEventListener('touchstart', (e) => {
     const sel = e.target && e.target.closest ? e.target.closest('select') : null;
     if (!sel || sel.disabled) return;
@@ -5565,14 +4804,12 @@ window.initTouchCustomSelectModal = function () {
       touchStartX = e.touches[0].clientX;
     }
   }, { passive: true, capture: true });
-
   document.addEventListener('mousedown', (e) => {
     const sel = e.target && e.target.closest ? e.target.closest('select') : null;
     if (!sel || sel.disabled) return;
     e.preventDefault();
     e.stopPropagation();
   }, { capture: true });
-
   document.addEventListener('click', (e) => {
     const sel = e.target && e.target.closest ? e.target.closest('select') : null;
     if (!sel || sel.disabled) return;
@@ -5582,7 +4819,6 @@ window.initTouchCustomSelectModal = function () {
     if (Date.now() - lastTouchHandledAt < 450) return;
     window.openCustomSelectModal(sel);
   }, { capture: true });
-
   document.addEventListener('touchend', (e) => {
     const sel = e.target && e.target.closest ? e.target.closest('select') : null;
     if (!sel || sel.disabled) return;

@@ -34,7 +34,6 @@ ISCC_PATH = (
 )
 CSC_PATH = r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 
-
 def get_app_version() -> str:
     sec_file = os.path.join(DESKTOP_DIR, "security_utils.py")
     if os.path.exists(sec_file):
@@ -45,7 +44,6 @@ def get_app_version() -> str:
                     if m:
                         return m.group(1).lstrip("v")
     return "1.0.13"
-
 
 def build_launcher(version: str) -> str:
     """تجميع مشغّل سطح المكتب التنفيذي الداخلي (C#) ليُضمَّن داخل المثبّت."""
@@ -58,18 +56,79 @@ def build_launcher(version: str) -> str:
     shutil.copy2(out_exe, os.path.join(DESKTOP_DIR, "مقرأة_التبيان.exe"))
     return out_exe
 
+def _build_clean_operational_db(build_dir: str) -> str:
+    """توليد قاعدة بيانات تشغيلية نظيفة 100% للمثبّت (0 مقرئين، 0 طلاب، 0 جلسات) مع بوابة فحص خصوصية إلزامية"""
+    import sqlite3
+    clean_db = os.path.join(build_dir, "quran_tajweed.db")
+    for sfx in ("", "-wal", "-shm", "-journal"):
+        p = clean_db + sfx
+        if os.path.exists(p):
+            os.remove(p)
+
+    py_exe = os.path.join(DESKTOP_DIR, "python_runtime", "python.exe")
+    if not os.path.exists(py_exe):
+        py_exe = sys.executable
+    init_code = (
+        "import os, sys; "
+        f"sys.path.insert(0, {DESKTOP_DIR!r}); "
+        f"os.environ['QURAN_DB_PATH'] = {clean_db!r}; "
+        "os.environ['TIBYAN_SKIP_DEMO_SEED'] = '1'; "
+        "import database as db; from repositories.core import get_connection, close_all_active_connections; "
+        "from repositories.migrations import run_migrations; "
+        "db.init_db(); c = get_connection(); run_migrations(c); c.close(); close_all_active_connections()"
+    )
+    subprocess.run([py_exe, "-c", init_code], check=True)
+
+    personal_tables = (
+        "session_errors", "sessions", "student_khatmahs", "ijazahs", "reading_appointments",
+        "student_reading_paths", "student_circles", "student_circle_enrollments",
+        "student_teacher_history", "student_notes", "student_grades", "student_attendance",
+        "sheikh_session_tracks", "sheikh_tracks", "reading_tracks", "asanid", "sheikh_asanid", "sanad_narrators",
+        "archive_batches", "audit_log", "students", "sheikhs",
+    )
+    con = sqlite3.connect(clean_db)
+    try:
+        con.execute("PRAGMA foreign_keys = OFF;")
+        existing_tbls = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+        for t in personal_tables:
+            if t in existing_tbls:
+                con.execute(f"DELETE FROM {t}")
+        if "sqlite_sequence" in existing_tbls:
+            for t in personal_tables:
+                con.execute("DELETE FROM sqlite_sequence WHERE name = ?", (t,))
+        con.commit()
+        con.execute("PRAGMA foreign_keys = ON;")
+        con.execute("VACUUM;")
+        ic = con.execute("PRAGMA integrity_check;").fetchone()[0]
+        if ic != "ok":
+            raise RuntimeError(f"فشل فحص سلامة القاعدة النظيفة: {ic}")
+        for must_be_empty in ("sheikhs", "students", "sessions", "student_khatmahs", "ijazahs", "reading_appointments"):
+            if must_be_empty in existing_tbls:
+                cnt = con.execute(f"SELECT COUNT(*) FROM {must_be_empty}").fetchone()[0]
+                if cnt != 0:
+                    raise RuntimeError(f"بوابة الخصوصية أوقفت البناء: الجدول {must_be_empty} يحتوي {cnt} سجلاً!")
+    finally:
+        con.close()
+    for sfx in ("-wal", "-shm", "-journal"):
+        p = clean_db + sfx
+        if os.path.exists(p):
+            os.remove(p)
+    print(f"[✓] تم توليد قاعدة بيانات المثبّت النظيفة واجتياز بوابة الخصوصية (0 سجلات شخصية): {clean_db}")
+    return clean_db
 
 def generate_inno_script(version: str) -> str:
     """توليد مخطط Inno Setup 6 الذكي داخل مجلد build/ المتجاهل في Git (تثبيت نظيف + تحديث تلقائي)."""
     clean_version = version.lstrip("v")
     build_dir = os.path.join(DESKTOP_DIR, "build")
     os.makedirs(build_dir, exist_ok=True)
+    clean_op_db = _build_clean_operational_db(build_dir)
     iss_path = os.path.join(build_dir, "tibyan_installer.iss")
     os.makedirs(EXECUTABLES_OUTPUT_DIR, exist_ok=True)
 
+    # قاعدة بيانات موسوعة الباحث (223.5 MB) مفصولة افتراضياً للتحميل الاختياري عند الطلب لتخفيف حجم المثبّت
     albahes_db = os.path.join(DESKTOP_DIR, "data", "quran_albahes.db")
     albahes_line = ""
-    if os.path.exists(albahes_db):
+    if os.environ.get("BUNDLE_ALBAHES_DB") == "1" and os.path.exists(albahes_db):
         albahes_line = f'Source: "{albahes_db}"; DestDir: "{{app}}\\data"; Flags: onlyifdoesntexist\n'
 
     ref_db = os.path.join(DESKTOP_DIR, "data", "quran_reference.db")
@@ -143,8 +202,8 @@ Source: "{os.path.join(DESKTOP_DIR, "frontend")}\\*"; DestDir: "{{app}}\\fronten
 Source: "{os.path.join(DESKTOP_DIR, "repositories")}\\*"; DestDir: "{{app}}\\repositories"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{os.path.join(DESKTOP_DIR, "routers")}\\*"; DestDir: "{{app}}\\routers"; Flags: ignoreversion recursesubdirs createallsubdirs
 
-; Complete Operational & Encyclopedic Databases (Operational DB protected via onlyifdoesntexist; Reference DB updated via ignoreversion)
-Source: "{os.path.join(DESKTOP_DIR, "data", "quran_tajweed.db")}"; DestDir: "{{app}}\\data"; Flags: onlyifdoesntexist
+; Complete Operational & Encyclopedic Databases (Operational DB is freshly generated 100% clean & protected via onlyifdoesntexist)
+Source: "{clean_op_db}"; DestDir: "{{app}}\\data"; Flags: onlyifdoesntexist
 {ref_line}{albahes_line}
 [InstallDelete]
 ; حذف أي ملفات WAL/SHM/JOURNAL عالقة بجوار القواعد المرجعية قبل استبدالها منعاً لـ SQLITE_CORRUPT
@@ -245,7 +304,6 @@ end;
         f.write(iss_content)
     return iss_path
 
-
 def compile_installer(iss_path: str, version: str) -> str:
     """تجميع ملف التثبيت الشامل وإخراجه في المجلد الموحد."""
     if not os.path.exists(ISCC_PATH):
@@ -265,14 +323,12 @@ def compile_installer(iss_path: str, version: str) -> str:
     print(f"  [✓] تم بناء واستخراج مثبّت سطح المكتب الشامل (Win 10/11): {os.path.basename(out_exe)} ({sz_mb:.1f} MB)")
     return out_exe
 
-
 def build_desktop_installer(version: str = None) -> str:
     if not version:
         version = get_app_version()
     build_launcher(version)
     iss_path = generate_inno_script(version)
     return compile_installer(iss_path, version)
-
 
 def main():
     print("=================================================================")
@@ -288,7 +344,6 @@ def main():
 
     out_exe = build_desktop_installer(version)
     print(f"\n[✓] اكتمل الاستخراج بنجاح: {out_exe}")
-
 
 if __name__ == "__main__":
     main()

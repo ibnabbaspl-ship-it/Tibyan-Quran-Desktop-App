@@ -326,8 +326,6 @@
 
             <input type="text" id="holidayGrantTitle" class="form-input" placeholder="مثال: إجازة عيد الفطر المبارك، أو اعتذار المقرئ لسفره...">
 
-            
-
             <!-- أزرار أسباب جاهزة سريعة -->
 
             <div class="quick-holiday-tags mt-2" style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
@@ -606,7 +604,7 @@
               <span style="font-size: 0.82rem; color: #b45309;">يرجى تحديد الإجراء المناسب للطلاب المنتسبين لهذه الحلقة قبل الحذف:</span>
             </div>
           </div>
-          
+
           <div style="margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0.6rem;">
             <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 600; color: #78350f;">
               <input type="radio" name="deleteTrackStudentAction" value="transfer" checked onchange="onDeleteTrackActionChange()">
@@ -651,7 +649,7 @@
         </div>
         <button type="button" onclick="closeGradeManagementModal()" style="background: rgba(255,255,255,0.2); border: none; color: #ffffff; font-size: 1.2rem; cursor: pointer; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;">✕</button>
       </div>
-      
+
       <div class="modal-body" style="padding: 1.25rem; background: #f8fafc; max-height: 70vh; overflow-y: auto;">
         <!-- قسم إضافة تقدير جديد -->
         <div style="background: #ffffff; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 1rem; margin-bottom: 1.25rem;">
@@ -766,14 +764,16 @@
 
   <script src="/static/js/i18n.js?v={{APP_VERSION}}"></script>
   <script src="/static/js/tibyan_dialogs.js?v={{APP_VERSION}}"></script>
-  <script src="/static/js/core_and_sessions.js?v={{APP_VERSION}}"></script>
-  <script src="/static/js/quran_and_tajweed.js?v={{APP_VERSION}}"></script>
+  <script src="/static/js/core_and_sessions.js?v={{APP_VERSION}}_excuse_modal"></script>
+  <script src="/static/js/quran_and_tajweed.js?v={{APP_VERSION}}_khatmah_v8"></script>
   <script src="/static/js/ijazahs_and_sheikhs.js?v={{APP_VERSION}}"></script>
   <script src="/static/js/appointments_and_asanid.js?v={{APP_VERSION}}"></script>
   <script src="/static/js/albahes_encyclopedia.js?v={{APP_VERSION}}"></script>
-  <script src="/static/js/schedule_grades_theme.js?v={{APP_VERSION}}"></script>
+  <script src="/static/js/schedule_grades_theme.js?v={{APP_VERSION}}_khatmah_v6"></script>
   <script src="/static/js/mushaf_viewer.js?v={{APP_VERSION}}"></script>
   <script src="/static/js/institutional_archive.js?v={{APP_VERSION}}"></script>
+  <script src="/static/js/data_transfer_center.js?v={{APP_VERSION}}_sqlite_selective2"></script>
+  <script src="/static/js/onboarding_tour.js?v={{APP_VERSION}}"></script>
   <script src="/static/js/emoji_unifier.js?v={{APP_VERSION}}"></script>
 
   <!-- نافذة تقرير نشاط الطالب القرآني الشامل وسجل الختمات -->
@@ -1150,6 +1150,189 @@
       <div class="modal-body" id="archiveDossierModalBody" style="padding: 1.25rem 1.4rem; overflow-y: auto; flex: 1;"></div>
       <div class="modal-footer" style="padding: 0.8rem 1.4rem; display: flex; justify-content: flex-end; border-top: 1px solid var(--border-default);">
         <button type="button" class="btn btn-outline" onclick="closeArchiveHistoricalDossierModal()">إغلاق الملف التاريخي</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- نافذة التصدير والاستيراد المصغّرة الهادئة (Option 1 + Native OS Dialogs) -->
+  <!-- ========================================================= -->
+  <div class="modal-overlay" id="dataTransferCenterModal" style="display: none; z-index: 10960;">
+    <div class="modal-dialog dtc-dialog dtc-dialog-compact" id="dtcDialogBox">
+      <div class="modal-header dtc-header">
+        <div class="dtc-header-brand">
+          <span class="dtc-header-icon">🔄</span>
+          <div>
+            <h3 class="dtc-header-title">التصدير والاستيراد</h3>
+            <p class="dtc-header-subtitle">حفظ واستيراد بيانات المقرأة عبر نافذة النظام الأصلية (Excel • SQLite • JSON • CSV)</p>
+          </div>
+        </div>
+        <button type="button" class="dtc-close-btn" onclick="closeDataTransferCenterModal()" title="إغلاق">✕</button>
+      </div>
+
+      <div class="modal-body dtc-body">
+        <!-- ================= العرض الرئيسي المصغّر: التصدير بالأعلى ── خط فاصل ── الاستيراد بالأسفل ================= -->
+        <div id="dtcMainHubView">
+          <!-- القسم العلوي: التصدير -->
+          <section class="dtc-clean-section">
+            <div class="dtc-section-top">
+              <div class="dtc-section-heading">
+                <span class="dtc-section-icon dtc-icon-export">📤</span>
+                <h4>تصدير البيانات</h4>
+              </div>
+              <div class="dtc-scope-toggle" role="group" aria-label="نطاق التصدير">
+                <button type="button" id="dtcScopeBtnActive" class="dtc-scope-pill active" onclick="dtcSetExportScope('active')">المقرئ النشط</button>
+                <button type="button" id="dtcScopeBtnAll" class="dtc-scope-pill" onclick="dtcSetExportScope('all')">كامل المقرأة</button>
+              </div>
+            </div>
+
+            <p class="dtc-section-desc">
+              تفتح <strong>نافذة الحفظ الأصلية للنظام (Save As)</strong> مباشرة لاختيار المجلد واسم الملف ونوع الصيغة من القائمة المنسدلة (<span dir="ltr">Excel .xlsx / SQLite .db / JSON / CSV</span>).
+            </p>
+
+            <div class="dtc-action-row">
+              <button type="button" class="btn btn-primary dtc-btn-main" id="dtcBtnExportSaveAs" onclick="dtcExportSaveAs()">
+                <span>💾</span>
+                <span>تصدير البيانات (حفظ باسم...)</span>
+              </button>
+              <button type="button" class="btn btn-outline dtc-btn-secondary" onclick="dtcSaveSmartTemplate()">
+                <span>✨</span>
+                <span>حفظ قالب إكسل الذكي...</span>
+              </button>
+            </div>
+
+            <!-- قائمة صيغ بديلة هادئة تظهر تلقائياً فقط على الأجهزة التي لا تدعم نافذة Save As الأصلية (مثل أندرويد) -->
+            <div id="dtcFallbackExportBar" class="dtc-fallback-bar" style="display: none;">
+              <span>اختر صيغة التصدير:</span>
+              <button type="button" class="btn btn-outline" onclick="dtcDirectExport('excel')">Excel (.xlsx)</button>
+              <button type="button" class="btn btn-outline" onclick="dtcDirectExport('sqlite')">SQLite (.db)</button>
+              <button type="button" class="btn btn-outline" onclick="dtcDirectExport('json')">JSON (.json)</button>
+              <button type="button" class="btn btn-outline" onclick="dtcDirectExport('csv')">CSV (.csv)</button>
+            </div>
+          </section>
+
+          <!-- الخط الفاصل الصريح بين التصدير والاستيراد -->
+          <div class="dtc-divider" role="separator">
+            <span>أو</span>
+          </div>
+
+          <!-- القسم السفلي: الاستيراد -->
+          <section class="dtc-clean-section">
+            <div class="dtc-section-top">
+              <div class="dtc-section-heading">
+                <span class="dtc-section-icon dtc-icon-import">📥</span>
+                <h4>استيراد البيانات</h4>
+              </div>
+            </div>
+
+            <p class="dtc-section-desc">
+              تفتح <strong>نافذة الفتح الأصلية للنظام (Open)</strong> لاختيار ملف (<span dir="ltr">.xlsx • .xlsm • .db • .json • .csv</span>)، ثم تُعرض <strong>معاينة جافة آمنة</strong> (الجديد / الموجود / الأحدث المحمي) قبل اعتماد أي تغيير، مع نسخة احتياطية تلقائية.
+            </p>
+
+            <div id="dtcActiveSheikhGateBanner" class="dtc-sheikh-gate-banner"></div>
+
+            <input type="file" id="dtcImportFileInput" accept=".xlsx,.xlsm,.csv,.json,.db" style="display: none;" onchange="dtcOnFallbackFilePicked(this)">
+
+            <div class="dtc-action-row">
+              <button type="button" class="btn dtc-btn-import" id="dtcBtnOpenImport" onclick="dtcOpenImportFile()">
+                <span>📂</span>
+                <span>استيراد بيانات من ملف...</span>
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <!-- ================= شاشة المعاينة الجافة الآمنة (تظهر فقط بعد اختيار ملف للاستيراد) ================= -->
+        <div id="dtcImportPreviewView" style="display: none;">
+          <div class="dtc-preview-header">
+            <div class="dtc-preview-file-info">
+              <strong id="dtcPreviewFilename">—</strong>
+              <span id="dtcPreviewFormatBadge" class="dtc-format-badge badge-excel">XLSX</span>
+              <span id="dtcPreviewTemplateBadge" class="dtc-template-chip" style="display: none;">✨ قالب التبيان الذكي</span>
+            </div>
+            <div id="dtcSheetSelectorWrap" class="dtc-sheet-wrap" style="display: none;">
+              <label for="dtcSheetSelect">الورقة:</label>
+              <select id="dtcSheetSelect" class="form-input" onchange="dtcOnSheetChanged(this.value)"></select>
+            </div>
+          </div>
+
+          <!-- خيارات الربط وسياسة التعامل مع الجديد والموجود والقديم -->
+          <div class="dtc-options-grid">
+            <div class="dtc-field-group">
+              <label for="dtcTargetSheikhSelect">👤 المقرئ المستهدف:</label>
+              <select id="dtcTargetSheikhSelect" class="form-input" onchange="dtcOnTargetSheikhChanged()"></select>
+            </div>
+            <div class="dtc-field-group">
+              <label for="dtcDuplicatePolicySelect">🛡️ سياسة الدمج (الجديد / الموجود / القديم):</label>
+              <select id="dtcDuplicatePolicySelect" class="form-input">
+                <option value="merge" selected>دمج ذكي آمن (إكمال الفارغ فقط وحماية الأحدث ومنع التكرار)</option>
+                <option value="skip">تخطي المكرر بالكامل (إضافة الطلاب الجدد فقط)</option>
+                <option value="overwrite">تحديث الموجود من الملف (استبدال الحقول المتعارضة بالملف)</option>
+              </select>
+            </div>
+            <div class="dtc-field-group" id="dtcSqliteModeWrap" style="display: none;">
+              <label for="dtcSqliteModeSelect">💾 وضع استيراد SQLite (.db):</label>
+              <select id="dtcSqliteModeSelect" class="form-input" onchange="dtcOnSqliteModeChanged()">
+                <option value="merge" selected>دمج ذكي انتقائي آمن (دون مسح البيانات الحالية)</option>
+                <option value="full_restore">استعادة كاملة آمنة (استبدال القاعدة بعد أخذ نسخة أمان)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- شريط اختيار أقسام البيانات المراد استيرادها -->
+          <div class="dtc-selective-bar" id="dtcSelectiveImportBar">
+            <span class="dtc-selective-title">☑️ المعلومات المراد استيرادها:</span>
+            <label class="dtc-sel-chk"><input type="checkbox" id="dtcSecProfile" checked><span>بيانات الطالب ومسار القراءة</span><em class="dtc-sel-cnt" id="dtcCntProfile"></em></label>
+            <label class="dtc-sel-chk"><input type="checkbox" id="dtcSecKhatmahs" checked><span>الختمات</span><em class="dtc-sel-cnt" id="dtcCntKhatmahs"></em></label>
+            <label class="dtc-sel-chk"><input type="checkbox" id="dtcSecIjazahs" checked><span>الإجازات</span><em class="dtc-sel-cnt" id="dtcCntIjazahs"></em></label>
+            <label class="dtc-sel-chk" id="dtcSecSessionsImpWrap" title="الجلسات التي تحوي ملاحظات أو أخطاء أو توثّق بداية/نهاية ختمة"><input type="checkbox" id="dtcSecSessionsImportant" checked><span>جلسات الملاحظات والختمات</span><em class="dtc-sel-cnt" id="dtcCntSessImp"></em></label>
+            <label class="dtc-sel-chk dtc-sel-chk-muted" id="dtcSecSessionsRoutineWrap" title="الجلسات اليومية العادية الخالية من الملاحظات ومعالم الختمات (غير محدّدة افتراضياً لمنع تضخم السجل)"><input type="checkbox" id="dtcSecSessionsRoutine"><span>الجلسات اليومية العادية</span><em class="dtc-sel-cnt" id="dtcCntSessRoutine"></em></label>
+            <label class="dtc-sel-chk" id="dtcSecAppointmentsWrap" style="display: none;"><input type="checkbox" id="dtcSecAppointments" checked><span>المواعيد</span><em class="dtc-sel-cnt" id="dtcCntAppointments"></em></label>
+          </div>
+
+          <!-- شريط الإحصاءات الملون -->
+          <div class="dtc-stats-bar" id="dtcPreviewStatsBar"></div>
+
+          <!-- لوحة مطابقة الأعمدة التفاعلية لملفات Excel/CSV -->
+          <details class="dtc-mapping-box" id="dtcColumnMappingDetails">
+            <summary class="dtc-mapping-summary">
+              <span>🧭 مطابقة أعمدة الملف مع حقول مقرأة التبيان (تم الكشف تلقائياً — انقر للتعديل إن شئت)</span>
+            </summary>
+            <div id="dtcColumnMappingGrid" class="dtc-mapping-grid"></div>
+          </details>
+
+          <!-- جدول المعاينة أو ملخص JSON/SQLite -->
+          <div id="dtcPreviewContentArea" class="dtc-preview-content"></div>
+
+          <div class="dtc-step-actions dtc-step-actions-between">
+            <button type="button" class="btn btn-outline" onclick="dtcBackToMainHub()">← رجوع</button>
+          </div>
+        </div>
+
+        <!-- ================= شاشة نتيجة الاستيراد ================= -->
+        <div id="dtcImportResultView" style="display: none;">
+          <div class="dtc-result-hero">
+            <div class="dtc-result-icon">✅</div>
+            <h4 class="dtc-result-title">تم الاستيراد بنجاح والتحقق من سلامة قاعدة البيانات</h4>
+            <p class="dtc-result-backup" id="dtcResultBackupNote"></p>
+          </div>
+          <div class="dtc-result-grid" id="dtcResultStatsGrid"></div>
+          <div class="dtc-step-actions">
+            <button type="button" class="btn btn-outline" onclick="dtcBackToMainHub()">🔄 العودة للتصدير والاستيراد</button>
+            <button type="button" class="btn btn-primary" onclick="closeDataTransferCenterModal()">إغلاق</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer dtc-footer">
+        <span class="dtc-footer-hint">🔒 محلي 100% دون إنترنت • نسخة أمان تلقائية قبل كل استيراد</span>
+        <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+          <button type="button" class="btn btn-primary" id="dtcBtnCommitImport" onclick="dtcExecuteCommit()" style="display: none;">
+            <span>✅</span>
+            <span>اعتماد وتنفيذ الاستيراد (مع نسخة أمان تلقائية)</span>
+          </button>
+          <button type="button" class="btn btn-outline" onclick="closeDataTransferCenterModal()">إغلاق</button>
+        </div>
       </div>
     </div>
   </div>

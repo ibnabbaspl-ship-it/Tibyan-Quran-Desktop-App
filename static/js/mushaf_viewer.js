@@ -104,15 +104,15 @@
       if (typeof item === 'string') {
         txt = item;
       } else if (Array.isArray(item) && item.length >= 1) {
-        txt = String(item[0] || '');
+        txt = String(item[0] ?? '');
         tag = item[1] || '';
       } else {
         continue;
       }
-      if (normalized.length > 0 && /^[\u064B-\u065F\u0670]+/.test(txt)) {
+      if (normalized.length > 0 && /^[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]+/.test(txt)) {
         const prev = normalized[normalized.length - 1];
-        if (/[\u0621-\u064A]$/.test(prev.txt)) {
-          const m = txt.match(/^([\u064B-\u065F\u0670]+)/);
+        if (/[\u0621-\u064A\u0671\u0640\u064B-\u065F\u0670]$/.test(prev.txt)) {
+          const m = txt.match(/^([\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]+)/);
           if (m) {
             prev.txt += m[1];
             txt = txt.slice(m[1].length);
@@ -280,15 +280,84 @@
     return match ? Number(match.id) : null;
   }
 
+  function computePageLineMidpoints(ayahCoords, pageNum) {
+    const offsetPct = Number(pageNum) <= 2 ? -0.15 : -1.15;
+    const rawMids = [];
+    for (const a of ayahCoords) {
+      if (!Array.isArray(a.segs)) continue;
+      for (const seg of a.segs) {
+        const mid = ((seg.y + seg.h / 2) / AYAH_BASE_H) * 100 + offsetPct;
+        rawMids.push(mid);
+      }
+    }
+    rawMids.sort((a, b) => a - b);
+    // دمج المقاطع الواقعة على نفس السطر ضمن هامش 1.8% للحصول على مراكز الأسطر الفعلية
+    const lineMids = [];
+    for (const m of rawMids) {
+      if (lineMids.length === 0 || Math.abs(m - lineMids[lineMids.length - 1].avg) > 1.8) {
+        lineMids.push({ sum: m, count: 1, avg: m });
+      } else {
+        const last = lineMids[lineMids.length - 1];
+        last.sum += m;
+        last.count += 1;
+        last.avg = last.sum / last.count;
+      }
+    }
+    return lineMids.map(x => x.avg);
+  }
+
+  function computeCalibratedAyahBand(seg, pageNum, lineMids) {
+    const isOpeningPage = Number(pageNum) <= 2;
+    const offsetPct = isOpeningPage ? -0.15 : -1.15;
+    const leftPct = Math.max(0, Math.min(99, (seg.x / AYAH_BASE_W) * 100));
+    const widthPct = Math.max(2, Math.min(100 - leftPct, (seg.w / AYAH_BASE_W) * 100));
+    const rawH = Math.max(1.5, (seg.h / AYAH_BASE_H) * 100);
+    const rawMid = ((seg.y + seg.h / 2) / AYAH_BASE_H) * 100 + offsetPct;
+
+    // إسناد المقطع إلى مركز سطره الموحّد حتى لا يتفاوت شريطا آيتين على نفس السطر
+    let lineIdx = -1;
+    let bestDist = Infinity;
+    for (let i = 0; i < lineMids.length; i++) {
+      const d = Math.abs(lineMids[i] - rawMid);
+      if (d < bestDist) { bestDist = d; lineIdx = i; }
+    }
+    const calMid = (lineIdx >= 0 && bestDist <= 1.8) ? lineMids[lineIdx] : rawMid;
+
+    // ارتفاع رشيق بقدر السطر فقط + تقييد رياضي صارم يمنع تلامس أو تداخل أي سطرين
+    const desiredH = isOpeningPage
+      ? Math.min(rawH + 0.25, 6.75)
+      : Math.min(rawH + 0.35, 5.55);
+    const halfDesired = desiredH / 2;
+    const minHalfGap = 0.2; // يضمن فاصلاً نظيفاً لا يقل عن 0.40% بين كل سطرين متتاليين
+
+    let halfUp = halfDesired;
+    let halfDown = halfDesired;
+    if (lineIdx > 0) {
+      const maxUp = (calMid - lineMids[lineIdx - 1]) / 2 - minHalfGap;
+      if (maxUp > 0.8) halfUp = Math.min(halfUp, maxUp);
+    }
+    if (lineIdx >= 0 && lineIdx < lineMids.length - 1) {
+      const maxDown = (lineMids[lineIdx + 1] - calMid) / 2 - minHalfGap;
+      if (maxDown > 0.8) halfDown = Math.min(halfDown, maxDown);
+    }
+
+    const topPct = Math.max(0, Math.min(98.5, calMid - halfUp));
+    const botPct = Math.min(100, calMid + halfDown);
+    const heightPct = Math.max(1.6, botPct - topPct);
+    return { leftPct, topPct, widthPct, heightPct };
+  }
+
   function renderHotspots(data) {
     const layer = document.getElementById('mushafHotspotsLayer');
     if (!layer) return;
 
     let html = '';
 
-    // 1. مناطق النقر التفاعلية لجميع الآيات في الصفحة + تظليل الآية المعنية
+    // 1. مناطق النقر التفاعلية لجميع الآيات في الصفحة + تظليل الآية المعنية (معايرة موحّدة بلا تداخل)
     if (Array.isArray(data.ayah_coords)) {
       const targetSid = resolveTargetSurahId(data);
+      const pageNum = Number(data.page || mushafState.page || 1);
+      const lineMids = computePageLineMidpoints(data.ayah_coords, pageNum);
       for (const a of data.ayah_coords) {
         if (!Array.isArray(a.segs)) continue;
         const isTarget = Boolean(
@@ -297,14 +366,9 @@
           (!targetSid || Number(a.surah) === targetSid)
         );
         for (const seg of a.segs) {
-          const leftPct = Math.max(0, Math.min(99, (seg.x / AYAH_BASE_W) * 100));
-          const topPct = Math.max(0, Math.min(99, (seg.y / AYAH_BASE_H) * 100));
-          const widthPct = Math.max(2, Math.min(100 - leftPct, (seg.w / AYAH_BASE_W) * 100));
-          const heightPct = Math.max(1.5, Math.min(100 - topPct, (seg.h / AYAH_BASE_H) * 100));
+          const { leftPct, topPct, widthPct, heightPct } = computeCalibratedAyahBand(seg, pageNum, lineMids);
           if (isTarget) {
-            const adjTop = Math.max(0, topPct - 1.1);
-            const adjH = Math.min(100 - adjTop, Math.max(heightPct + 1.3, 7.3));
-            html += `<div class="mushaf-ayah-highlight-band" style="left:${leftPct.toFixed(2)}%;top:${adjTop.toFixed(2)}%;width:${widthPct.toFixed(2)}%;height:${adjH.toFixed(2)}%;" aria-hidden="true"></div>`;
+            html += `<div class="mushaf-ayah-highlight-band" style="left:${leftPct.toFixed(2)}%;top:${topPct.toFixed(2)}%;width:${widthPct.toFixed(2)}%;height:${heightPct.toFixed(2)}%;" aria-hidden="true"></div>`;
           }
           html += `<button type="button" class="mushaf-ayah-hit-band" style="left:${leftPct.toFixed(2)}%;top:${topPct.toFixed(2)}%;width:${widthPct.toFixed(2)}%;height:${heightPct.toFixed(2)}%;" title="الآية ${toArabicDigits(a.ayah)} — انقر لعرض علوم الآية ورصد الملاحظات" onclick="onKuwaitAyahClick(${a.surah}, ${a.ayah})"></button>`;
         }
@@ -874,7 +938,7 @@
       if (qList.length > 0) {
         if (spots.length > 0) {
           html += `
-            <details class="mushaf-enc-details">
+            <details class="mushaf-enc-details" ontoggle="if(this.open){const el=this; setTimeout(()=>{try{el.scrollIntoView({behavior:'smooth',block:'nearest'});}catch(_){}},60);}">
               <summary class="mushaf-enc-summary">📖 التفصيل الموسوعي لقراءات الصفحة (${toArabicDigits(qList.length)} آية) ▾</summary>
               <div class="mushaf-enc-body">${renderEncyclopediaCards(qList)}</div>
             </details>
@@ -1193,21 +1257,69 @@
     mushafState.selectedHotspotIdx = idx;
     mushafState.highlightedWord = sp ? sp.word_text : null;
 
-    // تحديث الآية المعنية لتطابق الكلمة الحمراء التي تم النقر عليها
+    // تحديث الآية المعنية بدقة ثنائية الأبعاد (الاحتواء المباشر ثم عزل السطر ثم المسافة الموزونة عمودياً)
     if (sp && data && Array.isArray(data.ayah_coords)) {
-      const cx = ((sp.x + sp.w / 2) / KUWAIT_BASE_W) * AYAH_BASE_W;
-      const cy = ((sp.y + sp.h / 2) / KUWAIT_BASE_H) * AYAH_BASE_H;
+      const hx1 = (sp.x / KUWAIT_BASE_W) * AYAH_BASE_W;
+      const hy1 = (sp.y / KUWAIT_BASE_H) * AYAH_BASE_H;
+      const hx2 = ((sp.x + sp.w) / KUWAIT_BASE_W) * AYAH_BASE_W;
+      const hy2 = ((sp.y + sp.h) / KUWAIT_BASE_H) * AYAH_BASE_H;
+      const cx = (hx1 + hx2) / 2;
+      const cy = (hy1 + hy2) / 2;
+
       let matchedAyah = null;
+      let bestOverlap = 0;
+
+      // المرحلة 1: الاحتواء الدقيق أو أكبر مساحة تقاطع ثنائي الأبعاد
       for (const a of data.ayah_coords) {
         if (!Array.isArray(a.segs)) continue;
         for (const seg of a.segs) {
-          if (cx >= seg.x - 15 && cx <= seg.x + seg.w + 15 && cy >= seg.y - 25 && cy <= seg.y + seg.h + 45) {
+          const sx1 = seg.x, sy1 = seg.y, sx2 = seg.x + seg.w, sy2 = seg.y + seg.h;
+          const ix = Math.max(0, Math.min(hx2, sx2) - Math.max(hx1, sx1));
+          const iy = Math.max(0, Math.min(hy2, sy2) - Math.max(hy1, sy1));
+          const area = ix * iy;
+          if (area > bestOverlap) {
+            bestOverlap = area;
             matchedAyah = a;
-            break;
           }
         }
-        if (matchedAyah) break;
       }
+
+      // المرحلة 2: عزل مقاطع نفس السطر ثم اختيار الأقرب أفقياً
+      if (!matchedAyah) {
+        let bestDx = Infinity;
+        for (const a of data.ayah_coords) {
+          if (!Array.isArray(a.segs)) continue;
+          for (const seg of a.segs) {
+            const segMidY = seg.y + seg.h / 2;
+            const lineTol = Math.max(seg.h * 0.65, 22);
+            if (Math.abs(cy - segMidY) <= lineTol) {
+              const dx = Math.max(seg.x - cx, 0, cx - (seg.x + seg.w));
+              if (dx < bestDx) {
+                bestDx = dx;
+                matchedAyah = a;
+              }
+            }
+          }
+        }
+      }
+
+      // المرحلة 3 (Fallback): أقل مسافة صندوق موزونة عمودياً (ترجيح السطر × 4)
+      if (!matchedAyah) {
+        let bestScore = Infinity;
+        for (const a of data.ayah_coords) {
+          if (!Array.isArray(a.segs)) continue;
+          for (const seg of a.segs) {
+            const dx = Math.max(seg.x - cx, 0, cx - (seg.x + seg.w));
+            const dy = Math.max(seg.y - cy, 0, cy - (seg.y + seg.h));
+            const score = dx * dx + (dy * 4) * (dy * 4);
+            if (score < bestScore) {
+              bestScore = score;
+              matchedAyah = a;
+            }
+          }
+        }
+      }
+
       if (matchedAyah) {
         mushafState.targetSurah = Number(matchedAyah.surah);
         mushafState.targetSurahName = null;

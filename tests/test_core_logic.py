@@ -19,7 +19,6 @@ setup_isolated_test_db()
 from app import app, APP_VERSION
 import database as db
 
-
 class TestCoreLogicAndEndpoints(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -325,7 +324,6 @@ class TestCoreLogicAndEndpoints(unittest.TestCase):
             self.assertEqual(res_pull_ok.status_code, 200)
         finally:
             shutil.rmtree(tmp_cloud, ignore_errors=True)
-
 
 if __name__ == "__main__":
     unittest.main()

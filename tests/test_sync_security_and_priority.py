@@ -10,7 +10,6 @@ import encryption_utils as enc
 from repositories import sync_repo
 from security_utils import compute_sync_id_token, derive_sync_secret, validate_sync_credentials
 
-
 class TestSyncSecurityAndPriority(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
@@ -171,7 +170,6 @@ class TestSyncSecurityAndPriority(unittest.TestCase):
         sync_repo.reset_sync_lockout(scope)
         self.assertFalse(sync_repo.get_sync_lockout_status(scope, now_dt=t_after_3h)["locked"])
 
-
     def test_same_riwayah_two_sheikhs_and_different_riwayat_isolated(self):
         conn = db.get_connection()
         cur = conn.cursor()
@@ -270,7 +268,6 @@ class TestSyncSecurityAndPriority(unittest.TestCase):
                 enc.decrypt_bundle(envelope, "WrongPass1!")
         finally:
             enc.HAS_CRYPTOGRAPHY = orig
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -20,7 +20,6 @@ _mushaf_thread_local = threading.local()
 _mushaf_all_conns = set()
 _mushaf_lock = threading.Lock()
 
-
 class _MushafReadOnlyProxy:
     def __init__(self, conn: sqlite3.Connection):
         self._conn = conn
@@ -30,7 +29,6 @@ class _MushafReadOnlyProxy:
 
     def __getattr__(self, name):
         return getattr(self._conn, name)
-
 
 def close_mushaf_connections():
     """إغلاق كافة اتصالات قاعدة المصحف التفاعلي عند إغلاق النظام"""
@@ -44,7 +42,6 @@ def close_mushaf_connections():
             pass
     if hasattr(_mushaf_thread_local, "conn"):
         _mushaf_thread_local.conn = None
-
 
 def _resolve_mushaf_packs_dir() -> str:
     """استكشاف مسار حزم المصحف ديناميكياً ليتوافق مع سطح المكتب والأندرويد والويب."""
@@ -63,10 +60,8 @@ def _resolve_mushaf_packs_dir() -> str:
             return path
     return candidates[0] if candidates else os.path.join(base_dir, "static", "assets", "mushaf_packs")
 
-
 MUSHAF_PACKS_DIR = _resolve_mushaf_packs_dir()
 MUSHAF_TAJWEED_DB_PATH = os.path.join(MUSHAF_PACKS_DIR, "mushaf_tajweed.db")
-
 
 def _get_db_conn() -> sqlite3.Connection:
     if not os.path.isfile(MUSHAF_TAJWEED_DB_PATH):
@@ -88,7 +83,6 @@ def _get_db_conn() -> sqlite3.Connection:
     _mushaf_thread_local.conn = conn
     return _MushafReadOnlyProxy(conn)
 
-
 @lru_cache(maxsize=1)
 def _load_surahs_map() -> Dict[int, str]:
     conn = _get_db_conn()
@@ -97,7 +91,6 @@ def _load_surahs_map() -> Dict[int, str]:
         return {int(r["id"]): r["name_arabic"] for r in rows}
     finally:
         conn.close()
-
 
 def _build_page_osoul(conn: sqlite3.Connection, page_number: int) -> List[Dict]:
     """استخلاص وتصنيف أصول القراءات في الصفحة بدقة من encyclopedia_qiraat مع الكلمة القرآنية ورقم الآية."""
@@ -202,7 +195,6 @@ def _build_page_osoul(conn: sqlite3.Connection, page_number: int) -> List[Dict]:
                 "value": " • ".join(summary_parts),
             })
     return result
-
 
 @router.get("/api/mushaf/kuwait/{page_number}")
 def get_kuwait_mushaf_page(page_number: int):
@@ -436,7 +428,6 @@ def get_kuwait_mushaf_page(page_number: int):
     finally:
         conn.close()
 
-
 @router.get("/api/mushaf/page/{page_number}/tajweed")
 def get_mushaf_page_tajweed(page_number: int):
     """جلب آيات صفحة المصحف مع تلوين التجويد المحسوب مسبقاً وعدد المتشابهات لكل آية."""
@@ -537,7 +528,6 @@ def get_mushaf_page_tajweed(page_number: int):
     finally:
         conn.close()
 
-
 def _arabicize_similar_reasons(reasons: List[str]) -> List[str]:
     """ترجمة أو تنظيف وسوم التشابه الإنجليزية لضمان واجهة عربية نقية."""
     mapping = {
@@ -576,7 +566,6 @@ def _arabicize_similar_reasons(reasons: List[str]) -> List[str]:
             out.append(s)
     # إزالة التكرار مع الحفاظ على الترتيب
     return list(dict.fromkeys(out))
-
 
 def get_ayah_ruku_and_phrases(surah: int, ayah: int) -> dict:
     """دالة مساعدة قابلة لإعادة الاستخدام لجلب الركوع ومتشابهات العبارات لآية محددة."""
@@ -662,7 +651,6 @@ def get_ayah_ruku_and_phrases(surah: int, ayah: int) -> dict:
         return {"ruku": ruku_info, "phrase_mutashabihat": phrase_items}
     finally:
         conn.close()
-
 
 @router.get("/api/mushaf/mutashabihat/{surah}/{ayah}")
 def get_ayah_mutashabihat(surah: int, ayah: int):

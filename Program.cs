@@ -18,6 +18,72 @@ namespace TibyanQuranDesktop
     {
         private static string logFile;
         private static string serverLogFile;
+        private static readonly object serverLogLock = new object();
+        private static StreamWriter serverLogWriter;
+
+        private static void RotateServerLogIfLarge(string path, long maxBytes)
+        {
+            try
+            {
+                if (File.Exists(path))
+                {
+                    FileInfo fi = new FileInfo(path);
+                    if (fi.Length > maxBytes)
+                    {
+                        string oldPath = path + ".old";
+                        if (File.Exists(oldPath)) File.Delete(oldPath);
+                        File.Move(path, oldPath);
+                    }
+                }
+            }
+            catch { }
+        }
+
+        private static void InitServerLogWriter(string path)
+        {
+            try
+            {
+                RotateServerLogIfLarge(path, 512 * 1024);
+                var fs = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
+                serverLogWriter = new StreamWriter(fs, new UTF8Encoding(false)) { AutoFlush = true };
+            }
+            catch
+            {
+                serverLogWriter = null;
+            }
+        }
+
+        private static void WriteServerLogLine(string line)
+        {
+            if (line == null) return;
+            lock (serverLogLock)
+            {
+                try
+                {
+                    if (serverLogWriter != null)
+                    {
+                        serverLogWriter.WriteLine(line);
+                    }
+                }
+                catch { }
+            }
+        }
+
+        private static void CloseServerLogWriter()
+        {
+            lock (serverLogLock)
+            {
+                try
+                {
+                    if (serverLogWriter != null)
+                    {
+                        serverLogWriter.Dispose();
+                        serverLogWriter = null;
+                    }
+                }
+                catch { }
+            }
+        }
 
         private static void Log(string msg)
         {
@@ -88,23 +154,13 @@ namespace TibyanQuranDesktop
                 psiServer.EnvironmentVariables["TIBYAN_PORT"] = port.ToString();
                 psiServer.EnvironmentVariables["DESKTOP_LAUNCHER"] = "1";
 
+                InitServerLogWriter(serverLogFile);
+
                 Process serverProcess = new Process();
                 serverProcess.StartInfo = psiServer;
 
-                serverProcess.OutputDataReceived += (s, e) =>
-                {
-                    if (e.Data != null)
-                    {
-                        try { File.AppendAllText(serverLogFile, e.Data + "\r\n"); } catch { }
-                    }
-                };
-                serverProcess.ErrorDataReceived += (s, e) =>
-                {
-                    if (e.Data != null)
-                    {
-                        try { File.AppendAllText(serverLogFile, e.Data + "\r\n"); } catch { }
-                    }
-                };
+                serverProcess.OutputDataReceived += (s, e) => WriteServerLogLine(e.Data);
+                serverProcess.ErrorDataReceived += (s, e) => WriteServerLogLine(e.Data);
 
                 try
                 {
@@ -189,6 +245,7 @@ namespace TibyanQuranDesktop
                 // 8. Graceful Server Shutdown & Database Release
                 Log("Shutting down server gracefully...");
                 ShutdownServerGracefully(targetUrl, serverProcess);
+                CloseServerLogWriter();
                 Log("Desktop app shutdown complete.");
             }
         }

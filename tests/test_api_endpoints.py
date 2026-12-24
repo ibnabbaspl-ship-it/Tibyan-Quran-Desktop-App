@@ -19,7 +19,6 @@ setup_isolated_test_db()
 from app import app
 import database as db
 
-
 class TestApiEndpoints(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -85,7 +84,6 @@ class TestApiEndpoints(unittest.TestCase):
         headers_local = {"Origin": "http://127.0.0.1:8000"}
         res_local = self.client.get("/api/grades", headers=headers_local)
         self.assertEqual(res_local.status_code, 200)
-
 
 if __name__ == "__main__":
     unittest.main()

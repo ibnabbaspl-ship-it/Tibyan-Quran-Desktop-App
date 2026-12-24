@@ -5,7 +5,6 @@ from starlette.testclient import TestClient
 from arabic_tashkeel import auto_diacritize_arabic
 from app import app
 
-
 class TestBrandingAndTashkeel(unittest.TestCase):
     def setUp(self):
         self.client = TestClient(app)

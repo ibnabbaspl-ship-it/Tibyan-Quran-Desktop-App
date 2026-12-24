@@ -16,7 +16,6 @@ from contextlib import contextmanager
 from contextvars import ContextVar, Token
 from tajweed_rules_data import TAJWEED_CATEGORIES
 from absence_reasons_data import ABSENCE_CATEGORIES
-
 from repositories.core import *
 from repositories.quran_albahes_repo import *
 from repositories.sheikhs_ijazahs_repo import *
@@ -26,15 +25,11 @@ from repositories.migrations import *
 from repositories.sync_repo import *
 
 def init_db():
-
     """إنشاء الجداول الأولية وتهيئة البيانات الأساسية"""
-
     conn = get_connection()
-
     cursor = conn.cursor()
 
     # 1. جدول الطلاب (Students)
-
     cursor.execute("""
 
     CREATE TABLE IF NOT EXISTS students (
@@ -74,67 +69,37 @@ def init_db():
     """)
 
     # إضافة الأعمدة الحديثة لجدول الطلاب إن لم تكن موجودة
-
     cursor.execute("PRAGMA table_info(students);")
-
     stu_columns = [col["name"] for col in cursor.fetchall()]
-
     if "student_number" not in stu_columns:
-
         cursor.execute("ALTER TABLE students ADD COLUMN student_number TEXT;")
-
     if "gender" not in stu_columns:
-
         cursor.execute("ALTER TABLE students ADD COLUMN gender TEXT DEFAULT 'ذكر';")
-
     cursor.execute("UPDATE students SET gender = 'ذكر' WHERE gender IS NULL OR gender = '';")
-
     if "is_deleted" not in stu_columns:
-
         cursor.execute("ALTER TABLE students ADD COLUMN is_deleted INTEGER DEFAULT 0;")
-
     cursor.execute("UPDATE students SET is_deleted = 0 WHERE is_deleted IS NULL;")
-
     if "deleted_at" not in stu_columns:
-
         cursor.execute("ALTER TABLE students ADD COLUMN deleted_at TIMESTAMP;")
-
     if "restored_at" not in stu_columns:
-
         cursor.execute("ALTER TABLE students ADD COLUMN restored_at TIMESTAMP;")
-
     if "deletion_reason" not in stu_columns:
-
         cursor.execute("ALTER TABLE students ADD COLUMN deletion_reason TEXT;")
-
     if "address" not in stu_columns:
-
         cursor.execute("ALTER TABLE students ADD COLUMN address TEXT;")
-
     if "enrollment_date" not in stu_columns:
-
         cursor.execute("ALTER TABLE students ADD COLUMN enrollment_date TEXT;")
-
     if "student_level" not in stu_columns:
-
         cursor.execute("ALTER TABLE students ADD COLUMN student_level TEXT DEFAULT 'متوسط (ضبط الرواية والأحكام)';")
-
     if "reading_mode" not in stu_columns:
-
         cursor.execute("ALTER TABLE students ADD COLUMN reading_mode TEXT DEFAULT 'القراءة غيباً من الحفظ';")
-
     if "target_qiraat" not in stu_columns:
-
         cursor.execute("ALTER TABLE students ADD COLUMN target_qiraat TEXT DEFAULT 'رواية حفص عن عاصم من طريق الشاطبية';")
-
     cursor.execute("UPDATE students SET student_level = 'متوسط (ضبط الرواية والأحكام)' WHERE student_level IS NULL OR student_level = '';")
-
     cursor.execute("UPDATE students SET reading_mode = 'القراءة غيباً من الحفظ' WHERE reading_mode IS NULL OR reading_mode = '';")
-
     cursor.execute("UPDATE students SET target_qiraat = 'رواية حفص عن عاصم من طريق الشاطبية' WHERE target_qiraat IS NULL OR target_qiraat = '';")
 
     # تصحيح جنس الطالبات الإناث المسجلات سابقاً
-
     cursor.execute("""
 
     UPDATE students 
@@ -152,7 +117,6 @@ def init_db():
     """)
 
     # 1.ب. جدول المشايخ والمقرئين وسلسلة الأسانيد (Sheikhs / Muqris)
-
     cursor.execute("""
 
     CREATE TABLE IF NOT EXISTS sheikhs (
@@ -181,70 +145,29 @@ def init_db():
 
     """)
 
-    # إدراج بيانات المشايخ المقرئين الافتراضيين في حال كان الجدول فارغاً
-
+    # إدراج مقرئ تجريبي واحد فقط عند أول تشغيل لقاعدة فارغة تماماً (بدون أي بيانات شخصية)
+    demo_sheikh_id = None
     cursor.execute("SELECT COUNT(*) FROM sheikhs;")
-
-    if cursor.fetchone()[0] == 0:
-
+    if cursor.fetchone()[0] == 0 and os.environ.get("TIBYAN_SKIP_DEMO_SEED") != "1":
         cursor.execute("""
-
         INSERT INTO sheikhs (name, title_kunya, qiraat_sanad, phone, email, country, notes, is_active)
-
         VALUES (?, ?, ?, ?, ?, ?, ?, 1)
-
         """, (
-
-            "ابن عباس",
-
-            "فضيلة الشيخ الدكتور",
-
-            "مجاز بالقراءات المتواترة بالسند المتصل إلى النبي ﷺ",
-
-            "+966500000001",
-
-            "",
-
-            "المملكة العربية السعودية",
-
-            "مقرئ ومجيز بالقراءات المتواترة ومحكّم دولي معتمد"
-
-        ))
-
-        cursor.execute("""
-
-        INSERT INTO sheikhs (name, title_kunya, qiraat_sanad, phone, email, country, notes, is_active)
-
-        VALUES (?, ?, ?, ?, ?, ?, ?, 1)
-
-        """, (
-
             "أحمد بن خليل الشنقيطي",
-
             "فضيلة الشيخ المقرئ",
-
             "مجاز برواية حفص عن عاصم ورواية ورش عن نافع بالسند المتصل إلى رسول الله ﷺ",
-
             "+966500000002",
-
             "shinqiti@quran.org",
-
             "موريتانيا / المدينة المنورة",
-
-            "مقرئ بالقراءات السبع وضابط للمتون التجويدية"
-
+            "مقرئ تجريبي افتراضي لتجربة البرنامج — يمكنك تعديله أو حذفه وإضافة بياناتك"
         ))
+        demo_sheikh_id = cursor.lastrowid
 
     # فحص وإضافة عمود الشيخ المشرف المرافق لختمة الطالب إن لم يكن موجوداً
-
     cursor.execute("PRAGMA table_info(students);")
-
     stu_cols_now = [c["name"] for c in cursor.fetchall()]
-
     if "assigned_sheikh_id" not in stu_cols_now:
-
         cursor.execute("ALTER TABLE students ADD COLUMN assigned_sheikh_id INTEGER REFERENCES sheikhs(id);")
-
     cursor.execute("DROP INDEX IF EXISTS idx_students_student_number;")
     cursor.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_students_sheikh_number ON students (assigned_sheikh_id, student_number);")
 
@@ -270,7 +193,6 @@ def init_db():
         WHERE assigned_sheikh_id IS NULL;
 
         """)
-
     cursor.execute("""
 
     UPDATE students
@@ -292,7 +214,6 @@ def init_db():
         print(f"Warning during academic number initialization: {_e_init_seq}")
 
     # 2. جدول جلسات التسميع والحضور (Daily Sessions)
-
     cursor.execute("""
 
     CREATE TABLE IF NOT EXISTS sessions (
@@ -330,109 +251,63 @@ def init_db():
     """)
 
     # إضافة الأعمدة الحديثة لجدول الجلسات إن لم تكن موجودة
-
     cursor.execute("PRAGMA table_info(sessions);")
-
     columns = [col["name"] for col in cursor.fetchall()]
-
     if "ayah_text" not in columns:
-
         cursor.execute("ALTER TABLE sessions ADD COLUMN ayah_text TEXT;")
-
     if "juz_number" not in columns:
-
         cursor.execute("ALTER TABLE sessions ADD COLUMN juz_number INTEGER;")
-
     if "rub_number" not in columns:
-
         cursor.execute("ALTER TABLE sessions ADD COLUMN rub_number INTEGER;")
-
     if "hizb_number" not in columns:
-
         cursor.execute("ALTER TABLE sessions ADD COLUMN hizb_number INTEGER;")
-
     if "rub_in_hizb" not in columns:
-
         cursor.execute("ALTER TABLE sessions ADD COLUMN rub_in_hizb INTEGER;")
-
     if "rub_overall" not in columns:
-
         cursor.execute("ALTER TABLE sessions ADD COLUMN rub_overall INTEGER;")
-
     if "rub_start_text" not in columns:
-
         cursor.execute("ALTER TABLE sessions ADD COLUMN rub_start_text TEXT;")
-
     if "to_surah" not in columns:
-
         cursor.execute("ALTER TABLE sessions ADD COLUMN to_surah TEXT;")
-
     if "sheikh_id" not in columns:
-
         cursor.execute("ALTER TABLE sessions ADD COLUMN sheikh_id INTEGER REFERENCES sheikhs(id);")
-
     cursor.execute("UPDATE sessions SET sheikh_id = (SELECT id FROM sheikhs WHERE is_active = 1 ORDER BY id ASC LIMIT 1) WHERE sheikh_id IS NULL AND (SELECT COUNT(*) FROM sheikhs) > 0;")
-
     if "reading_mode" not in columns:
-
         cursor.execute("ALTER TABLE sessions ADD COLUMN reading_mode TEXT DEFAULT 'القراءة غيباً من الحفظ';")
-
     if "qari" not in columns:
-
         cursor.execute("ALTER TABLE sessions ADD COLUMN qari TEXT;")
-
     if "rawi" not in columns:
-
         cursor.execute("ALTER TABLE sessions ADD COLUMN rawi TEXT;")
-
     if "tareeq" not in columns:
-
         cursor.execute("ALTER TABLE sessions ADD COLUMN tareeq TEXT;")
-
     if "passage_status" not in columns:
-
         cursor.execute("ALTER TABLE sessions ADD COLUMN passage_status TEXT DEFAULT 'passed';")
-
     if "revisit_notes" not in columns:
-
         cursor.execute("ALTER TABLE sessions ADD COLUMN revisit_notes TEXT;")
-
     if "revisit_resolved_status" not in columns:
-
         cursor.execute("ALTER TABLE sessions ADD COLUMN revisit_resolved_status TEXT DEFAULT NULL;")
-
     if "revisit_resolved_date" not in columns:
-
         cursor.execute("ALTER TABLE sessions ADD COLUMN revisit_resolved_date TEXT DEFAULT NULL;")
-
     if "revisit_resolved_by_session_id" not in columns:
-
         cursor.execute("ALTER TABLE sessions ADD COLUMN revisit_resolved_by_session_id INTEGER DEFAULT NULL;")
-
     cursor.execute("UPDATE sessions SET reading_mode = 'القراءة غيباً من الحفظ' WHERE reading_mode IS NULL OR reading_mode = '';")
-
     cursor.execute("UPDATE sessions SET passage_status = 'passed' WHERE passage_status IS NULL OR passage_status = '';")
 
     # تصحيح جلسات انتقال التلاوة بين سورتين (مثل سورة المائدة 109 إلى سورة الأنعام 12)
-
     cursor.execute("""
 
     UPDATE sessions
 
     SET surah = 'المائدة', to_surah = 'الأنعام', page_number = 126,
 
-        juz_number = 7, hizb_number = 13, rub_number = 3, rub_in_hizb = 3, rub_overall = 51,
-
-        rub_start_text = 'يَوْمَ يَجْمَعُ اللّهُ الرُّسُلَ فَيَقُولُ مَاذَا أُجِبْتُمْ قَالُواْ لاَ عِلْمَ لَنَا إِنَّكَ أَنتَ عَلاَّمُ الْغُيُوبِ'
+        juz_number = 7, hizb_number = 13, rub_number = 3, rub_in_hizb = 3, rub_overall = 51
 
     WHERE id = 11106;
 
     """)
-
     conn.commit()
 
     # تحديث وتعبئة أرقام الأجزاء والأحزاب والأرباع للجلسات السابقة تلقائياً إن لم تكن محسوبة
-
     cursor.execute("""
 
     SELECT id, surah, from_verse, page_number 
@@ -446,37 +321,26 @@ def init_db():
       AND surah IS NOT NULL;
 
     """)
-
     rows_to_update = cursor.fetchall()
-
     if rows_to_update:
-
         updates = []
-
         for row in rows_to_update:
-
             div = get_quran_division(surah=row["surah"], ayah=row["from_verse"], page=row["page_number"])
-
             if div:
-
-                updates.append((div["juz_number"], div["hizb_number"], div["rub_in_hizb"], div["rub_in_hizb"], div["rub_overall"], div.get("start_text"), row["id"]))
-
+                updates.append((div["juz_number"], div["hizb_number"], div["rub_in_hizb"], div["rub_in_hizb"], div["rub_overall"], row["id"]))
         if updates:
-
             cursor.executemany("""
 
             UPDATE sessions
 
-            SET juz_number = ?, hizb_number = ?, rub_number = ?, rub_in_hizb = ?, rub_overall = ?, rub_start_text = ?
+            SET juz_number = ?, hizb_number = ?, rub_number = ?, rub_in_hizb = ?, rub_overall = ?
 
             WHERE id = ?
 
             """, updates)
-
             conn.commit()
 
     # 3. جدول تفصيل أخطاء التجويد المرتبطة بالجلسة (Session Errors)
-
     cursor.execute("""
 
     CREATE TABLE IF NOT EXISTS session_errors (
@@ -502,7 +366,6 @@ def init_db():
     """)
 
     # 4. جدول الإجازات القرآنية (Ijazah Registry)
-
     cursor.execute("""
 
     CREATE TABLE IF NOT EXISTS ijazahs (
@@ -532,53 +395,31 @@ def init_db():
     );
 
     """)
-
     cursor.execute("PRAGMA table_info(ijazahs);")
-
     ij_cols = [col["name"] for col in cursor.fetchall()]
-
     if "sheikh_id" not in ij_cols:
-
         cursor.execute("ALTER TABLE ijazahs ADD COLUMN sheikh_id INTEGER REFERENCES sheikhs(id);")
-
     cursor.execute("UPDATE ijazahs SET sheikh_id = (SELECT id FROM sheikhs WHERE is_active = 1 ORDER BY id ASC LIMIT 1) WHERE sheikh_id IS NULL AND (SELECT COUNT(*) FROM sheikhs) > 0;")
 
     # إضافة الأعمدة الجديدة لجدول الإجازات لدعم استوديو الإجازة وتوثيق السند والأطر
-
     new_ij_cols = [
-
         ("sanad_id", "INTEGER"),
-
         ("reading_mode", "TEXT"),
-
         ("frame_id", "INTEGER"),
-
         ("qari", "TEXT"),
-
         ("rawi", "TEXT"),
-
         ("tareeq", "TEXT"),
-
         ("witnesses", "TEXT"),
-
         ("full_text", "TEXT")
-
     ]
-
     for c_name, c_type in new_ij_cols:
-
         if c_name not in ij_cols:
-
             try:
-
                 cursor.execute(f"ALTER TABLE ijazahs ADD COLUMN {c_name} {c_type};")
-
             except Exception:
-
                 pass
 
     # 4.ب. جدول قوالب ونماذج الإجازات القرآنية وصيغ الشروط (Ijazah Templates)
-
     cursor.execute("""
 
     CREATE TABLE IF NOT EXISTS ijazah_templates (
@@ -598,13 +439,9 @@ def init_db():
     );
 
     """)
-
     cursor.execute("SELECT COUNT(*) FROM ijazah_templates")
-
     if cursor.fetchone()[0] == 0:
-
         for item in DEFAULT_IJAZAH_TYPE_TEMPLATES:
-
             cursor.execute("""
 
             INSERT INTO ijazah_templates (template_type, title, content, is_default)
@@ -612,11 +449,8 @@ def init_db():
             VALUES ('ijazah_type', ?, ?, 1)
 
             """, (item, item))
-
         for item in DEFAULT_IJAZAH_CONDITIONS_TEMPLATES:
-
             short_title = item[:50] + ("..." if len(item) > 50 else "")
-
             cursor.execute("""
 
             INSERT INTO ijazah_templates (template_type, title, content, is_default)
@@ -626,7 +460,6 @@ def init_db():
             """, (short_title, item))
 
     # 4.ج. جدول أسانيد المشايخ والمقرئين وسلاسل الرواية المتصلة (Sheikh Asanid)
-
     cursor.execute("""
 
     CREATE TABLE IF NOT EXISTS sheikh_asanid (
@@ -660,6 +493,64 @@ def init_db():
     """)
 
     # 4.د. جدول الأطر والزخارف القرآنية الفاخرة للإجازات (Ijazah Frames)
+    # إدراج طالب تجريبي وجلستَين سابقتَين للمقرئ التجريبي (فقط عند أول تشغيل لقاعدة فارغة)
+    if demo_sheikh_id is not None:
+        cursor.execute("SELECT COUNT(*) FROM students;")
+        if cursor.fetchone()[0] == 0:
+            import datetime as _dt
+            today_d = _dt.date.today()
+            d_enroll = (today_d - _dt.timedelta(days=7)).isoformat()
+            d_sess1 = (today_d - _dt.timedelta(days=3)).isoformat()
+            d_sess2 = (today_d - _dt.timedelta(days=1)).isoformat()
+            cursor.execute("""
+            INSERT INTO students (
+                name, nickname, student_number, gender, nationality, country,
+                enrollment_date, student_level, reading_mode, target_qiraat,
+                assigned_sheikh_id, notes
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                "عبدالله بن محمد (طالب تجريبي)",
+                "أبو عمر",
+                f"{today_d.year}-AM-001-K0-J0",
+                "طالب",
+                "سعودي",
+                "المملكة العربية السعودية",
+                d_enroll,
+                "متوسط (ضبط الرواية والأحكام)",
+                "القراءة غيباً من الحفظ",
+                "رواية حفص عن عاصم من طريق الشاطبية",
+                demo_sheikh_id,
+                "طالب تجريبي لتوضيح استئناف التلاوة من آخر موضع توقف — يمكنك حذفه في أي وقت",
+            ))
+            demo_student_id = cursor.lastrowid
+            cursor.execute("SELECT COUNT(*) FROM sessions;")
+            if cursor.fetchone()[0] == 0:
+                cursor.execute("""
+                INSERT INTO sessions (
+                    student_id, sheikh_id, session_date, attendance_status,
+                    surah, from_verse, to_verse, page_number, juz_number, hizb_number, rub_number,
+                    reading_mode, qari, rawi, tareeq, grade, passage_status, khatmah_number,
+                    tajweed_errors_text
+                ) VALUES (?, ?, ?, 'present', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'passed', 1, ?)
+                """, (
+                    demo_student_id, demo_sheikh_id, d_sess1,
+                    "الفاتحة", 1, 7, 1, 1, 1, 1,
+                    "القراءة غيباً من الحفظ", "عاصم الكوفي", "حفص (عن عاصم)", "من طريق الشاطبية",
+                    "ممتاز (إتقان تام مع الضبط)", "تلاوة متقنة لبداية الختمة التجريبية",
+                ))
+                cursor.execute("""
+                INSERT INTO sessions (
+                    student_id, sheikh_id, session_date, attendance_status,
+                    surah, from_verse, to_verse, page_number, juz_number, hizb_number, rub_number,
+                    reading_mode, qari, rawi, tareeq, grade, passage_status, khatmah_number,
+                    tajweed_errors_text
+                ) VALUES (?, ?, ?, 'present', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'passed', 1, ?)
+                """, (
+                    demo_student_id, demo_sheikh_id, d_sess2,
+                    "البقرة", 1, 5, 2, 1, 1, 1,
+                    "القراءة غيباً من الحفظ", "عاصم الكوفي", "حفص (عن عاصم)", "من طريق الشاطبية",
+                    "ممتاز (إتقان تام مع الضبط)", "توقّف عند الآية 5 من سورة البقرة",
+                ))
 
     cursor.execute("""
 
@@ -688,17 +579,11 @@ def init_db():
     """)
 
     # إدراج الأطر الافتراضية إذا كان الجدول فارغاً
-
     cursor.execute("SELECT COUNT(*) FROM ijazah_frames")
-
     if cursor.fetchone()[0] == 0:
-
         try:
-
             from sheikh_sanad_seed import DEFAULT_FRAMES
-
             for fr in DEFAULT_FRAMES:
-
                 cursor.execute("""
 
                 INSERT INTO ijazah_frames (name, frame_type, preview_color, border_style, is_system, is_default)
@@ -706,27 +591,17 @@ def init_db():
                 VALUES (?, ?, ?, ?, ?, ?)
 
                 """, (fr["name"], fr["frame_type"], fr["preview_color"], fr["border_style"], fr["is_system"], fr["is_default"]))
-
         except Exception as e:
-
             print("Error seeding default frames:", e)
 
     # إدراج السند المعتمد الافتراضي للمشايخ إذا كان جدول الأسانيد فارغاً
-
     cursor.execute("SELECT COUNT(*) FROM sheikh_asanid")
-
     if cursor.fetchone()[0] == 0:
-
         try:
-
             from sheikh_sanad_seed import DEFAULT_ASIM_DIRECT_SHUYOOKH, DEFAULT_ASIM_SANAD_CHAIN, DEFAULT_ASIM_WASIYYAH
-
             cursor.execute("SELECT id FROM sheikhs ORDER BY id ASC")
-
             all_sh_ids = [r[0] for r in cursor.fetchall()]
-
             for sh_id in all_sh_ids:
-
                 cursor.execute("""
 
                 INSERT INTO sheikh_asanid (sheikh_id, title, qari, rawi, tareeq, direct_shuyookh, sanad_text, wasiyyah_text, is_default)
@@ -734,31 +609,19 @@ def init_db():
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
 
                 """, (
-
                     sh_id,
-
                     "إسناد قراءة الإمام عاصم الكوفي بروايتيه شعبة وحفص من طريق الشاطبية",
-
                     "عاصم الكوفي",
-
                     "براوييه شعبة وحفص",
-
                     "من طريق الشاطبية",
-
                     DEFAULT_ASIM_DIRECT_SHUYOOKH,
-
                     DEFAULT_ASIM_SANAD_CHAIN,
-
                     DEFAULT_ASIM_WASIYYAH
-
                 ))
-
         except Exception as e:
-
             print("Error seeding default asanid:", e)
 
     # 5. جدول أحكام التجويد المرجعية (Tajweed Rules)
-
     cursor.execute("""
 
     CREATE TABLE IF NOT EXISTS tajweed_rules (
@@ -780,19 +643,12 @@ def init_db():
     """)
 
     # التأكد من إدراج كافة الأحكام التجويدية وقواعد مخارج الحروف وأصول القراءات والفرش
-
     for cat in TAJWEED_CATEGORIES:
-
         cat_id = cat["id"]
-
         cat_name = cat["name"]
-
         for r in cat["rules"]:
-
             cursor.execute("SELECT id FROM tajweed_rules WHERE rule_name = ?", (r["name"],))
-
             if not cursor.fetchone():
-
                 cursor.execute("""
 
                 INSERT INTO tajweed_rules (category_id, category_name, rule_name, details, example)
@@ -802,7 +658,6 @@ def init_db():
                 """, (cat_id, cat_name, r["name"], r["details"], r["example"]))
 
     # 5.1 جدول مستطيلات الأحكام التجويدية السريعة القابلة للإضافة والتعديل والحذف (Quick Tajweed Chips)
-
     cursor.execute("""
 
     CREATE TABLE IF NOT EXISTS quick_tajweed_chips (
@@ -818,13 +673,9 @@ def init_db():
     );
 
     """)
-
     cursor.execute("SELECT COUNT(*) FROM quick_tajweed_chips;")
-
     if cursor.fetchone()[0] == 0:
-
         for idx, chip in enumerate(DEFAULT_QUICK_CHIPS):
-
             cursor.execute("""
 
             INSERT INTO quick_tajweed_chips (display_name, rule_text, sort_order)
@@ -834,7 +685,6 @@ def init_db():
             """, (chip["name"], chip["text"], idx + 1))
 
     # 6. جدول أسباب الغياب المصاغة والمرتبة (Absence Reasons)
-
     cursor.execute("""
 
     CREATE TABLE IF NOT EXISTS absence_reasons (
@@ -852,17 +702,11 @@ def init_db():
     );
 
     """)
-
     cursor.execute("SELECT COUNT(*) FROM absence_reasons")
-
     if cursor.fetchone()[0] == 0:
-
         for cat in ABSENCE_CATEGORIES:
-
             cat_name = cat["category"]
-
             for r in cat["reasons"]:
-
                 cursor.execute("""
 
                 INSERT INTO absence_reasons (category, reason_text, description, is_common)
@@ -872,11 +716,8 @@ def init_db():
                 """, (cat_name, r["text"], r.get("description", ""), 1 if r.get("common") else 0))
 
     # التأكد من وجود سبب "غياب بدون عذر" كسبب معياري افتراضي
-
     cursor.execute("SELECT id FROM absence_reasons WHERE reason_text = 'غياب بدون عذر'")
-
     if not cursor.fetchone():
-
         cursor.execute("""
 
         INSERT INTO absence_reasons (category, reason_text, description, is_common)
@@ -908,7 +749,6 @@ def init_db():
                 print(f"Warning during setup_quran_divisions: {e}")
 
     # 9. جدول المسارات القرائية للطالب (Student Reading Paths)
-
     cursor.execute("""
 
     CREATE TABLE IF NOT EXISTS student_reading_paths (
@@ -936,11 +776,9 @@ def init_db():
     );
 
     """)
-
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_student_reading_paths_stu ON student_reading_paths(student_id);")
 
     # 10. جدول مواعيد وجدول جلسات القراءة والإقراء (Reading Appointments)
-
     cursor.execute("""
 
     CREATE TABLE IF NOT EXISTS reading_appointments (
@@ -984,15 +822,11 @@ def init_db():
     );
 
     """)
-
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_reading_appointments_date ON reading_appointments(appointment_date);")
-
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_reading_appointments_stu ON reading_appointments(student_id);")
-
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_reading_appointments_status ON reading_appointments(status);")
 
     # 11. جدول الختمات والمراحل القرآنية للطلاب (Student Khatmahs History)
-
     cursor.execute("""
 
     CREATE TABLE IF NOT EXISTS student_khatmahs (
@@ -1032,7 +866,6 @@ def init_db():
     );
 
     """)
-
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_student_khatmahs_stu ON student_khatmahs(student_id);")
 
     # 16. جدول جمل تقديرات الأداء العام المخصصة (Performance Grades)
@@ -1074,7 +907,6 @@ def init_db():
     if "standing_excuse_date" not in stu_cols:
         cursor.execute("ALTER TABLE students ADD COLUMN standing_excuse_date TEXT DEFAULT NULL;")
     cursor.execute("UPDATE students SET current_khatmah_number = 1 WHERE current_khatmah_number IS NULL OR current_khatmah_number < 1;")
-
     sess_cols = [c[1] for c in cursor.execute("PRAGMA table_info(sessions)").fetchall()]
     if "khatmah_number" not in sess_cols:
         cursor.execute("ALTER TABLE sessions ADD COLUMN khatmah_number INTEGER DEFAULT 1;")
@@ -1089,7 +921,6 @@ def init_db():
     if "duration_display" not in sess_cols:
         cursor.execute("ALTER TABLE sessions ADD COLUMN duration_display TEXT;")
     cursor.execute("UPDATE sessions SET khatmah_number = 1 WHERE khatmah_number IS NULL OR khatmah_number < 1;")
-
     kh_cols = [c[1] for c in cursor.execute("PRAGMA table_info(student_khatmahs)").fetchall()]
     if "reading_mode_summary_json" not in kh_cols:
         cursor.execute("ALTER TABLE student_khatmahs ADD COLUMN reading_mode_summary_json TEXT;")
@@ -1098,108 +929,54 @@ def init_db():
     if "start_date" not in kh_cols:
         cursor.execute("ALTER TABLE student_khatmahs ADD COLUMN start_date TEXT;")
 
-    # فهارس تسريع الأداء الفائق لقاعدة البيانات (High Performance Database Indexes)
-
-    cursor.execute("CREATE INDEX IF NOT EXISTS idx_sessions_student_id ON sessions(student_id);")
-
+    # فهارس تسريع الأداء الفائق لقاعدة البيانات (High Performance Database Indexes - بدون فهارس مكررة البادئة)
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_sessions_student_att ON sessions(student_id, attendance_status);")
-
-    cursor.execute("CREATE INDEX IF NOT EXISTS idx_sessions_date ON sessions(session_date);")
-
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_sessions_date_id ON sessions(session_date DESC, id DESC);")
-
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_sessions_student_date ON sessions(student_id, session_date DESC);")
-
-    cursor.execute("CREATE INDEX IF NOT EXISTS idx_sessions_passage_status ON sessions(student_id, passage_status);")
-
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_sessions_revisit_resolved ON sessions(student_id, passage_status, revisit_resolved_status);")
-
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_ijazahs_student ON ijazahs(student_id);")
-
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_session_errors_student ON session_errors(student_id);")
 
     # تهيئة أولية لمسارات الطلاب القرائية بناءً على الملاحظات والأسماء إن كان الجدول فارغاً
-
     cursor.execute("SELECT COUNT(*) FROM student_reading_paths;")
-
     if cursor.fetchone()[0] == 0:
-
         cursor.execute("SELECT id, name, notes FROM students WHERE is_deleted = 0;")
-
         all_students = cursor.fetchall()
-
         for stu in all_students:
-
             s_id = stu["id"]
-
             s_name = stu["name"] or ""
-
             s_notes = stu["notes"] or ""
-
             combined = f"{s_name} {s_notes}"
-
-            
-
             if "الأصبهاني" in combined:
-
                 q = "نافع المدني"
-
                 r = "ورش"
-
                 t = "طريق الأصبهاني"
-
                 p = "رواية ورش عن نافع من طريق الأصبهاني"
-
             elif "توسط البدل" in combined or "الأزرق" in combined or "الازرق" in combined:
-
                 q = "نافع المدني"
-
                 r = "ورش"
-
                 t = "طريق الأزرق"
-
                 p = "رواية ورش عن نافع من طريق الأزرق بتوسط البدل"
-
             elif "قالون" in combined:
-
                 q = "نافع المدني"
-
                 r = "قالون"
-
                 t = "طريق الشاطبية"
-
                 p = "رواية قالون عن نافع بأوجهه الأربعة"
-
             elif "عاصم" in combined and "شعبة" in combined:
-
                 q = "عاصم الكوفي"
-
                 r = "شعبة"
-
                 t = "طريق الشاطبية"
-
                 p = "رواية شعبة عن عاصم من طريق الشاطبية"
-
             elif "عاصم" in combined or "حفص" in combined:
-
                 q = "عاصم الكوفي"
-
                 r = "حفص"
-
                 t = "طريق الشاطبية"
-
                 p = "رواية حفص عن عاصم من طريق الشاطبية"
-
             else:
-
                 q = "عاصم الكوفي"
-
                 r = "حفص"
-
                 t = "طريق الشاطبية"
-
                 p = "رواية حفص عن عاصم من طريق الشاطبية"
-
             cursor.execute("""
 
             INSERT INTO student_reading_paths (student_id, qari, rawi, tareeq, path_display, is_primary)
@@ -1209,23 +986,13 @@ def init_db():
             """, (s_id, q, r, t, p))
 
     # تهيئة نموذجية لمواعيد اليوم إن كان جدول المواعيد فارغاً
-
     cursor.execute("SELECT COUNT(*) FROM reading_appointments;")
-
     if cursor.fetchone()[0] == 0:
-
         import datetime
-
         today_iso = datetime.date.today().isoformat()
-
         cursor.execute("SELECT id, name FROM sheikhs WHERE is_active = 1 LIMIT 1;")
-
         sh_row = cursor.fetchone()
-
         sh_id = sh_row["id"] if sh_row else None
-
-        
-
         cursor.execute("""
 
         SELECT s.id, s.name, p.qari, p.rawi, p.tareeq, p.path_display
@@ -1239,25 +1006,15 @@ def init_db():
         LIMIT 4;
 
         """)
-
         sample_stus = cursor.fetchall()
-
         sample_times = [
-
             ("16:30", "17:00", "scheduled"),
-
             ("17:15", "17:45", "scheduled"),
-
             ("18:00", "18:30", "scheduled"),
-
             ("19:00", "19:30", "scheduled")
-
         ]
-
         for idx, s_row in enumerate(sample_stus):
-
             st_time, end_time, status = sample_times[idx % len(sample_times)]
-
             cursor.execute("""
 
             INSERT INTO reading_appointments (
@@ -1269,34 +1026,18 @@ def init_db():
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 
             """, (
-
                 s_row["id"],
-
                 sh_id,
-
                 today_iso,
-
                 st_time,
-
                 end_time,
-
                 s_row["qari"] or "عاصم الكوفي",
-
                 s_row["rawi"] or "حفص",
-
                 s_row["tareeq"] or "طريق الشاطبية",
-
                 s_row["path_display"] or "رواية حفص عن عاصم من طريق الشاطبية",
-
                 status,
-
                 "جلسة إقراء مجدولة"
-
             ))
-
     conn.commit()
-
     run_migrations(conn)
-
     conn.close()
-

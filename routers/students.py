@@ -13,7 +13,6 @@ from security_utils import verify_local_request
 
 router = APIRouter()
 
-
 class StudentModel(BaseModel):
     name: str
     nickname: Optional[str] = None
@@ -36,7 +35,7 @@ class StudentModel(BaseModel):
     standing_excuse_type: Optional[str] = None
     standing_excuse_reason: Optional[str] = None
     standing_excuse_date: Optional[str] = None
-
+    allow_homonym: Optional[bool] = False
 
 class StudentReadingPathModel(BaseModel):
     qari: str
@@ -46,10 +45,10 @@ class StudentReadingPathModel(BaseModel):
     is_primary: Optional[int] = 0
     notes: Optional[str] = None
 
-
 class StudentKhatmahModel(BaseModel):
     student_id: Optional[int] = None
     sheikh_id: Optional[int] = None
+    start_date: Optional[str] = None
     completion_date: Optional[str] = None
     status: Optional[str] = "completed_no_ijazah"
     status_text: Optional[str] = "إتمام ختمة تلاوة وعرض (دون منح إجازة) - توجيه لبدء ختمة جديدة لمزيد من التمكين والإتقان"
@@ -57,27 +56,25 @@ class StudentKhatmahModel(BaseModel):
     qari: Optional[str] = None
     rawi: Optional[str] = None
     tareeq: Optional[str] = None
+    qiraat_type: Optional[str] = None
     reading_mode: Optional[str] = None
+    reading_path_summary: Optional[str] = None
     recommendations: Optional[str] = None
     notes: Optional[str] = None
-
 
 class EnrollStudentCircleModel(BaseModel):
     track_id: int
     enrollment_type: Optional[str] = "primary"
     notes: Optional[str] = ""
 
-
 class AssignStudentTrackModel(BaseModel):
     track_id: Optional[int] = None
-
 
 for _m in [StudentModel, StudentReadingPathModel, StudentKhatmahModel, EnrollStudentCircleModel, AssignStudentTrackModel]:
     try:
         _m.model_rebuild()
     except Exception:
         pass
-
 
 # يجب تسجيل المسارات الثابتة قبل {student_id} لتفادي تعارض التوجيه
 @router.get("/api/students/generate-number")
@@ -94,11 +91,9 @@ def get_generated_student_number(
     )
     return {"student_number": num}
 
-
 @router.get("/api/students")
 def list_students(search: str = "", sheikh_id: Optional[int] = None):
     return db.get_all_students(search=search, sheikh_id=sheikh_id)
-
 
 @router.get("/api/students/deleted")
 def list_deleted_students(sheikh_id: Optional[int] = None):
@@ -109,12 +104,10 @@ def list_deleted_students(sheikh_id: Optional[int] = None):
         pass
     return db.get_deleted_students(sheikh_id=sheikh_id)
 
-
 @router.post("/api/students/auto-archive-long-absences")
 def auto_archive_students(threshold_days: int = 60):
     """أرشفة الطلاب المنقطعين لأكثر من شهرين تلقائياً إلى قسم المحذوفات"""
     return db.auto_archive_long_absent_students(threshold_days=threshold_days)
-
 
 @router.get("/api/students/{student_id}")
 def get_student(student_id: int):
@@ -126,19 +119,28 @@ def get_student(student_id: int):
         raise HTTPException(status_code=403, detail="الطالب غير مسند لهذا المقرئ ولا يمكن الوصول لبياناته")
     return stu
 
-
 @router.post("/api/students")
 def create_student(student: StudentModel):
     if not student.name.strip():
         raise HTTPException(status_code=400, detail="اسم الطالب مطلوب")
     try:
+        from repositories.students_repo import DuplicateStudentError
         student_id = db.create_student(student.dict())
         return {"id": student_id, "message": "تم إضافة الطالب بنجاح"}
+    except DuplicateStudentError as e:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "DUPLICATE_STUDENT",
+                "level": e.level,
+                "message": e.message,
+                "existing": e.existing,
+            },
+        )
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
     except PermissionError as e:
         raise HTTPException(status_code=403, detail=str(e))
-
 
 @router.put("/api/students/{student_id}")
 def update_student(student_id: int, student: StudentModel):
@@ -152,6 +154,27 @@ def update_student(student_id: int, student: StudentModel):
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
 
+class StandingExcuseUpdateModel(BaseModel):
+    standing_excuse_type: Optional[str] = None
+    standing_excuse_reason: Optional[str] = None
+
+@router.put("/api/students/{student_id}/standing-excuse")
+def update_student_standing_excuse_api(student_id: int, payload: StandingExcuseUpdateModel):
+    """تحديث حالة العذر الاستثنائي المعتمد للطالب فقط"""
+    try:
+        res = db.update_student_standing_excuse(
+            student_id,
+            standing_excuse_type=payload.standing_excuse_type,
+            standing_excuse_reason=payload.standing_excuse_reason,
+        )
+        if not res.get("updated"):
+            raise HTTPException(status_code=404, detail="تعذر التحديث، الطالب غير موجود")
+        return {
+            "message": "تم حفظ حالة العذر الاستثنائي للطالب بنجاح",
+            **res,
+        }
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e))
 
 @router.delete("/api/students/{student_id}")
 def delete_student(student_id: int):
@@ -164,7 +187,6 @@ def delete_student(student_id: int):
     except PermissionError as e:
         raise HTTPException(status_code=403, detail=str(e))
 
-
 @router.post("/api/students/{student_id}/restore")
 def restore_student(student_id: int):
     """استعادة الطالب من ديوان الأرشيف"""
@@ -172,7 +194,6 @@ def restore_student(student_id: int):
     if not restored:
         raise HTTPException(status_code=404, detail="تعذر الاستعادة، الطالب غير موجود في ديوان الأرشيف")
     return {"message": "تمت استعادة الطالب بنجاح إلى قائمة الطلاب النشطين"}
-
 
 @router.delete("/api/students/{student_id}/permanent")
 def permanent_delete_student(student_id: int, request: Request):
@@ -185,7 +206,6 @@ def permanent_delete_student(student_id: int, request: Request):
         return {"message": "تمت إزالة المسودة الفارغة نهائياً"}
     except PermissionError as e:
         raise HTTPException(status_code=403, detail=str(e))
-
 
 @router.get("/api/students/{student_id}/profile")
 def get_student_profile(student_id: int, archive_view: bool = False):
@@ -201,7 +221,6 @@ def get_student_profile(student_id: int, archive_view: bool = False):
     if stu_obj.get("assigned_sheikh_id") and stu_obj["assigned_sheikh_id"] != active_sh:
         raise HTTPException(status_code=403, detail="ملف الطالب خاص بمقرئ آخر ولا يمكن الاطلاع عليه")
     return profile
-
 
 @router.get("/api/students/{student_id}/last-session")
 def get_student_last_session(student_id: int):
@@ -225,23 +244,19 @@ def get_student_last_session(student_id: int):
         }
     return data
 
-
 @router.get("/api/students/{student_id}/reading-paths")
 def get_student_paths(student_id: int):
     return db.get_student_reading_paths(student_id)
-
 
 @router.post("/api/students/{student_id}/reading-paths")
 def add_student_path(student_id: int, path: StudentReadingPathModel):
     p_id = db.create_student_reading_path(student_id, path.dict())
     return {"id": p_id, "message": "تم حفظ المسار القرائي للطالب"}
 
-
 @router.get("/api/students/{student_id}/circles")
 def get_student_enrolled_circles(student_id: int):
     """جلب جميع الحلقات والدروس المنتسب لها الطالب"""
     return db.get_student_circles(student_id)
-
 
 @router.post("/api/students/{student_id}/enroll-circle")
 def enroll_student_in_circle_api(student_id: int, payload: EnrollStudentCircleModel):
@@ -253,30 +268,25 @@ def enroll_student_in_circle_api(student_id: int, payload: EnrollStudentCircleMo
         notes=payload.notes,
     )
 
-
 @router.delete("/api/students/{student_id}/enroll-circle/{track_id}")
 def unenroll_student_from_circle_api(student_id: int, track_id: int):
     """إلغاء قيد طالب من حلقة معينة"""
     return db.unenroll_student_from_circle(student_id=student_id, track_id=track_id)
-
 
 @router.post("/api/students/{student_id}/assign-track")
 def assign_student_track_api(student_id: int, payload: AssignStudentTrackModel):
     """تخصيص حلقة/مسار الطالب بنقرة واحدة"""
     return db.assign_student_track(student_id=student_id, track_id=payload.track_id)
 
-
 @router.get("/api/students/{student_id}/khatmahs/breakdown")
 def get_student_khatmah_breakdown(student_id: int, khatmah_number: Optional[int] = None, khatmah_id: Optional[int] = None):
     """استرجاع تقرير فترات ونسب القراءة غيباً ونظراً للختمة الحالية أو المحددة"""
     return db.analyze_student_khatmah_reading_modes(student_id, khatmah_number=khatmah_number, khatmah_id=khatmah_id)
 
-
 @router.get("/api/students/{student_id}/activity-report")
 def get_student_comprehensive_activity_report(student_id: int):
     """استخراج التقرير الشامل لنشاط الطالب القرآني وسجل الختمات والإتقان"""
     return db.get_student_activity_report(student_id)
-
 
 @router.get("/api/students/{student_id}/guardian-summary")
 def get_student_guardian_summary_endpoint(student_id: int):
@@ -289,11 +299,9 @@ def get_student_guardian_summary_endpoint(student_id: int):
         raise HTTPException(status_code=403, detail="ملف الطالب خاص بمقرئ آخر ولا يمكن الاطلاع عليه")
     return db.get_student_guardian_summary(student_id)
 
-
 @router.get("/api/students/{student_id}/khatmahs")
 def get_student_khatmahs(student_id: int):
     return db.get_student_khatmahs(student_id)
-
 
 @router.post("/api/students/{student_id}/khatmahs")
 def record_student_khatmah(student_id: int, data: StudentKhatmahModel):
@@ -305,6 +313,12 @@ def record_student_khatmah(student_id: int, data: StudentKhatmahModel):
         "message": "تم توثيق إتمام الختمة في سجل الطالب بنجاح، وتهيئة البدء في الختمة الجديدة",
     }
 
+@router.put("/api/students/khatmahs/{khatmah_id}")
+def update_student_khatmah(khatmah_id: int, data: StudentKhatmahModel):
+    updated = db.update_student_khatmah(khatmah_id, data.dict(exclude_unset=True))
+    if not updated:
+        raise HTTPException(status_code=404, detail="توثيق الختمة غير موجود")
+    return {"message": "تم تعديل وحفظ بيانات الختمة بنجاح"}
 
 @router.delete("/api/students/khatmahs/{khatmah_id}")
 def delete_student_khatmah(khatmah_id: int):
@@ -312,7 +326,6 @@ def delete_student_khatmah(khatmah_id: int):
     if not deleted:
         raise HTTPException(status_code=404, detail="توثيق الختمة غير موجود")
     return {"message": "تم حذف توثيق الختمة بنجاح"}
-
 
 @router.put("/api/students/{student_id}/active-khatmah-path")
 def set_active_khatmah_path(student_id: int, data: Dict[str, Any]):
@@ -350,7 +363,6 @@ def set_active_khatmah_path(student_id: int, data: Dict[str, Any]):
         "path_display": path_display,
         "reset_to_fatihah": reset_to_fatihah,
     }
-
 
 @router.get("/api/students/{student_id}/khatmah-forecast")
 def get_student_khatmah_forecast(student_id: int):

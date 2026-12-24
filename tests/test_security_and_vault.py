@@ -20,7 +20,6 @@ from app import app
 import database as db
 import encryption_utils as enc
 
-
 class TestSecurityAndVault(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -103,7 +102,6 @@ class TestSecurityAndVault(unittest.TestCase):
         res = self.client.post("/api/system/restore-backup", json={"filename": os.path.basename(bk_path)})
         self.assertEqual(res.status_code, 200)
         self.assertTrue(res.json().get("success"))
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -209,14 +209,11 @@ LEXICON: Dict[str, str] = {
     "وعلمه": "وَعَلَّمَهُ",
 }
 
-
 def strip_diacritics(text: str) -> str:
     return DIACRITICS_RE.sub("", text or "")
 
-
 def _has_diacritics(word: str) -> bool:
     return bool(DIACRITICS_RE.search(word))
-
 
 def _apply_grammatical_ending(diacritized: str, force_genitive: bool, is_first_head: bool) -> str:
     if not diacritized:
@@ -235,7 +232,6 @@ def _apply_grammatical_ending(diacritized: str, force_genitive: bool, is_first_h
     if is_first_head and plain in NOMINATIVE_HEADS:
         return trimmed + "ُ"
     return diacritized
-
 
 def _rule_based_diacritize_word(word: str, force_genitive: bool) -> str:
     """تشكيل قياسي للألفاظ غير المدرجة في المعجم وفق قواعد الصرف والنحو."""
@@ -360,7 +356,6 @@ def _rule_based_diacritize_word(word: str, force_genitive: bool) -> str:
         out_parts.append(part)
 
     return prefix + al_prefix + "".join(out_parts)
-
 
 def auto_diacritize_arabic(text: str) -> str:
     """

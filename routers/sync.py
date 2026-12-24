@@ -36,7 +36,6 @@ _ACTIVE_SYNC_MAP: Dict[str, Dict[str, Any]] = {}
 _SYNC_HTTP_PORT: int = int(os.environ.get("TIBYAN_PORT", os.environ.get("PORT", 8000)))
 _DISCOVERY_STARTED = False
 
-
 def set_active_sync_credentials(sync_id: str, passphrase: str, sheikh_id: Optional[int] = None) -> str:
     """تخزين بصمة المعرّف ومفتاح التشفير المشتق في الذاكرة لكل مقرئ دون كشف كلمة المرور."""
     clean_id, clean_pass = validate_sync_credentials(sync_id, passphrase)
@@ -55,7 +54,6 @@ def set_active_sync_credentials(sync_id: str, passphrase: str, sheikh_id: Option
         }
     return token
 
-
 def load_saved_sync_beacons(http_port: int = 8000) -> int:
     """تحميل بيانات المزامنة المحفوظة والمشفرة تلقائياً عند بدء التشغيل."""
     global _SYNC_HTTP_PORT
@@ -73,16 +71,13 @@ def load_saved_sync_beacons(http_port: int = 8000) -> int:
         pass
     return loaded
 
-
 def _get_active_entry(token: str) -> Optional[Dict[str, Any]]:
     with _SYNC_STATE_LOCK:
         return dict(_ACTIVE_SYNC_MAP[token]) if token in _ACTIVE_SYNC_MAP else None
 
-
 def _get_all_active_tokens() -> List[str]:
     with _SYNC_STATE_LOCK:
         return list(_ACTIVE_SYNC_MAP.keys())
-
 
 def _get_local_lan_ips() -> List[str]:
     ips: List[str] = []
@@ -105,7 +100,6 @@ def _get_local_lan_ips() -> List[str]:
     except Exception:
         pass
     return ips
-
 
 def start_lan_discovery_responder(http_port: int = 8000) -> None:
     """تشغيل مستجيب الاكتشاف التلقائي على الشبكة المحلية (UDP) مع إعلان بصمات مشفرة فقط."""
@@ -149,14 +143,11 @@ def start_lan_discovery_responder(http_port: int = 8000) -> None:
 
     threading.Thread(target=_serve, daemon=True).start()
 
-
 def _get_client_ip(request: Request) -> str:
     return (request.client.host if request.client else "") or "unknown"
 
-
 def _is_loopback_ip(ip: str) -> bool:
     return ip in ("127.0.0.1", "::1", "localhost", "testclient")
-
 
 def _raise_if_locked(scope_key: str) -> None:
     st = db.get_sync_lockout_status(scope_key)
@@ -169,7 +160,6 @@ def _raise_if_locked(scope_key: str) -> None:
             },
         )
 
-
 def _failure_detail(msg: str, st: Dict[str, Any]) -> Dict[str, Any]:
     if st.get("locked"):
         return {"message": format_lockout_message(st), "lockout": st}
@@ -177,13 +167,11 @@ def _failure_detail(msg: str, st: Dict[str, Any]) -> Dict[str, Any]:
     hint = f" (تبقت {rem_tries} محاولات قبل الإغلاق لمدة 60 دقيقة)" if st.get("stage", 0) == 0 and rem_tries <= 3 else ""
     return {"message": f"{msg}{hint}", "lockout": st}
 
-
 class RegisterBeaconRequest(BaseModel):
     sync_id: str
     passphrase: str
     sheikh_id: Optional[int] = None
     save_local: bool = True
-
 
 class LanSyncRequest(BaseModel):
     peer_url: str
@@ -192,12 +180,10 @@ class LanSyncRequest(BaseModel):
     passphrase: str = ""
     save_local: bool = True
 
-
 class CloudSyncRequest(BaseModel):
     folder_path: str
     passphrase: Optional[str] = None
     sheikh_id: Optional[int] = None
-
 
 for _mdl in (RegisterBeaconRequest, LanSyncRequest, CloudSyncRequest):
     try:
@@ -205,11 +191,9 @@ for _mdl in (RegisterBeaconRequest, LanSyncRequest, CloudSyncRequest):
     except Exception:
         pass
 
-
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         raise urllib.error.HTTPError(newurl, code, "Redirect blocked for security", headers, fp)
-
 
 @router.get("/api/sync/beacon-info")
 def api_sync_beacon_info(request: Request):
@@ -222,14 +206,12 @@ def api_sync_beacon_info(request: Request):
         "tokens": _get_all_active_tokens(),
     }
 
-
 @router.get("/api/sync/saved-credentials")
 def api_get_saved_sync_credentials(request: Request, sheikh_id: Optional[int] = Query(None)):
     """استرجاع بيانات المزامنة المحفوظة والمشفرة محلياً للمقرئ المحدد."""
     verify_local_request(request)
     items = db.load_local_sync_credentials(sheikh_id=sheikh_id)
     return {"items": items}
-
 
 @router.delete("/api/sync/saved-credentials")
 def api_delete_saved_sync_credentials(request: Request, sheikh_id: Optional[int] = Query(None)):
@@ -245,14 +227,12 @@ def api_delete_saved_sync_credentials(request: Request, sheikh_id: Optional[int]
             _ACTIVE_SYNC_MAP.clear()
     return {"status": "cleared"}
 
-
 @router.get("/api/sync/lockout-status")
 def api_sync_lockout_status(request: Request):
     """الحصول على حالة القفل التصاعدي للواجهة المحلية."""
     verify_local_request(request)
     st = db.get_sync_lockout_status("ui_local")
     return {"lockout": st, "message": format_lockout_message(st) if st.get("locked") else ""}
-
 
 @router.post("/api/sync/register-beacon")
 def api_register_sync_beacon(payload: RegisterBeaconRequest, request: Request):
@@ -270,7 +250,6 @@ def api_register_sync_beacon(payload: RegisterBeaconRequest, request: Request):
         "local_ips": _get_local_lan_ips(),
         "port": _SYNC_HTTP_PORT,
     }
-
 
 def _probe_http_peer(ip: str, port: int, expected_token: str) -> Optional[Dict[str, Any]]:
     url = f"http://{ip}:{port}"
@@ -291,7 +270,6 @@ def _probe_http_peer(ip: str, port: int, expected_token: str) -> Optional[Dict[s
         }
     except Exception:
         return None
-
 
 @router.get("/api/sync/discover")
 def api_discover_lan_peers(request: Request, sync_id: Optional[str] = Query(None)):
@@ -363,7 +341,6 @@ def api_discover_lan_peers(request: Request, sync_id: Optional[str] = Query(None
         "peers": peers,
     }
 
-
 @router.get("/api/sync/export")
 def api_export_sync_bundle(
     request: Request,
@@ -397,7 +374,6 @@ def api_export_sync_bundle(
         return bundle
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"تعذر تصدير حزمة المزامنة: {str(e)}")
-
 
 @router.post("/api/sync/merge")
 def api_merge_sync_bundle(bundle: Dict[str, Any], request: Request):
@@ -451,7 +427,6 @@ def api_merge_sync_bundle(bundle: Dict[str, Any], request: Request):
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"تعذر دمج حزمة المزامنة: {str(e)}")
-
 
 @router.post("/api/sync/lan-sync")
 def api_lan_bidirectional_sync(payload: LanSyncRequest, request: Request):
@@ -541,7 +516,6 @@ def api_lan_bidirectional_sync(payload: LanSyncRequest, request: Request):
             "message": "الجهاز الآخر غير متاح حالياً أو الشبكة غير متصلة — تأكد من فتح البرنامج في الجهاز الآخر وتفعيل المعرّف.",
         }
 
-
 @router.get("/api/sync/cloud/detect-folders")
 def api_detect_cloud_folders():
     """اكتشاف مجلدات المزامنة السحابية المثبتة على الجهاز (OneDrive / Google Drive / Dropbox)"""
@@ -560,7 +534,6 @@ def api_detect_cloud_folders():
             seen.add(p)
             found.append({"provider": label, "path": p})
     return {"folders": found}
-
 
 @router.post("/api/sync/cloud/push")
 def api_cloud_sync_push(payload: CloudSyncRequest, request: Request):
@@ -588,7 +561,6 @@ def api_cloud_sync_push(payload: CloudSyncRequest, request: Request):
         "file_path": target_file,
         "message": "تم حفظ حزمة المزامنة في مجلد السحابة بنجاح.",
     }
-
 
 @router.post("/api/sync/cloud/pull")
 def api_cloud_sync_pull(payload: CloudSyncRequest, request: Request):

@@ -77,7 +77,7 @@
   <!-- نافذة التنبيه التربوية المركزية: مواضع الإعادة والتثبيت المعلقة (الملاحقة المستمرة) -->
   <div class="modal-overlay" id="revisitAlertModal" style="z-index: 1050;">
     <div class="modal-dialog modal-dialog-lg revisit-alert-dialog" style="max-width: 680px; border-radius: 14px; overflow: hidden; border: 2px solid #f59e0b; box-shadow: 0 20px 45px rgba(180, 83, 9, 0.25);">
-      
+
       <!-- رأس النافذة ذو الهيبة التربوية -->
       <div class="modal-header revisit-alert-header" style="background: linear-gradient(135deg, #78350f 0%, #b45309 60%, #d97706 100%); color: #ffffff; padding: 1rem 1.4rem; display: flex; align-items: center; justify-content: space-between;">
         <div style="display: flex; align-items: center; gap: 0.75rem;">
@@ -159,8 +159,6 @@
       </div>
 
       <div class="modal-body" style="padding: 1.25rem 1.5rem; display: flex; flex-direction: column; gap: 1.1rem;">
-
-        
 
         <!-- اختيار فضيلة الشيخ المقرئ المعني بالاعتذار -->
 
@@ -825,7 +823,7 @@
                   </button>
                 </div>
                 <input type="text" id="modalStudentPhone" class="form-input ltr-input" placeholder="+966501234567" style="height: 42px; direction: ltr !important; text-align: left !important;">
-                
+
                 <!-- حاوية الهواتف الإضافية (مباشرة تحت الهاتف الأساسي بنفس العرض) -->
                 <div id="extraPhonesContainer" class="dynamic-contacts-stack"></div>
               </div>
@@ -839,7 +837,7 @@
                   </button>
                 </div>
                 <input type="email" id="modalStudentEmail" class="form-input ltr-input" placeholder="student@example.com" style="height: 42px; direction: ltr !important; text-align: left !important;">
-                
+
                 <!-- حاوية الإيميلات الإضافية (مباشرة تحت البريد الأساسي بنفس العرض) -->
                 <div id="extraEmailsContainer" class="dynamic-contacts-stack"></div>
               </div>
@@ -1035,8 +1033,6 @@
 
                 </button>
 
-                
-
               </div>
 
             </div>
@@ -1103,8 +1099,6 @@
 
                 </button>
 
-                
-
               </div>
 
             </div>
@@ -1156,8 +1150,6 @@
     </div>
 
   </div>
-
-  
 
   <!-- 3. نافذة تعديل بيانات جلسة مسجلة وحفظ التعديلات -->
 
@@ -1237,9 +1229,7 @@
 
                 <option value="present">✓ حاضر للتسميع</option>
 
-                <option value="excused">🤝 عذر مسبق</option>
-
-                <option value="absent">✕ بدون عذر</option>
+                <option value="excused">🤝 عذر</option>
 
               </select>
 
@@ -1537,3 +1527,59 @@
     </div>
   </div>
 
+  <!-- 6. نافذة منبثقة مستقلة لإدارة حالة العذر الاستثنائي المعتمد للطالب -->
+  <div id="quickStandingExcuseModal" class="modal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(3px); align-items: center; justify-content: center; z-index: 10600;" onclick="if(event.target === this) closeQuickStandingExcuseModal();">
+    <div class="modal-content" style="max-width: 560px; width: 92%; background: var(--bg-card, #ffffff); color: var(--text-primary, #1e293b); border: 1px solid var(--border-default, #e2e8f0); border-radius: 14px; overflow: hidden; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);">
+      <div class="modal-header" style="background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 100%); color: #ffffff; padding: 0.95rem 1.25rem; display: flex; align-items: center; justify-content: space-between;">
+        <div style="display: flex; align-items: center; gap: 0.55rem;">
+          <span style="font-size: 1.2rem;">🛡️</span>
+          <h3 style="margin: 0; font-size: 1rem; font-weight: 700; color: #ffffff;">نظام الأعذار الاستثنائية المعتمدة للطالب</h3>
+        </div>
+        <button type="button" class="btn-close" onclick="closeQuickStandingExcuseModal()" aria-label="إغلاق" style="color: #ffffff; opacity: 0.9;">&times;</button>
+      </div>
+
+      <div class="modal-body" style="padding: 1.2rem 1.35rem; background: var(--bg-card, #ffffff);">
+        <input type="hidden" id="quickStandingExcuseStudentId" value="">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 1px dashed var(--border-default, #cbd5e1); flex-wrap: wrap;">
+          <div style="font-size: 0.92rem; font-weight: 700; color: var(--text-primary, #1e293b);">
+            <span>👤 الطالب:</span>
+            <span id="quickStandingExcuseStudentName" style="color: #1d4ed8; margin-inline-start: 0.3rem;">—</span>
+          </div>
+          <span class="badge" id="quickStandingExcuseBadgePreview" style="background: #e2e8f0; color: #475569; font-size: 0.78rem; font-weight: 600;">
+            طالب منتظم
+          </span>
+        </div>
+
+        <div class="standing-excuse-stack">
+          <div class="form-group standing-field-group">
+            <label for="quickStandingExcuseType" style="font-size: 0.88rem; font-weight: 600; color: var(--text-primary, #334155); margin-bottom: 0.35rem;">
+              حالة العذر الاستثنائي:
+            </label>
+            <select id="quickStandingExcuseType" class="form-input standing-excuse-select" onchange="onQuickStandingExcuseTypeChanged(this)">
+              <option value="">طالب منتظم (بدون عذر استثنائي)</option>
+              <option value="permanent">🛡️ عذر دائم مستمر (مرض، رعاية أطفال/أمومة، ظروف خاصة...)</option>
+              <option value="until_next_session">⏳ عذر مؤقت حتى الحضور القادم (انقطاع إنترنت، عطل جهاز، سفر طارئ...)</option>
+            </select>
+          </div>
+
+          <div class="form-group standing-field-group" id="quickStandingExcuseReasonGroup" style="display: none; margin-top: 0.75rem;">
+            <label for="quickStandingExcuseReason" style="font-size: 0.88rem; font-weight: 600; color: var(--text-primary, #334155); margin-bottom: 0.35rem;">
+              سبب وتفاصيل العذر:
+            </label>
+            <input type="text" id="quickStandingExcuseReason" class="form-input standing-excuse-input" placeholder="مثال: ظروف صحية خاصة، يدخل متى تيسر" style="height: 42px;">
+          </div>
+        </div>
+
+        <div id="quickStandingExcuseHelpText" class="standing-excuse-help" style="margin-top: 0.85rem;">
+          • الطالب المنتظم يخضع لضوابط الغياب الأسبوعي الاعتيادي ونظام الأرشفة التلقائي.
+        </div>
+      </div>
+
+      <div class="modal-footer" style="padding: 0.85rem 1.35rem; display: flex; align-items: center; justify-content: flex-end; gap: 0.6rem; border-top: 1px solid var(--border-default, #e2e8f0);">
+        <button type="button" class="btn btn-outline" onclick="closeQuickStandingExcuseModal()">إلغاء</button>
+        <button type="button" class="btn btn-primary" id="btnSaveQuickStandingExcuse" onclick="saveQuickStandingExcuse()">
+          💾 حفظ حالة العذر الاستثنائي
+        </button>
+      </div>
+    </div>
+  </div>

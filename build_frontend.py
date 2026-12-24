@@ -13,7 +13,6 @@ TEMPLATES_DIR = os.path.join(BASE_DIR, "templates")
 SHELL_PATH = os.path.join(TEMPLATES_DIR, "index.shell.html")
 OUTPUT_HTML_PATH = os.path.join(BASE_DIR, "static", "index.html")
 
-
 def get_app_version() -> str:
     """قراءة رقم الإصدار المعتمد من security_utils.py كمصدر حقيقة وحيد."""
     sec_path = os.path.join(BASE_DIR, "security_utils.py")
@@ -25,7 +24,6 @@ def get_app_version() -> str:
                     if m:
                         return m.group(1).lstrip("v")
     return "1.0.0"
-
 
 def build_index_html() -> str:
     if not os.path.exists(SHELL_PATH):
@@ -50,7 +48,6 @@ def build_index_html() -> str:
 
     return OUTPUT_HTML_PATH
 
-
 def build_modular_js_bundles() -> list:
     """تجميع الوحدات الفرعية في frontend/ إلى ملفات static/js/ المستهدفة."""
     frontend_dir = os.path.join(BASE_DIR, "frontend")
@@ -73,7 +70,6 @@ def build_modular_js_bundles() -> list:
             out.write("\n".join(chunks))
         built.append(out_js)
     return built
-
 
 if __name__ == "__main__":
     js_bundles = build_modular_js_bundles()

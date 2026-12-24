@@ -2,30 +2,23 @@
 """
 موجه جمل تقدير الأداء العام ومستطيلات الأحكام التجويدية السريعة (Grades & Quick Chips Router)
 """
-
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-
 import database as db
-
 router = APIRouter()
-
 
 class QuickChipCreate(BaseModel):
     display_name: str
     rule_text: str
 
-
 class QuickChipUpdate(BaseModel):
     display_name: str
     rule_text: str
-
 
 @router.get("/api/quick-tajweed-chips")
 def api_get_quick_chips():
     """الحصول على جميع مستطيلات الأحكام التجويدية السريعة"""
     return db.get_quick_tajweed_chips()
-
 
 @router.post("/api/quick-tajweed-chips")
 def api_add_quick_chip(payload: QuickChipCreate):
@@ -35,7 +28,6 @@ def api_add_quick_chip(payload: QuickChipCreate):
     if not name or not text:
         raise HTTPException(status_code=400, detail="اسم المستطيل ونص الحكم مطلوبان")
     return db.add_quick_tajweed_chip(name, text)
-
 
 @router.put("/api/quick-tajweed-chips/{chip_id}")
 def api_update_quick_chip(chip_id: int, payload: QuickChipUpdate):
@@ -49,7 +41,6 @@ def api_update_quick_chip(chip_id: int, payload: QuickChipUpdate):
         raise HTTPException(status_code=404, detail="المستطيل غير موجود")
     return {"message": "تم تحديث المستطيل بنجاح"}
 
-
 @router.delete("/api/quick-tajweed-chips/{chip_id}")
 def api_delete_quick_chip(chip_id: int):
     """حذف مستطيل حكم تجويدي سريع"""
@@ -58,18 +49,15 @@ def api_delete_quick_chip(chip_id: int):
         raise HTTPException(status_code=404, detail="المستطيل غير موجود")
     return {"message": "تم حذف المستطيل بنجاح"}
 
-
 @router.post("/api/quick-tajweed-chips/reset")
 def api_reset_quick_chips():
     """استعادة مستطيلات الأحكام السريعة الافتراضية"""
     return db.reset_quick_tajweed_chips()
 
-
 @router.get("/api/grades")
 def list_performance_grades():
     """جلب جميع جمل تقدير الأداء العام"""
     return db.get_all_performance_grades()
-
 
 @router.post("/api/grades")
 def create_performance_grade(payload: dict):
@@ -82,7 +70,6 @@ def create_performance_grade(payload: dict):
         raise HTTPException(status_code=400, detail="هذا التقدير موجود مسبقاً أو حدث خطأ أثناء الحفظ")
     return res
 
-
 @router.put("/api/grades/{grade_id}")
 def edit_performance_grade(grade_id: int, payload: dict):
     """تعديل جملة تقدير أداء عام"""
@@ -94,7 +81,6 @@ def edit_performance_grade(grade_id: int, payload: dict):
         raise HTTPException(status_code=400, detail="تعذر تعديل التقدير (قد يكون الاسم مكرراً)")
     return {"success": True, "id": grade_id, "grade_text": text}
 
-
 @router.delete("/api/grades/{grade_id}")
 def remove_performance_grade(grade_id: int):
     """حذف جملة تقدير أداء عام"""
@@ -103,12 +89,10 @@ def remove_performance_grade(grade_id: int):
         raise HTTPException(status_code=404, detail="التقدير غير موجود")
     return {"success": True, "id": grade_id}
 
-
 @router.post("/api/grades/reset")
 def reset_performance_grades():
     """استعادة جمل تقدير الأداء الافتراضية"""
     return db.reset_default_performance_grades()
-
 
 @router.post("/api/grades/reorder")
 def reorder_performance_grades_endpoint(payload: dict):

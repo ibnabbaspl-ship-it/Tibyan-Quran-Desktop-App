@@ -5,71 +5,39 @@
 // ========================================================
 
 function isFemaleGender(genderStr, nameStr) {
-
   try {
-
     if (genderStr) {
-
       const g = String(genderStr).trim().toLowerCase();
-
       if (g === 'انثى' || g === 'أنثى' || g === 'female' || g === 'f' || g === 'بنت' || g === 'طالبة') {
-
         return true;
-
       }
-
       if (g === 'ذكر' || g === 'male' || g === 'm' || g === 'ولد' || g === 'طالب') {
-
         return false;
-
       }
-
     }
-
     if (nameStr) {
-
       const n = String(nameStr).trim();
-
       if (n.startsWith('أم ') || n.startsWith('ام ') || n.startsWith('أم-') || n.startsWith('ام-') || n.startsWith('أُم ')) {
-
         return true;
-
       }
-
     }
-
   } catch (e) {
-
     console.warn('isFemaleGender fallback:', e);
-
   }
-
   return false;
-
 }
 
 function updateRecentFilterPillsUI() {
-
   const container = document.getElementById('recentSessionsFilterBar');
-
   if (!container) return;
-
   const pills = container.querySelectorAll('.recent-filter-pill');
-
   pills.forEach(pill => {
-
     if (pill.getAttribute('data-filter') === window.currentRecentFilter) {
-
       pill.classList.add('active');
-
     } else {
-
       pill.classList.remove('active');
-
     }
-
   });
-
 }
 
 function getActiveSheikhIdForSessions() {
@@ -102,7 +70,6 @@ function updateRecentSessionsFilterCounts() {
   const elPres = document.getElementById('countRecentPresent');
   const elExc = document.getElementById('countRecentExcused');
   const elAbs = document.getElementById('countRecentAbsent');
-
   const activeShId = getActiveSheikhIdForSessions();
   // إذا لم يتم تحديد المقرئ: تصفير كافة العدادات تماماً
   if (!activeShId) {
@@ -112,22 +79,18 @@ function updateRecentSessionsFilterCounts() {
     if (elAbs) elAbs.textContent = '0';
     return;
   }
-
   const allSessions = window.recentSessionsCache || [];
   const sessions = allSessions.filter(s => sessionMatchesActiveSheikh(s, activeShId));
-
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   let presentCount = 0;
   let excusedCount = 0;
   let absentCount = 0;
   let todaySessionsCount = 0;
-
   sessions.forEach(s => {
     const isToday = (s.session_date === today);
     const isPresent = s.attendance_status === 'present';
     const isExcused = !isPresent && s.absence_reason && !s.absence_reason.includes('بدون عذر');
-
     if (isToday) {
       todaySessionsCount++;
       if (isPresent) {
@@ -139,7 +102,6 @@ function updateRecentSessionsFilterCounts() {
       }
     }
   });
-
   const totalCount = todaySessionsCount > 0 ? todaySessionsCount : sessions.length;
   if (elAll) elAll.textContent = totalCount;
   if (elPres) elPres.textContent = presentCount;
@@ -150,7 +112,6 @@ function updateRecentSessionsFilterCounts() {
 function renderRecentSessionsList() {
   const container = document.getElementById('recentSessionsFeed');
   if (!container) return;
-
   const activeShId = getActiveSheikhIdForSessions();
 
   // عندما يكون المقرئ غير مفعل: عدم إظهار أي طالب لأن الطالب يجب أن يكون مرتبطاً بشيخه
@@ -164,97 +125,62 @@ function renderRecentSessionsList() {
     if (typeof syncSidebarHeight === 'function') syncSidebarHeight();
     return;
   }
-
   const allSessions = window.recentSessionsCache || [];
   const sessions = allSessions.filter(s => sessionMatchesActiveSheikh(s, activeShId));
-
   if (sessions.length === 0) {
     const emptyMsg = 'لا توجد جلسات مسجلة لهذا المقرئ حالياً.';
     container.innerHTML = `<div class="text-center" style="padding: 1.5rem; color: #64748b; font-size: 0.85rem; line-height: 1.6;">${emptyMsg}</div>`;
     if (typeof syncSidebarHeight === 'function') syncSidebarHeight();
     return;
   }
-
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const yDate = new Date(now);
   yDate.setDate(yDate.getDate() - 1);
   const yesterday = `${yDate.getFullYear()}-${String(yDate.getMonth() + 1).padStart(2, '0')}-${String(yDate.getDate()).padStart(2, '0')}`;
   const hasTodaySessions = sessions.some(s => s.session_date === today);
-
   const filtered = sessions.filter(s => {
     const isToday = (s.session_date === today);
     const isPresent = s.attendance_status === 'present';
     const isExcused = !isPresent && s.absence_reason && !s.absence_reason.includes('بدون عذر');
-
     if (window.currentRecentFilter === 'present') return isToday && isPresent;
     if (window.currentRecentFilter === 'excused') return isToday && isExcused;
     if (window.currentRecentFilter === 'absent') return isToday && (!isPresent && !isExcused);
-
     if (window.showAllRecentDates) return true;
     return hasTodaySessions ? isToday : true;
   });
 
   // ترتيب العرض الطبقي المعتمد: أولاً الذين قرأوا (0) ثم أصحاب الأعذار (1) ثم الغياب (2)
-
   filtered.sort((a, b) => {
-
     const dateDiff = (b.session_date || '').localeCompare(a.session_date || '');
-
     if (dateDiff !== 0) return dateDiff;
-
     const getStatusWeight = (s) => {
-
       const isPresent = s.attendance_status === 'present';
-
       if (isPresent) return 0;
-
       const isExcused = s.absence_reason && !s.absence_reason.includes('بدون عذر');
-
       if (isExcused) return 1;
-
       return 2;
-
     };
-
     const weightDiff = getStatusWeight(a) - getStatusWeight(b);
-
     if (weightDiff !== 0) return weightDiff;
-
     return (b.id || 0) - (a.id || 0);
-
   });
-
   if (filtered.length === 0) {
-
     let emptyMsg = 'لا توجد جلسات مطابقة لمعايير التصفية.';
-
     if (window.currentRecentFilter === 'present') {
-
       emptyMsg = `لا توجد جلسات حضور مسجلة لتاريخ اليوم (${today}). يمكنك استعراض كافة الجلسات بالنقر على خيار (الكل).`;
-
     } else if (window.currentRecentFilter === 'excused') {
-
       emptyMsg = `لا يوجد طلاب أصحاب أعذار مسجلين لتاريخ اليوم (${today}). يمكنك استعراض كافة الجلسات بالنقر على خيار (الكل).`;
-
     } else if (window.currentRecentFilter === 'absent') {
-
       emptyMsg = `لا توجد حالات غياب بدون عذر مسجلة لتاريخ اليوم (${today}). يمكنك استعراض كافة الجلسات بالنقر على خيار (الكل).`;
-
     }
-
     container.innerHTML = `<div class="text-center" style="padding: 1.5rem; color: #64748b; font-size: 0.85rem; line-height: 1.6;">${emptyMsg}</div>`;
-
     if (typeof syncSidebarHeight === 'function') syncSidebarHeight();
-
     return;
-
   }
-
     const fallbackNotice = (!hasTodaySessions && filtered.length > 0 && (!window.currentRecentFilter || window.currentRecentFilter === 'all'))
       ? `<div class="recent-sessions-notice" style="padding: 0.45rem 0.75rem; margin-bottom: 0.65rem; background: #f0fdf4; border: 1px dashed #86efac; border-radius: 8px; font-size: 0.78rem; color: #166534; display: flex; align-items: center; justify-content: center; gap: 0.35rem;"><span>📅</span><span>لم تُسجَّل جلسات لتاريخ اليوم بعد • استعراض تلاوات البارحة</span></div>`
       : '';
-
     const formatCompactSessionDuration = (session) => {
       const pad = n => String(n).padStart(2, '0');
       let totalSec = 0;
@@ -283,21 +209,13 @@ function renderRecentSessionsList() {
       }
       return (session && session.duration_display) ? escapeHtml(session.duration_display) : '--';
     };
-
     container.innerHTML = fallbackNotice + filtered.map(s => {
-
     const isPresent = s.attendance_status === 'present';
-
     const isExcused = !isPresent && s.absence_reason && !s.absence_reason.includes('بدون عذر');
-
     const studentObj = (typeof appState !== 'undefined' && appState.students) ? appState.students.find(st => st.id === s.student_id) : null;
-
     const isFemale = GenderGrammar.isFemaleStudent(s) || GenderGrammar.isFemaleStudent(studentObj);
-
     const isFemaleStudent = isFemaleGender(s.student_gender, s.student_name);
-
     const isFemaleSheikh = isFemaleGender(s.sheikh_gender, s.sheikh_name);
-
     let recitationBadge = '';
     if (isPresent) {
       if (s.session_date === today) {
@@ -308,12 +226,11 @@ function renderRecentSessionsList() {
         recitationBadge = '<span class="recent-session-last-read" style="background: #f8fafc; color: #475569; border-color: #cbd5e1;">📖 تلاوة سابقة</span>';
       }
     } else {
-      const lastReadText = s.last_recitation_date 
-        ? `📖 آخر تلاوة: <span dir="ltr" style="display:inline-block; font-family:inherit; font-weight:600; unicode-bidi:isolate;">${s.last_recitation_date}</span>` 
+      const lastReadText = s.last_recitation_date
+        ? `📖 آخر تلاوة: <span dir="ltr" style="display:inline-block; font-family:inherit; font-weight:600; unicode-bidi:isolate;">${s.last_recitation_date}</span>`
         : (isFemaleStudent ? '📖 لم تقرأ بعد' : (isFemale ? '📖 لم تقرأ بعد' : '📖 لم يقرأ بعد'));
       recitationBadge = `<span class="recent-session-last-read" style="background: #fffbeb; color: #b45309; border-color: #fde68a;">${lastReadText}</span>`;
     }
-
     return `
 
       <div class="recent-session-card">
@@ -351,13 +268,9 @@ function renderRecentSessionsList() {
           ${isPresent && s.reading_mode ? `<span class="badge badge-reading-mode">${s.reading_mode.includes('غيب') ? '🧠 غيباً' : '📖 نظراً'}</span>` : ''}
 
           ${isPresent && s.passage_status ? `
-
             <span class="badge badge-passage-status ${s.passage_status}">
-
               ${s.passage_status === 'passed' ? '🟢 أُجيز الموضع' : s.passage_status === 'corrected' ? '🟡 صُحح وأُقرّ' : '🔴 يحتاج إعادة عرض'}
-
             </span>
-
           ` : ''}
 
         </div>
@@ -407,45 +320,27 @@ function renderRecentSessionsList() {
         ` : ''}
 
         ${!isPresent ? `
-
           <div class="recent-session-absence-footer ${isExcused ? 'excused-footer' : 'unexcused-footer'}">
-
             <div class="absence-footer-days">
-
               <span class="absence-footer-icon">${isExcused ? '🤝' : '⏳'}</span>
-
               <span class="absence-footer-label">${isExcused ? (isFemaleStudent ? 'مُعتَذِرة بعذر مسبق:' : 'مُعتَذِر بعذر مسبق:') : (isFemaleStudent ? 'عدد الأيام التي غابتها هذه الطالبة:' : 'عدد الأيام التي غابها هذا الطالب:')}</span>
-
               <span class="absence-footer-value ${isExcused ? 'excused-reason' : ''}">${isExcused ? s.absence_reason : formatAbsentDays(s.days_absent)}</span>
-
             </div>
-
             <div class="absence-footer-context">
-
               ${isExcused
-
                 ? `⏳ عدد أيام الغياب/الانقطاع: <strong>${formatAbsentDays(s.days_absent)}</strong> ${s.last_recitation_date ? `(آخر تلاوة: <span dir="ltr" style="display:inline-block; unicode-bidi:isolate;">${s.last_recitation_date}</span>)` : ''}`
-
                 : (s.last_recitation_date ? `(آخر تلاوة: <span dir="ltr" style="display:inline-block; unicode-bidi:isolate;">${s.last_recitation_date}</span>)` : (isFemaleStudent ? `(طالبة جديدة لم تقرأ بعد)` : (isFemale ? `(طالبة جديدة لم تقرأ بعد)` : `(طالب جديد لم يقرأ بعد)`)))
-
               }
-
             </div>
-
           </div>
-
         ` : ''}
 
       </div>
 
     `;
-
   }).join('');
-
   if (hasTodaySessions && sessions.length > filtered.length) {
-
     if (window.showAllRecentDates) {
-
       container.innerHTML += `
 
         <div class="text-center mt-2 mb-2">
@@ -459,9 +354,7 @@ function renderRecentSessionsList() {
         </div>
 
       `;
-
     } else {
-
       container.innerHTML += `
 
         <div class="text-center mt-2 mb-2">
@@ -475,17 +368,11 @@ function renderRecentSessionsList() {
         </div>
 
       `;
-
     }
-
   }
-
   if (typeof syncSidebarHeight === 'function') {
-
     syncSidebarHeight();
-
   }
-
 }
 
 async function loadRecentSessions(forceSheikhId = null) {
@@ -493,7 +380,6 @@ async function loadRecentSessions(forceSheikhId = null) {
     const activeSheikhId = (forceSheikhId !== null && forceSheikhId !== undefined && forceSheikhId !== '')
       ? parseInt(forceSheikhId)
       : (typeof getActiveSheikhIdForSessions === 'function' ? getActiveSheikhIdForSessions() : null);
-
     if (!activeSheikhId) {
       window.recentSessionsCache = [];
       updateRecentSessionsFilterCounts();
@@ -501,7 +387,6 @@ async function loadRecentSessions(forceSheikhId = null) {
       renderRecentSessionsList();
       return;
     }
-
     const url = `/api/sessions?limit=50&feed=recent&sheikh_id=${encodeURIComponent(activeSheikhId)}`;
     const res = await fetch(url);
     if (res.ok) {
@@ -517,273 +402,147 @@ async function loadRecentSessions(forceSheikhId = null) {
 }
 
 /* =========================================================
-
    6. لوحة ملف الطالب الشاملة (Screen C: Profile Dashboard)
-
    ========================================================= */
 
 async function loadStudentProfile(studentId) {
-
   if (!studentId) return;
-
   appState.currentProfileStudentId = studentId;
-
   if (appState.activeAcademicTab !== 'dossier') {
-
     switchAcademicTab('dossier');
-
   }
-
   const area = document.getElementById('profileContentArea');
-
   area.innerHTML = '<div class="loading-state">جاري تحميل الملف الشامل للطالب...</div>';
-
   try {
-
     const res = await fetch(`/api/students/${studentId}/profile`);
-
     if (res.ok) {
-
       const data = await res.json();
-
       const profSelect = document.getElementById('profileStudentSelect');
-
       if (profSelect && data.student && data.student.is_deleted) {
-
         let exists = Array.from(profSelect.options).some(o => o.value == data.student.id);
-
         if (!exists) {
-
           const opt = document.createElement('option');
-
           opt.value = data.student.id;
-
           opt.textContent = `[محذوف] ${data.student.name}`;
-
           profSelect.appendChild(opt);
-
         }
-
         profSelect.value = data.student.id;
-
       }
-
       renderStudentProfile(data);
-
     } else {
-
       area.innerHTML = '<div class="empty-state card"><p>تعذر العثور على ملف الطالب.</p></div>';
-
     }
-
   } catch (err) {
-
     area.innerHTML = '<div class="empty-state card"><p>حدث خطأ في الاتصال بالخادم.</p></div>';
-
   }
-
 }
 
 /* =========================================================
-
    إدارة وتخصيص أعمدة سجل جلسات الإقراء في ملف الطالب الشامل
-
    (لتخفيف العرض ومنع تمدد الجدول والمستطيل وفق متطلبات المحاذاة)
-
    ========================================================= */
-
 const PROFILE_SESSIONS_COLUMNS_CONFIG = {
-
   date: { label: 'التاريخ', defaultVisible: true },
-
   sheikh: { label: 'الشيخ المقرئ', defaultVisible: true },
-
   mode: { label: 'طريقة القراءة', defaultVisible: false },
-
   rawi: { label: 'الرواية والمسار', defaultVisible: true },
-
   passage: { label: 'المقطع المتلو', defaultVisible: true },
-
-  status: { label: 'حالة الإتقان والاجتياز', defaultVisible: true },
-
+  status: { label: 'الحضور والمشاركة', defaultVisible: true },
   grade: { label: 'التقدير', defaultVisible: false },
-
   errors: { label: 'الأخطاء والملاحظات', defaultVisible: false },
-
   actions: { label: 'الإجراءات', defaultVisible: true }
-
 };
-
 const STORAGE_KEY_PROFILE_SESSIONS_COLS = 'tibyan_profile_sessions_cols';
 
 function getProfileSessionsVisibleColumns() {
-
   try {
-
     const saved = localStorage.getItem(STORAGE_KEY_PROFILE_SESSIONS_COLS);
-
     if (saved) {
-
       const parsed = JSON.parse(saved);
-
       if (parsed && typeof parsed === 'object') {
-
         return parsed;
-
       }
-
     }
-
   } catch (e) {
-
     console.error('Error reading saved profile session columns:', e);
-
   }
-
   const defaults = {};
-
   for (const [key, cfg] of Object.entries(PROFILE_SESSIONS_COLUMNS_CONFIG)) {
-
     defaults[key] = cfg.defaultVisible;
-
   }
-
   return defaults;
-
 }
 
 function saveProfileSessionsVisibleColumns(colsObj) {
-
   try {
-
     localStorage.setItem(STORAGE_KEY_PROFILE_SESSIONS_COLS, JSON.stringify(colsObj));
-
   } catch (e) {
-
     console.error('Error saving profile session columns:', e);
-
   }
-
 }
 
 function applyProfileSessionsColumnsVisibility() {
-
   const visibleMap = getProfileSessionsVisibleColumns();
-
   const allKeys = Object.keys(PROFILE_SESSIONS_COLUMNS_CONFIG);
-
   const hiddenSelectors = [];
-
   let visibleCount = 0;
-
   allKeys.forEach(colKey => {
-
     const isVisible = visibleMap[colKey] !== false;
-
     const chk = document.getElementById(`col_prof_chk_${colKey}`);
-
     if (chk) {
-
       chk.checked = isVisible;
-
     }
-
     if (isVisible) {
-
       visibleCount++;
-
     } else {
-
       hiddenSelectors.push(`#profileSessionsDataTable [data-prof-col="${colKey}"]`);
-
     }
-
   });
-
   let styleEl = document.getElementById('profileSessionsColsVisibilityStyle');
-
   if (!styleEl) {
-
     styleEl = document.createElement('style');
-
     styleEl.id = 'profileSessionsColsVisibilityStyle';
-
     document.head.appendChild(styleEl);
-
   }
-
   if (hiddenSelectors.length > 0) {
-
     styleEl.textContent = `${hiddenSelectors.join(',\n')} { display: none !important; }`;
-
   } else {
-
     styleEl.textContent = '';
-
   }
-
   const counterEl = document.getElementById('profileSessionsVisibleColsCounter');
-
   if (counterEl) {
-
     counterEl.textContent = `(${visibleCount} من ${allKeys.length} معروض)`;
-
   }
-
 }
 
 function onProfileSessionsColumnToggle(colKey) {
-
   const chk = document.getElementById(`col_prof_chk_${colKey}`);
-
   if (!chk) return;
-
   const visibleMap = getProfileSessionsVisibleColumns();
-
   visibleMap[colKey] = chk.checked;
-
   saveProfileSessionsVisibleColumns(visibleMap);
-
   applyProfileSessionsColumnsVisibility();
-
 }
 
 function toggleAllProfileSessionsColumns(showAll) {
-
   const visibleMap = {};
-
   for (const key of Object.keys(PROFILE_SESSIONS_COLUMNS_CONFIG)) {
-
     visibleMap[key] = !!showAll;
-
   }
-
   saveProfileSessionsVisibleColumns(visibleMap);
-
   applyProfileSessionsColumnsVisibility();
-
 }
 
 function resetProfileSessionsColumnsToDefault() {
-
   const defaults = {};
-
   for (const [key, cfg] of Object.entries(PROFILE_SESSIONS_COLUMNS_CONFIG)) {
-
     defaults[key] = cfg.defaultVisible;
-
   }
-
   saveProfileSessionsVisibleColumns(defaults);
-
   applyProfileSessionsColumnsVisibility();
-
   if (typeof showToast === 'function') {
-
     showToast('تمت استعادة الوضع الموصى به والمتوازن لأعمدة سجل الجلسات', 'info');
-
   }
-
 }
 
 window.PROFILE_SESSIONS_COLUMNS_CONFIG = PROFILE_SESSIONS_COLUMNS_CONFIG;
@@ -801,43 +560,27 @@ window.toggleAllProfileSessionsColumns = toggleAllProfileSessionsColumns;
 window.resetProfileSessionsColumnsToDefault = resetProfileSessionsColumnsToDefault;
 
 function renderStudentProfile(data) {
-
   const { student, stats, ijazahs, recent_sessions, frequent_errors } = data;
-
   const isFemale = GenderGrammar.isFemaleStudent(student);
-
   const revisit_passages = data.revisit_passages || [];
-
   const reading_paths = data.reading_paths || [];
-
   const savedProfCols = getProfileSessionsVisibleColumns();
-
   const area = document.getElementById('profileContentArea');
 
   // فحص ما إذا كان الطالب في قسم المحذوفات
-
   const isDeleted = student.is_deleted === 1;
-
   const safeName = (student.name || '').replace(/'/g, "\\'");
 
   // حساب العمر من تاريخ الميلاد إن وجد
-
   let ageStr = '-';
-
   if (student.dob) {
-
     const birthYear = new Date(student.dob).getFullYear();
-
     const currYear = new Date().getFullYear();
-
     ageStr = `${currYear - birthYear} سنة`;
-
   }
 
   // حساب نسبة أعلى خطأ للتدرج اللوني في شريط التقدم
-
     const maxFreq = frequent_errors.length > 0 ? Math.max(...frequent_errors.map(e => e.frequency)) : 1;
-
   const deletedAlertHtml = isDeleted ? `
 
     <div class="deleted-student-alert">
@@ -877,7 +620,6 @@ function renderStudentProfile(data) {
   ` : '';
 
   // كرت المواضع التي تحتاج إعادة عرض وتثبيت
-
   const revisitHtml = revisit_passages.length > 0 ? `
 
     <div class="card revisit-passages-card" style="margin-bottom: 1.5rem; border: 2px solid #f87171; background: #fffaf0;">
@@ -929,33 +671,19 @@ function renderStudentProfile(data) {
             <tbody>
 
               ${revisit_passages.map(p => `
-
                 <tr>
-
                   <td><strong>${p.session_date}</strong></td>
-
                   <td style="font-weight: 700; color: #065f46;">${formatVerseDisplay(p.surah, p.from_verse, p.to_verse, p.to_surah)}</td>
-
                   <td>${p.page_number ? `ص ${p.page_number}` : ''}${p.juz_number ? ` (جـ ${p.juz_number})` : ''}</td>
-
                   <td><span class="badge" style="background: #eef2ff; color: #3730a3;">${p.rawi || 'حفص'}${p.qari ? ' عن ' + p.qari : ''}${p.tareeq ? ' (' + p.tareeq + ')' : ''}</span></td>
-
                   <td>${p.sheikh_name ? `${p.sheikh_title ? p.sheikh_title + ' ' : ''}${p.sheikh_name}` : '-'}</td>
-
                   <td style="color: #b91c1c; font-weight: 600; max-width: 280px;">${p.revisit_notes || p.tajweed_errors_text || 'إعادة ضبط الموضع كاملاً'}</td>
-
                   <td>
-
                     <button type="button" class="btn btn-outline btn-sm" onclick="openEditSessionModal(${p.id})" style="border-color: #ef4444; color: #b91c1c; padding: 0.2rem 0.5rem; font-size: 0.78rem;">
-
                       🔄 متابعة وتعديل
-
                     </button>
-
                   </td>
-
                 </tr>
-
               `).join('')}
 
             </tbody>
@@ -969,7 +697,6 @@ function renderStudentProfile(data) {
     </div>
 
   ` : '';
-
   area.innerHTML = `
 
     ${deletedAlertHtml}
@@ -1084,40 +811,22 @@ function renderStudentProfile(data) {
 
             <li><span>الرقم الشخصي:</span> <strong dir="ltr" style="font-family: monospace; color: #047857; direction: ltr;">${student.student_number || '-'}</strong></li>
 
-            <li><span>الشيخ المقرئ المشرف:</span> <strong><span class="badge" style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a;">👳‍♂️ ${student.assigned_sheikh_name ? (student.assigned_sheikh_title ? student.assigned_sheikh_title + ' ' : '') + student.assigned_sheikh_name : 'غير محدد'}</span></strong></li>
-
-            <li><span>${isFemale ? "مستوى الطالبة:" : "مستوى الطالب:"}</span> <strong><span class="badge" style="background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0;">${student.student_level || 'مبتدئ / تمهيدي'}</span></strong></li>
-
-            <li><span>طريقة القراءة:</span> <strong><span class="badge" style="background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe;">${student.reading_mode || 'القراءة غيباً من الحفظ'}</span></strong></li>
-
-            <li><span>القراءات والروايات:</span> <strong style="color: #065f46;">${student.target_qiraat || 'رواية حفص عن عاصم'}</strong></li>
+            <li><span>المقرئ:</span> <strong><span class="badge" style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a;">👳‍♂️ ${student.assigned_sheikh_name ? (student.assigned_sheikh_title ? student.assigned_sheikh_title + ' ' : '') + student.assigned_sheikh_name : 'غير محدد'}</span></strong></li>
 
             <li><span>الصفة:</span> <strong><span class="badge ${GenderGrammar.isFemaleStudent(student) ? 'badge-female' : 'badge-male'}">${GenderGrammar.isFemaleStudent(student) ? 'طالبة' : 'طالب'}</span></strong></li>
 
             ${student.standing_excuse_type ? `
-
             <li style="background: ${student.standing_excuse_type === 'permanent' ? '#eff6ff' : '#fffbeb'}; padding: 0.65rem 0.85rem; border-radius: 8px; border: 1px solid ${student.standing_excuse_type === 'permanent' ? '#bfdbfe' : '#fde68a'}; margin-top: 0.4rem; margin-bottom: 0.4rem; display: flex; flex-direction: column; gap: 4px; align-items: flex-start;">
-
               <span style="font-weight: 700; color: ${student.standing_excuse_type === 'permanent' ? '#1e40af' : '#b45309'}; display: flex; align-items: center; gap: 0.35rem; font-size: 0.88rem;">
-
                 ${student.standing_excuse_type === 'permanent' ? '🛡️ حالة العذر: عذر دائم مستمر' : '⏳ حالة العذر: عذر مؤقت حتى الحضور'}
-
               </span>
-
               <div style="font-size: 0.84rem; color: #334155;">
-
                 <strong>السبب:</strong> ${student.standing_excuse_reason || 'ظرف استثنائي معتمد'}
-
               </div>
-
               <div style="font-size: 0.76rem; color: #64748b;">
-
                 ${student.standing_excuse_type === 'permanent' ? 'يبقى العذر قائماً بشكل دائم لحماية الطالب ولا ينتهي إلا بتعديل يدوي من المشرف.' : 'ينتهي هذا العذر تلقائياً فور تسجيل أول جلسة حضور قادمة للطالب.'}
-
               </div>
-
             </li>
-
             ` : ''}
 
             <li><span>تاريخ الانتساب:</span> <strong>${student.enrollment_date || '-'}</strong></li>
@@ -1130,7 +839,7 @@ function renderStudentProfile(data) {
 
             <li><span>تاريخ الميلاد:</span> <strong>${student.dob || '-'} (${ageStr})</strong></li>
 
-            <li><span>الهاتف الأساسي:</span> <strong>${student.phone || '-'}</strong></li>
+            <li><span>الهاتف الأساسي:</span> <strong dir="ltr" style="unicode-bidi: isolate; display: inline-block; direction: ltr;">${student.phone || '-'}</strong></li>
 
             ${typeof formatProfileContactsHtml === 'function' ? formatProfileContactsHtml(student) : ''}
 
@@ -1141,39 +850,22 @@ function renderStudentProfile(data) {
           <div style="margin-top: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem;">
 
             ${!isDeleted ? `
-
               <button class="btn btn-primary" style="width: 100%;" onclick="startSessionForStudent(${student.id})">
-
                 📖 تسجيل جلسة جديدة ${isFemale ? "لهذه الطالبة" : "لهذا الطالب"}
-
               </button>
-
               <button class="btn btn-outline" style="width: 100%;" onclick="openStudentModal(${student.id})">
-
                 ✏️ تعديل بيانات ${isFemale ? "الطالبة" : "الطالب"}
-
               </button>
-
               <button class="btn btn-danger" style="width: 100%; border: 1px solid #fca5a5;" onclick="confirmDeleteStudentFromProfile(${student.id}, '${safeName}')">
-
                 📁 طي قيد ${isFemale ? "الطالبة" : "الطالب"} (نقل إلى ديوان الأرشيف)
-
               </button>
-
             ` : `
-
               <button class="btn btn-restore" style="width: 100%; padding: 0.6rem; font-weight: 600;" onclick="restoreStudentDirect(${student.id}, '${safeName}')">
-
                 ♻️ استعادة ${isFemale ? "الطالبة إلى قائمة النشطات" : "الطالب إلى قائمة النشطين"}
-
               </button>
-
               <button class="btn btn-permanent-delete" style="width: 100%; padding: 0.6rem; font-weight: 600;" onclick="permanentDeleteStudentDirect(${student.id}, '${safeName}')">
-
                 ⛔ حذف نهائي بلا عودة
-
               </button>
-
             `}
 
           </div>
@@ -1191,25 +883,15 @@ function renderStudentProfile(data) {
           </div>
 
           ${frequent_errors.length === 0 ? `<p style="color: #64748b; font-size: 0.88rem;">${isFemale ? "لم تُسجل أي أخطاء تجويدية لهذه الطالبة حتى الآن." : "لم تُسجل أي أخطاء تجويدية لهذا الطالب حتى الآن."}</p>` : `
-
             <p style="font-size: 0.83rem; color: #64748b; margin-bottom: 0.85rem;">${isFemale ? "أكثر الأحكام التي تحتاج الطالبة إلى تثبيتها ومراجعتها:" : "أكثر الأحكام التي يحتاج الطالب إلى تثبيتها ومراجعتها:"}</p>
-
             ${frequent_errors.map(err => {
-
               const pct = Math.round((err.frequency / maxFreq) * 100);
-
               const ruleStr = (err.error_rule || '');
-
               const isJali = ruleStr.includes('جلي') || ruleStr.includes('حركة') || ruleStr.includes('إبدال');
-
               const badgeLabel = isJali ? 'لحن جلي' : 'لحن خفي';
-
               const badgeColor = isJali ? 'var(--error-text)' : 'var(--warning-text)';
-
               const badgeBg = isJali ? 'var(--error-bg)' : 'var(--warning-bg)';
-
               const badgeBorder = isJali ? 'var(--error-border)' : 'var(--warning-border)';
-
               return `
 
                 <div class="error-bar-item">
@@ -1237,9 +919,7 @@ function renderStudentProfile(data) {
                 </div>
 
               `;
-
             }).join('')}
-
           `}
 
         </div>
@@ -1267,29 +947,22 @@ function renderStudentProfile(data) {
           <div style="padding: 1rem 1.25rem;">
 
             ${(data.khatmahs || []).length === 0 ? `
-
               <p style="color: #64748b; font-size: 0.88rem; margin: 0;">
-
                 📖 ${isFemale ? "الطالبة حالياً في مسار <strong>الختمة الأولى</strong> (قيد التلاوة والعرض على الشيخات والمشايخ الكرام)." : "الطالب حالياً في مسار <strong>الختمة الأولى</strong> (قيد التلاوة والعرض على المشايخ الكرام)."}
-
               </p>
-
             ` : `
-
               <div style="display: flex; flex-direction: column; gap: 0.85rem;">
-
                 ${(data.khatmahs || []).map(k => {
-
+                  const isInProgress = k.status === 'in_progress';
                   const isNoIjazah = k.status === 'completed_no_ijazah';
-
-                  const borderColor = isNoIjazah ? '#2563eb' : '#059669';
-
-                  const badgeBg = isNoIjazah ? '#eff6ff' : '#ecfdf5';
-
-                  const badgeColor = isNoIjazah ? '#1e40af' : '#065f46';
-
-                  const icon = isNoIjazah ? '🔄' : '👑';
-
+                  const borderColor = isInProgress ? '#d97706' : (isNoIjazah ? '#2563eb' : '#059669');
+                  const badgeBg = isInProgress ? '#fffbeb' : (isNoIjazah ? '#eff6ff' : '#ecfdf5');
+                  const badgeColor = isInProgress ? '#b45309' : (isNoIjazah ? '#1e40af' : '#065f46');
+                  const icon = isInProgress ? '📖' : (isNoIjazah ? '🔄' : '👑');
+                  const badgeText = isInProgress ? '📖 قيد القراءة (جارية)' : (isNoIjazah ? '🔄 إتمام دون إجازة • ختمة جديدة' : '👑 إتمام مع منح الإجازة');
+                  const isGhaiban = (k.reading_mode || '').includes('غيب') || (!k.reading_mode && k.breakdown && k.breakdown.ghaiban_percentage > k.breakdown.nazaran_percentage);
+                  const modeLabel = isGhaiban ? '🧠 القراءة غيباً من الحفظ' : '📖 القراءة نظراً من المصحف';
+                  const modeColor = isGhaiban ? '#047857' : '#1d4ed8';
                   return `
 
                     <div class="khatmah-history-item ${isNoIjazah ? 'no-ijazah' : 'ijazah'}" style="border: 1.5px solid #cbd5e1; border-right: 5px solid ${borderColor}; border-radius: 8px; padding: 0.85rem 1rem; background: #ffffff;">
@@ -1300,13 +973,13 @@ function renderStudentProfile(data) {
 
                           <strong style="color: #0f172a; font-size: 0.95rem;">${icon} الختمة رقم (${k.khatmah_number || 1})</strong>
 
-                          <span style="font-size: 0.8rem; color: #64748b; margin-right: 0.5rem;">تاريخ الإتمام: <strong>${k.completion_date}</strong></span>
+                          ${!isInProgress && k.completion_date ? `<span style="font-size: 0.8rem; color: #64748b; margin-inline-start: 0.5rem;">تاريخ الإتمام: <strong dir="ltr" style="unicode-bidi: isolate; display: inline-block;">${k.completion_date}</strong></span>` : ''}
 
                         </div>
 
                         <span class="badge" style="background: ${badgeBg}; color: ${badgeColor}; font-weight: 700; font-size: 0.78rem;">
 
-                          ${isNoIjazah ? '🔄 إتمام دون إجازة • ختمة جديدة' : '👑 إتمام مع منح الإجازة'}
+                          ${badgeText}
 
                         </span>
 
@@ -1319,36 +992,28 @@ function renderStudentProfile(data) {
                       </div>
 
                       ${k.rawi || k.qari ? `
-
                         <div style="font-size: 0.82rem; color: #1e3a8a; margin-top: 0.35rem;">
-
-                          <strong>الرواية / المسار:</strong> ${escapeHtml(k.rawi || '')}${k.qari ? ' عن ' + escapeHtml(k.qari) : ''}${k.tareeq ? ' (' + escapeHtml(k.tareeq) + ')' : ''}
-
+                          ${typeof window.formatKhatmahReadingHtml === 'function'
+                            ? window.formatKhatmahReadingHtml(k, student)
+                            : `<strong>برواية:</strong> ${escapeHtml(k.rawi || '')}${k.qari ? ' - ' + escapeHtml(k.qari) : ''}${k.tareeq ? ' (' + escapeHtml(k.tareeq) + ')' : ''}`}
                         </div>
-
                       ` : ''}
 
                       ${k.sheikh_name ? `
-
                         <div style="font-size: 0.82rem; color: #475569; margin-top: 0.25rem;">
-
                           <strong>الشيخ المستمع:</strong> ${escapeHtml(k.sheikh_title ? k.sheikh_title + ' ' : '')}${escapeHtml(k.sheikh_name)}
-
                         </div>
-
                       ` : ''}
 
-                      <!-- فترات التلاوة الموثقة للختمة نظراً وغيباً -->
+                      <!-- طريقة القراءة للختمة (غيباً أو نظراً دون نسب مئوية) -->
 
                       <div class="khatm-mode-breakdown-pill" style="margin-top: 0.45rem; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 6px; padding: 0.4rem 0.65rem; font-size: 0.8rem; color: #334155; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.4rem;">
 
                         <div>
 
-                          <strong>📖 فترات التلاوة:</strong>
+                          <strong>طريقة القراءة:</strong>
 
-                          <span style="color: #047857; font-weight: 700;">${k.breakdown ? k.breakdown.ghaiban_percentage : (k.reading_mode && k.reading_mode.includes('غيب') ? '100' : '0')}% غيباً</span> • 
-
-                          <span style="color: #2563eb; font-weight: 700;">${k.breakdown ? k.breakdown.nazaran_percentage : (k.reading_mode && k.reading_mode.includes('نظر') ? '100' : '0')}% نظراً</span>
+                          <span style="color: ${modeColor}; font-weight: 700; margin-inline-start: 0.3rem;">${modeLabel}</span>
 
                         </div>
 
@@ -1358,36 +1023,19 @@ function renderStudentProfile(data) {
 
                         </button>
 
-                        </div>
+                      </div>
 
                       ${k.recommendations ? `
-
                         <div style="font-size: 0.82rem; color: #b45309; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 0.4rem 0.6rem; margin-top: 0.45rem; line-height: 1.5;">
-
                           <strong>✍️ توجيهات الشيخ للختمة القادمة:</strong> ${escapeHtml(k.recommendations)}
-
                         </div>
-
                       ` : ''}
-
-                      <div style="display: flex; justify-content: flex-end; margin-top: 0.45rem;">
-
-                        <button type="button" class="btn btn-outline btn-xs" style="color: #dc2626; border-color: #fca5a5; font-size: 0.75rem; padding: 0.15rem 0.45rem;" onclick="deleteStudentKhatmahDirect(${k.id}, ${student.id})" title="حذف توثيق هذه الختمة">
-
-                          ✕ إلغاء التوثيق
-
-                        </button>
-
-                      </div>
 
                     </div>
 
                   `;
-
                 }).join('')}
-
               </div>
-
             `}
 
           </div>
@@ -1395,96 +1043,6 @@ function renderStudentProfile(data) {
         </div>
 
                 <!-- قائمة الإجازات الحاصل عليها -->
-
-        <div class="card">
-
-          <div class="card-header">
-
-            <h3>الإجازات القرآنية المعتمدة</h3>
-
-          </div>
-
-          ${ijazahs.length === 0 ? `<p style="color: #64748b; font-size: 0.88rem;">${isFemale ? "لا توجد إجازات موثقة لهذه الطالبة بعد." : "لا توجد إجازات موثقة لهذا الطالب بعد."}</p>` : `
-
-            <div style="display: flex; flex-direction: column; gap: 0.75rem;">
-
-              ${ijazahs.map(ij => `
-
-                <div style="background: var(--primary-bg); border: 1px solid var(--primary-light); padding: 0.75rem; border-radius: var(--radius-md);">
-
-                  <div style="font-weight: 700; color: var(--primary-dark); font-size: 0.95rem;">📜 ${ij.ijazah_type}</div>
-
-                  <div style="font-size: 0.82rem; color: #065f46; margin-top: 0.2rem;">تاريخ المنح: ${ij.date_obtained} | رقم السجل: ${ij.certificate_number || '-'}</div>
-
-                  ${ij.sheikh_name ? `<div style="font-size: 0.82rem; color: #1e3a8a; margin-top: 0.2rem;"><strong>🎙️ الشيخ المجيز:</strong> ${ij.sheikh_title ? ij.sheikh_title + ' ' : ''}${ij.sheikh_name}</div>` : ''}
-
-                  ${ij.rawi_sanad ? `<div style="font-size: 0.82rem; color: #1f2937; margin-top: 0.2rem;"><strong>السند / الرواية:</strong> ${ij.rawi_sanad}</div>` : ''}
-
-                  ${ij.conditions ? `<div style="font-size: 0.8rem; color: #4b5563; margin-top: 0.2rem;"><em>الشروط:</em> ${ij.conditions}</div>` : ''}
-
-                </div>
-
-              `).join('')}
-
-            </div>
-
-          `}
-
-        </div>
-
-      
-        <!-- المستطيلات الإجرائية الثلاثة لملف الطالب تحت الإجازات القرآنية المعتمدة -->
-        <div class="profile-khatm-actions-dossier">
-
-          <!-- 1. تقرير نشاط الطالب القرآني الشامل (في الأعلى حسب طلب المستخدم) -->
-          <div class="khatm-action-col report-action-col">
-            <button type="button" class="btn btn-khatm-action btn-khatm-report" id="btnOpenStudentActivityReportProfile" onclick="openStudentActivityReport(${student.id})" title="عرض وطباعة تقرير نشاط ${isFemale ? "الطالبة" : "الطالب"} القرآني وسجل الختمات الشامل">
-              <div class="khatm-card-top">
-                <span class="khatm-btn-icon">📊</span>
-                <div class="khatm-card-headings">
-                  <span class="khatm-btn-main">${isFemale ? "تقرير نشاط الطالبة القرآني الشامل" : "تقرير نشاط الطالب القرآني الشامل"}</span>
-                  <span class="khatm-btn-sub">أرشيف القراءات والختمات • سجل الأداء والتحولات</span>
-                </div>
-              </div>
-              <div class="khatm-card-bottom">
-                <span class="khatm-report-badge">عرض وطباعة التقرير 🖨️</span>
-              </div>
-            </button>
-          </div>
-
-          <!-- 2. ختم القرآن وتوثيق الإجازة بالسند -->
-          <div class="khatm-action-col ijazah-action-col">
-            <button type="button" class="btn btn-khatm-action btn-khatm-ijazah" id="btnOpenKhatmIjazahProfile" onclick="openKhatmIjazahModal(event, ${student.id})" title="${isFemale ? "مجلس ختم الطالبة للقرآن الكريم ودعاء الختم ومنحها الإجازة بالسند المتصل («أَجَزْتُهَا»)" : "مجلس ختم الطالب للقرآن الكريم ودعاء الختم ومنحه الإجازة بالسند المتصل («أَجَزْتُهُ»)"}">
-              <div class="khatm-card-top">
-                <span class="khatm-btn-icon">👑</span>
-                <div class="khatm-card-headings">
-                  <span class="khatm-btn-main">ختم القرآن وتوثيق الإجازة بالسند</span>
-                  <span class="khatm-btn-sub">دعاء الختم المبارك • ربط السند النبوي الشريف («أَجَزْتُهُ»)</span>
-                </div>
-              </div>
-              <div class="khatm-card-bottom">
-                <span class="khatm-btn-badge">مبارك الختم 📜✨</span>
-              </div>
-            </button>
-          </div>
-
-          <!-- 3. إتمام ختمة التلاوة وبدء ختمة جديدة -->
-          <div class="khatm-action-col no-ijazah-action-col">
-            <button type="button" class="btn btn-khatm-action btn-khatm-no-ijazah" id="btnOpenKhatmNoIjazahProfile" onclick="openKhatmNoIjazahModal(event, ${student.id})" title="توثيق إتمام ${isFemale ? "الطالبة" : "الطالب"} لختمة التلاوة والعرض دون منح إجازة وبدء ختمة جديدة للتمكين والإتقان">
-              <div class="khatm-card-top">
-                <span class="khatm-btn-icon">🔄</span>
-                <div class="khatm-card-headings">
-                  <span class="khatm-btn-main">إتمام ختمة التلاوة وبدء ختمة جديدة</span>
-                  <span class="khatm-btn-sub">استكمال العرض دون إجازة • توجيهات الشيخ • تمكين الحفظ</span>
-                </div>
-              </div>
-              <div class="khatm-card-bottom">
-                <span class="khatm-no-ijazah-badge">إتمام وبدء ختمة 🔄📖</span>
-              </div>
-            </button>
-          </div>
-
-        </div>
 
       </div>
 
@@ -1500,7 +1058,7 @@ function renderStudentProfile(data) {
 
         <!-- لوحة تخصيص أعمدة سجل الجلسات لتخفيف العرض ومنع التمدد -->
 
-        <div class="student-cols-toggle-panel" id="profileColsTogglePanel" style="margin: 0.75rem 1rem 0.5rem 1rem;">
+        <div class="student-cols-toggle-panel" id="profileColsTogglePanel" style="margin: 0.75rem 0 0.5rem 0; width: 100%; box-sizing: border-box;">
 
           <div class="student-cols-header">
 
@@ -1533,15 +1091,10 @@ function renderStudentProfile(data) {
               const isChecked = savedProfCols[colKey] !== false;
 
               return `
-
                 <label class="col-checkbox-label">
-
                   <input type="checkbox" id="col_prof_chk_${colKey}" ${isChecked ? 'checked' : ''} onchange="onProfileSessionsColumnToggle('${colKey}')">
-
                   <span class="col-chk-text">${cfg.label}</span>
-
                 </label>
-
               `;
 
             }).join('')}
@@ -1551,93 +1104,49 @@ function renderStudentProfile(data) {
         </div>
 
         ${recent_sessions.length === 0 ? `<p style="color: #64748b; padding: 1.25rem;">${isFemale ? "لا توجد جلسات مسجلة بعد لهذه الطالبة." : "لا توجد جلسات مسجلة بعد لهذا الطالب."}</p>` : `
-
           <div class="table-container">
-
             <table class="data-table" id="profileSessionsDataTable">
-
               <thead>
-
                 <tr>
-
                   <th data-prof-col="date">التاريخ</th>
-
                   <th data-prof-col="sheikh">الشيخ المقرئ</th>
-
                   <th data-prof-col="mode">طريقة القراءة</th>
-
                   <th data-prof-col="rawi">الرواية</th>
-
                   <th data-prof-col="passage">المقطع المتلو</th>
-
-                  <th data-prof-col="status">حالة الإتقان والاجتياز</th>
-
+                  <th data-prof-col="status">الحضور والمشاركة</th>
                   <th data-prof-col="grade">التقدير</th>
-
                   <th data-prof-col="errors">الأخطاء والملاحظات</th>
-
                   <th data-prof-col="actions">الإجراءات</th>
-
                 </tr>
-
               </thead>
-
               <tbody>
-
                 ${recent_sessions.map(s => {
-
                   const isPresent = s.attendance_status === 'present';
-
                   let statusBadge = '';
-
                   if (isPresent) {
-
                     if (s.passage_status === 'passed') {
-
                       statusBadge = '<span class="badge" style="background: #dcfce7; color: #166534; border: 1px solid #86efac;">🟢 أُجيز واجتاز</span>';
-
                     } else if (s.passage_status === 'corrected') {
-
                       statusBadge = '<span class="badge" style="background: #fef9c3; color: #854d0e; border: 1px solid #fde047;">🟡 صُحح وأُقرّ</span>';
-
                     } else if (s.passage_status === 'needs_revisit') {
-
                       statusBadge = '<span class="badge" style="background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5;">🔴 إعادة عرض</span>';
-
                     } else {
-
                       statusBadge = '<span class="badge badge-present">حاضر</span>';
-
                     }
-
                   } else {
-
                     const isProfExcused = s.absence_reason && !s.absence_reason.includes('بدون عذر');
-
                     if (isProfExcused) {
-
                       statusBadge = `<span class="badge badge-excused">🤝 مُعتَذِر (${s.absence_reason})</span>`;
-
                     } else {
-
                       statusBadge = `<span class="badge badge-absent">✕ غائب بدون عذر</span>`;
-
                     }
-
                   }
-
-                  const modeBadge = isPresent && s.reading_mode 
-
+                  const modeBadge = isPresent && s.reading_mode
                     ? `<span class="badge" style="background: #f1f5f9; color: #334155; font-size: 0.75rem;">${s.reading_mode.includes('غيب') ? '🧠 غيباً' : '📖 نظراً'}</span>`
-
                     : '<span style="color:#94a3b8;">-</span>';
-
-                  const rawiText = isPresent && s.rawi 
-
+                  const rawiText = isPresent && s.rawi
                     ? `<span class="badge" style="background: #eff6ff; color: #1d4ed8; font-size: 0.75rem;">${s.rawi}</span>`
-
                     : '<span style="color:#94a3b8;">-</span>';
-
                   return `
 
                     <tr>
@@ -1690,15 +1199,10 @@ function renderStudentProfile(data) {
                     </tr>
 
                   `;
-
                 }).join('')}
-
               </tbody>
-
             </table>
-
           </div>
-
         `}
 
       </div>
@@ -1706,7 +1210,5 @@ function renderStudentProfile(data) {
     </div>
 
   `;
-
   applyProfileSessionsColumnsVisibility();
-
 }

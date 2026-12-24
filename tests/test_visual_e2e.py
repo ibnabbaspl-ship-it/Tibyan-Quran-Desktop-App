@@ -21,7 +21,6 @@ try:
 except ImportError:
     HAS_PLAYWRIGHT = False
 
-
 class TestVisualE2EAndTemplates(unittest.TestCase):
     def test_frontend_partials_assemble_cleanly(self):
         """التحقق من وجود القوالب المجزأة وإمكانية تجميع static/index.html بدون أخطاء"""
@@ -65,7 +64,6 @@ class TestVisualE2EAndTemplates(unittest.TestCase):
         finally:
             server.should_exit = True
             t.join(timeout=2)
-
 
 if __name__ == "__main__":
     unittest.main()
