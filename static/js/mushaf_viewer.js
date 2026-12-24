@@ -1114,7 +1114,7 @@
     modal.classList.remove('hidden');
     modal.hidden = false;
     modal.setAttribute('aria-hidden', 'false');
-    document.body.style.overflow = 'hidden';
+    if (typeof window.tibyanSyncModalScrollLock === 'function') window.tibyanSyncModalScrollLock();
 
     applyPaperAndMono();
     await renderCurrentView();
@@ -1127,7 +1127,7 @@
     modal.classList.add('hidden');
     modal.hidden = true;
     modal.setAttribute('aria-hidden', 'true');
-    document.body.style.overflow = '';
+    if (typeof window.tibyanSyncModalScrollLock === 'function') window.tibyanSyncModalScrollLock();
   }
 
   async function setMushafViewerMode(mode) {

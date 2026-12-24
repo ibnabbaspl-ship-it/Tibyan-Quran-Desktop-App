@@ -3305,9 +3305,11 @@ button.radio-pill.standing-excuse-pill {
   }
 }
 
-/* تكيّف النوافذ المنبثقة عند فتح لوحة المفاتيح على الهاتف والتابلت */
+/* تكيّف النوافذ المنبثقة عند فتح لوحة المفاتيح على الهاتف والتابلت (يشمل النوافذ المفتوحة بـ .active أو style.display) */
 body.keyboard-open .modal-overlay.active,
-.modal-overlay.keyboard-open.active {
+body.keyboard-open .modal-overlay.tibyan-modal-visible,
+.modal-overlay.keyboard-open.active,
+.modal-overlay.keyboard-open.tibyan-modal-visible {
   height: var(--visual-vh, 100dvh);
   bottom: auto;
   align-items: flex-start;
@@ -3315,8 +3317,12 @@ body.keyboard-open .modal-overlay.active,
 }
 body.keyboard-open .modal-overlay.active .modal-dialog,
 body.keyboard-open .modal-overlay.active .modal-card,
+body.keyboard-open .modal-overlay.tibyan-modal-visible .modal-dialog,
+body.keyboard-open .modal-overlay.tibyan-modal-visible .modal-card,
 .modal-overlay.keyboard-open.active .modal-dialog,
-.modal-overlay.keyboard-open.active .modal-card {
+.modal-overlay.keyboard-open.active .modal-card,
+.modal-overlay.keyboard-open.tibyan-modal-visible .modal-dialog,
+.modal-overlay.keyboard-open.tibyan-modal-visible .modal-card {
   display: block !important;
   max-height: calc(var(--visual-vh, 100dvh) - 0.7rem) !important;
   overflow-y: auto !important;
@@ -3324,23 +3330,32 @@ body.keyboard-open .modal-overlay.active .modal-card,
 }
 body.keyboard-open .modal-overlay.active .modal-dialog > form,
 body.keyboard-open .modal-overlay.active .modal-card > form,
+body.keyboard-open .modal-overlay.tibyan-modal-visible .modal-dialog > form,
+body.keyboard-open .modal-overlay.tibyan-modal-visible .modal-card > form,
 .modal-overlay.keyboard-open.active .modal-dialog > form,
-.modal-overlay.keyboard-open.active .modal-card > form {
+.modal-overlay.keyboard-open.active .modal-card > form,
+.modal-overlay.keyboard-open.tibyan-modal-visible .modal-dialog > form,
+.modal-overlay.keyboard-open.tibyan-modal-visible .modal-card > form {
   display: block !important;
   overflow: visible !important;
 }
 body.keyboard-open .modal-overlay.active .modal-body,
-.modal-overlay.keyboard-open.active .modal-body {
+body.keyboard-open .modal-overlay.tibyan-modal-visible .modal-body,
+.modal-overlay.keyboard-open.active .modal-body,
+.modal-overlay.keyboard-open.tibyan-modal-visible .modal-body {
   max-height: none !important;
   overflow: visible !important;
 }
-@media (max-height: 430px) {
-  .modal-overlay.active {
+@media (max-height: 340px) {
+  .modal-overlay.active,
+  .modal-overlay.tibyan-modal-visible {
     align-items: flex-start;
     padding: 0.35rem;
   }
   .modal-overlay.active .modal-dialog,
-  .modal-overlay.active .modal-card {
+  .modal-overlay.active .modal-card,
+  .modal-overlay.tibyan-modal-visible .modal-dialog,
+  .modal-overlay.tibyan-modal-visible .modal-card {
     display: block !important;
     max-height: calc(100vh - 0.7rem) !important;
     max-height: calc(100dvh - 0.7rem) !important;
@@ -3349,7 +3364,10 @@ body.keyboard-open .modal-overlay.active .modal-body,
   }
   .modal-overlay.active .modal-dialog > form,
   .modal-overlay.active .modal-card > form,
-  .modal-overlay.active .modal-body {
+  .modal-overlay.active .modal-body,
+  .modal-overlay.tibyan-modal-visible .modal-dialog > form,
+  .modal-overlay.tibyan-modal-visible .modal-card > form,
+  .modal-overlay.tibyan-modal-visible .modal-body {
     display: block !important;
     max-height: none !important;
     overflow: visible !important;

@@ -3765,6 +3765,64 @@ function switchAboutSubtab(subtabId) {
    إدارة قائمة الإعدادات المنسدلة والتحديثات واستعادة قاعدة البيانات
    ========================================================= */
 
+let _navSettingsOpenedScrollY = 0;
+
+function positionNavSettingsMenu() {
+  const menu = document.getElementById('navSettingsMenu');
+  const btn = document.getElementById('btnNavSettings');
+  if (!menu || !btn) return;
+  if (menu.classList.contains('hidden') || menu.style.display === 'none') return;
+
+  // نقل القائمة إلى body لمرة واحدة لفصلها تماماً عن stacking context وoverflow شريط التبويبات
+  if (menu.parentElement !== document.body) {
+    document.body.appendChild(menu);
+  }
+
+  const vv = window.visualViewport;
+  const vpW = vv ? vv.width : window.innerWidth;
+  const vpH = vv ? vv.height : window.innerHeight;
+  const vpTop = vv ? vv.offsetTop : 0;
+  const vpLeft = vv ? vv.offsetLeft : 0;
+  const btnRect = btn.getBoundingClientRect();
+
+  const margin = 10;
+  const menuW = Math.min(355, Math.max(260, vpW - margin * 2));
+  menu.style.position = 'fixed';
+  menu.style.width = menuW + 'px';
+  menu.style.minWidth = '0px';
+  menu.style.maxWidth = (vpW - margin * 2) + 'px';
+
+  // حساب المحاذاة الأفقية الآمنة داخل حدود الشاشة تماماً (RTL و LTR)
+  const isRtl = document.documentElement.dir !== 'ltr';
+  let leftPx = isRtl ? btnRect.left : (btnRect.right - menuW);
+  if (leftPx < vpLeft + margin) leftPx = vpLeft + margin;
+  if (leftPx + menuW > vpLeft + vpW - margin) leftPx = Math.max(vpLeft + margin, vpLeft + vpW - menuW - margin);
+  menu.style.left = Math.round(leftPx) + 'px';
+  menu.style.right = 'auto';
+
+  // حساب الارتفاع المتاح فعلياً أسفل وأعلى زر الإعدادات لمنع قصّ أسفل القائمة في الهواتف
+  const spaceBelow = Math.floor((vpTop + vpH) - btnRect.bottom - margin - 6);
+  const spaceAbove = Math.floor(btnRect.top - vpTop - margin - 6);
+
+  if (spaceBelow >= 210 || spaceBelow >= spaceAbove) {
+    const topPx = Math.max(vpTop + margin, Math.round(btnRect.bottom + 6));
+    const maxH = Math.max(150, Math.min(600, Math.floor((vpTop + vpH) - topPx - margin)));
+    menu.style.top = topPx + 'px';
+    menu.style.bottom = 'auto';
+    menu.style.maxHeight = maxH + 'px';
+  } else if (spaceAbove >= 210) {
+    const bottomPx = Math.max(margin, Math.round(window.innerHeight - btnRect.top + 6));
+    const maxH = Math.max(150, Math.min(600, spaceAbove));
+    menu.style.top = 'auto';
+    menu.style.bottom = bottomPx + 'px';
+    menu.style.maxHeight = maxH + 'px';
+  } else {
+    menu.style.top = Math.round(vpTop + margin) + 'px';
+    menu.style.bottom = 'auto';
+    menu.style.maxHeight = Math.max(150, Math.floor(vpH - margin * 2)) + 'px';
+  }
+}
+
 window.toggleNavSettingsMenu = function(event) {
   if (event) event.stopPropagation();
   const menu = document.getElementById('navSettingsMenu');
@@ -3772,13 +3830,17 @@ window.toggleNavSettingsMenu = function(event) {
   if (!menu) return;
   const isHidden = menu.classList.contains('hidden') || menu.style.display === 'none';
   if (isHidden) {
+    if (menu.parentElement !== document.body) {
+      document.body.appendChild(menu);
+    }
     menu.classList.remove('hidden');
     menu.style.display = 'block';
+    menu.scrollTop = 0;
+    _navSettingsOpenedScrollY = window.scrollY || window.pageYOffset || 0;
     if (btn) btn.classList.add('open');
+    positionNavSettingsMenu();
   } else {
-    menu.classList.add('hidden');
-    menu.style.display = 'none';
-    if (btn) btn.classList.remove('open');
+    window.closeNavSettingsMenu();
   }
 };
 
@@ -3791,12 +3853,32 @@ window.closeNavSettingsMenu = function() {
   }
   if (btn) btn.classList.remove('open');
 };
+
 document.addEventListener('click', function(e) {
   const wrap = document.getElementById('navSettingsDropdownWrap');
-  if (wrap && !wrap.contains(e.target)) {
-    closeNavSettingsMenu();
+  const menu = document.getElementById('navSettingsMenu');
+  if (!menu || menu.classList.contains('hidden') || menu.style.display === 'none') return;
+  const inWrap = wrap && wrap.contains(e.target);
+  const inMenu = menu.contains(e.target);
+  if (!inWrap && !inMenu) {
+    window.closeNavSettingsMenu();
   }
 });
+
+window.addEventListener('resize', positionNavSettingsMenu);
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', positionNavSettingsMenu);
+}
+window.addEventListener('scroll', function() {
+  const menu = document.getElementById('navSettingsMenu');
+  if (!menu || menu.classList.contains('hidden') || menu.style.display === 'none') return;
+  const curY = window.scrollY || window.pageYOffset || 0;
+  if (Math.abs(curY - _navSettingsOpenedScrollY) > 14) {
+    window.closeNavSettingsMenu();
+  } else {
+    positionNavSettingsMenu();
+  }
+}, { passive: true });
 
 window.onNavAboutMenuItemClick = function() {
   closeNavSettingsMenu();
@@ -4091,45 +4173,292 @@ setInterval(() => {
 }, 4 * 60 * 60 * 1000);
 
 // ==========================================================================
-// نظام عزل تمرير عجلة الماوس وحماية النوافذ الخلفية (Scroll Chaining & Isolation)
+// منظومة قفل تمرير الخلفية وعزل عجلة الماوس واللمس لجميع النوافذ (Windows + Tablet + Phone)
+// Universal Scroll Lock & Chaining Guard (EGM Hardened)
 // ==========================================================================
 function initUniversalScrollIsolation() {
   if (window._universalScrollIsolationInitialized) return;
   window._universalScrollIsolationInitialized = true;
-  const overlaySelectors = [
-    '.modal.active',
-    '.modal-overlay.active',
-    '.modal-dialog.active',
-    '.albahes-modal.active',
+
+  const MODAL_SELECTOR = [
+    '.modal-overlay',
+    '.modal',
+    '.mushaf-modal-overlay',
+    '.tibyan-select-modal-overlay',
+    '.session-validation-modal',
+    '.albahes-modal',
     '.swal2-container',
-    '[role="dialog"].active'
+    '#tibyanUnifiedDialogOverlay'
   ].join(', ');
-  window.addEventListener('wheel', function(e) {
-    const overlay = e.target.closest(overlaySelectors);
-    if (!overlay) return;
-    if (overlay.offsetParent === null && window.getComputedStyle(overlay).display === 'none') return;
-    const deltaY = e.deltaY;
-    if (deltaY !== 0) {
-      let scrollableY = null;
-      let node = e.target;
-      while (node && node !== document.body && node !== document.documentElement) {
-        const style = window.getComputedStyle(node);
-        const canScrollY = (style.overflowY === 'auto' || style.overflowY === 'scroll') && (node.scrollHeight > node.clientHeight);
-        if (canScrollY) {
-          scrollableY = node;
-          break;
-        }
-        if (node === overlay) break;
-        node = node.parentElement;
-      }
-      if (!scrollableY) {
+
+  const trackedModals = new Set();
+  let isLocked = false;
+  let savedPaddingInlineEnd = '';
+  let syncRafId = 0;
+
+  function normalizeTargetElement(t) {
+    if (!t) return null;
+    return t.nodeType === 1 ? t : (t.parentElement || null);
+  }
+
+  function isElementVisibleModal(el) {
+    if (!el || !el.isConnected) return false;
+    if (el.id === 'navSettingsMenu' || el.classList.contains('tibyan-tour-popover')) return false;
+    if (el.hidden || el.classList.contains('hidden')) return false;
+    const st = window.getComputedStyle(el);
+    if (!st || st.display === 'none' || st.visibility === 'hidden' || st.opacity === '0') return false;
+    return true;
+  }
+
+  function getVisibleModals() {
+    const visible = [];
+    trackedModals.forEach((el) => {
+      if (!el.isConnected) {
+        trackedModals.delete(el);
         return;
       }
-      const isAtTop = scrollableY.scrollTop <= 0;
-      const isAtBottom = Math.ceil(scrollableY.scrollTop + scrollableY.clientHeight) >= (scrollableY.scrollHeight - 1.5);
-      if ((deltaY < 0 && isAtTop) || (deltaY > 0 && isAtBottom)) {
+      if (isElementVisibleModal(el)) {
+        visible.push(el);
+        el.classList.add('tibyan-modal-visible');
+      } else {
+        el.classList.remove('tibyan-modal-visible');
+      }
+    });
+    return visible;
+  }
+
+  function syncModalScrollLockNow() {
+    syncRafId = 0;
+    const visibleModals = getVisibleModals();
+    const shouldLock = visibleModals.length > 0;
+
+    if (shouldLock && !isLocked) {
+      const scrollbarW = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
+      savedPaddingInlineEnd = document.body.style.paddingInlineEnd || '';
+      if (scrollbarW > 0) {
+        const curPad = parseFloat(window.getComputedStyle(document.body).paddingInlineEnd) || 0;
+        document.body.style.paddingInlineEnd = (curPad + scrollbarW) + 'px';
+      }
+      document.documentElement.classList.add('tibyan-modal-scroll-lock');
+      document.body.classList.add('tibyan-modal-scroll-lock');
+      isLocked = true;
+    } else if (!shouldLock && isLocked) {
+      document.documentElement.classList.remove('tibyan-modal-scroll-lock');
+      document.body.classList.remove('tibyan-modal-scroll-lock');
+      document.body.style.paddingInlineEnd = savedPaddingInlineEnd;
+      isLocked = false;
+    }
+  }
+
+  function scheduleSync() {
+    if (syncRafId) return;
+    syncRafId = window.requestAnimationFrame(syncModalScrollLockNow);
+  }
+
+  const attrObserver = new MutationObserver(scheduleSync);
+
+  function registerModalElement(el) {
+    if (!el || el.nodeType !== 1 || trackedModals.has(el)) return;
+    if (!el.matches || !el.matches(MODAL_SELECTOR)) return;
+    trackedModals.add(el);
+    attrObserver.observe(el, {
+      attributes: true,
+      attributeFilter: ['class', 'style', 'hidden', 'aria-hidden']
+    });
+  }
+
+  function scanAndRegisterModals() {
+    document.querySelectorAll(MODAL_SELECTOR).forEach(registerModalElement);
+    scheduleSync();
+  }
+
+  // مراقبة إضافة/حذف النوافذ الديناميكية على document.body فقط (بدون subtree لمنع إرهاق المعالج)
+  const bodyChildObserver = new MutationObserver((mutations) => {
+    let changed = false;
+    for (let i = 0; i < mutations.length; i++) {
+      const m = mutations[i];
+      if (m.addedNodes && m.addedNodes.length) {
+        m.addedNodes.forEach((node) => {
+          if (node.nodeType === 1) {
+            if (node.matches && node.matches(MODAL_SELECTOR)) {
+              registerModalElement(node);
+              changed = true;
+            } else if (node.querySelectorAll) {
+              node.querySelectorAll(MODAL_SELECTOR).forEach((sub) => {
+                registerModalElement(sub);
+                changed = true;
+              });
+            }
+          }
+        });
+      }
+      if (m.removedNodes && m.removedNodes.length) {
+        changed = true;
+      }
+    }
+    if (changed) scheduleSync();
+  });
+
+  if (document.body) {
+    bodyChildObserver.observe(document.body, { childList: true });
+    scanAndRegisterModals();
+  }
+
+  window.tibyanSyncModalScrollLock = scheduleSync;
+
+  function findScrollableAncestor(startEl, boundaryEl, axis) {
+    let node = startEl;
+    while (node && node !== document.body && node !== document.documentElement) {
+      const st = window.getComputedStyle(node);
+      if (axis === 'y') {
+        const oy = st.overflowY;
+        const canY = (oy === 'auto' || oy === 'scroll' || oy === 'overlay' || node.tagName === 'TEXTAREA') && (node.scrollHeight > node.clientHeight + 1);
+        if (canY) return node;
+      } else {
+        const ox = st.overflowX;
+        const canX = (ox === 'auto' || ox === 'scroll' || ox === 'overlay') && (node.scrollWidth > node.clientWidth + 1);
+        if (canX) return node;
+      }
+      if (node === boundaryEl) break;
+      node = node.parentElement;
+    }
+    return null;
+  }
+
+  function isNavSettingsMenuOpen() {
+    const m = document.getElementById('navSettingsMenu');
+    return !!(m && !m.classList.contains('hidden') && m.style.display !== 'none');
+  }
+
+  // 1. عزل عجلة الماوس (Windows + Laptop + Desktop)
+  window.addEventListener('wheel', function(e) {
+    const targetEl = normalizeTargetElement(e.target);
+    if (!targetEl) return;
+
+    // أ) عزل التمرير داخل قائمة الإعدادات المنسدلة دون قفل الصفحة
+    if (isNavSettingsMenuOpen()) {
+      const navMenu = document.getElementById('navSettingsMenu');
+      if (navMenu && navMenu.contains(targetEl)) {
+        const scY = findScrollableAncestor(targetEl, navMenu, 'y');
+        if (!scY) {
+          e.preventDefault();
+          return;
+        }
+        const atTop = scY.scrollTop <= 0;
+        const atBottom = Math.ceil(scY.scrollTop + scY.clientHeight) >= (scY.scrollHeight - 1.5);
+        if ((e.deltaY < 0 && atTop) || (e.deltaY > 0 && atBottom)) {
+          e.preventDefault();
+        }
+        return;
+      }
+    }
+
+    // ب) عزل كامل للخلفية عند فتح أي نافذة منبثقة
+    const visibleModals = getVisibleModals();
+    if (!visibleModals.length) return;
+
+    const activeModal = targetEl.closest(MODAL_SELECTOR);
+    if (!activeModal || !isElementVisibleModal(activeModal)) {
+      e.preventDefault();
+      return;
+    }
+
+    const useHorizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 0;
+    if (useHorizontal) {
+      const scX = findScrollableAncestor(targetEl, activeModal, 'x');
+      if (!scX) {
         e.preventDefault();
       }
+      return;
+    }
+
+    if (e.deltaY !== 0) {
+      const scY = findScrollableAncestor(targetEl, activeModal, 'y');
+      if (!scY) {
+        // المؤشر فوق الخلفية المظللة أو رأس/تذييل النافذة -> منع تحرك الخلفية نهائياً
+        e.preventDefault();
+        return;
+      }
+      const atTop = scY.scrollTop <= 0;
+      const atBottom = Math.ceil(scY.scrollTop + scY.clientHeight) >= (scY.scrollHeight - 1.5);
+      if ((e.deltaY < 0 && atTop) || (e.deltaY > 0 && atBottom)) {
+        e.preventDefault();
+      }
+    }
+  }, { passive: false });
+
+  // 2. عزل اللمس (Android Phone + Tablet + iPad + iPhone) مع حماية Pinch-Zoom وسحب المصحف
+  let touchStartX = 0;
+  let touchStartY = 0;
+
+  window.addEventListener('touchstart', function(e) {
+    if (!e.touches || e.touches.length !== 1) return;
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+
+  window.addEventListener('touchmove', function(e) {
+    // حماية الزوم اللمسي بأصبعين (Pinch-Zoom) بالكامل
+    if (!e.touches || e.touches.length > 1) return;
+
+    const targetEl = normalizeTargetElement(e.target);
+    if (!targetEl) return;
+
+    const curX = e.touches[0].clientX;
+    const curY = e.touches[0].clientY;
+    const dx = curX - touchStartX;
+    const dy = curY - touchStartY;
+    const isHorizontal = Math.abs(dx) > Math.abs(dy);
+
+    // أ) عزل اللمس داخل قائمة الإعدادات المنسدلة عند الحواف فقط
+    if (isNavSettingsMenuOpen()) {
+      const navMenu = document.getElementById('navSettingsMenu');
+      if (navMenu && navMenu.contains(targetEl)) {
+        const scY = findScrollableAncestor(targetEl, navMenu, 'y');
+        if (!scY) {
+          e.preventDefault();
+          return;
+        }
+        const atTop = scY.scrollTop <= 0;
+        const atBottom = Math.ceil(scY.scrollTop + scY.clientHeight) >= (scY.scrollHeight - 1.5);
+        if ((dy > 0 && atTop) || (dy < 0 && atBottom)) {
+          e.preventDefault();
+        }
+        return;
+      }
+    }
+
+    // ب) عزل كامل للشاشة الخلفية أثناء فتح أي نافذة منبثقة
+    const visibleModals = getVisibleModals();
+    if (!visibleModals.length) return;
+
+    const activeModal = targetEl.closest(MODAL_SELECTOR);
+    if (!activeModal || !isElementVisibleModal(activeModal)) {
+      e.preventDefault();
+      return;
+    }
+
+    // حماية إيماءة تقليب صفحات المصحف الشريف بالسحب الأفقي
+    if (isHorizontal) {
+      if (activeModal.id === 'mushafFullViewerModal') {
+        return;
+      }
+      const scX = findScrollableAncestor(targetEl, activeModal, 'x');
+      if (!scX) {
+        e.preventDefault();
+      }
+      return;
+    }
+
+    const scY = findScrollableAncestor(targetEl, activeModal, 'y');
+    if (!scY) {
+      e.preventDefault();
+      return;
+    }
+    const atTop = scY.scrollTop <= 0;
+    const atBottom = Math.ceil(scY.scrollTop + scY.clientHeight) >= (scY.scrollHeight - 1.5);
+    if ((dy > 0 && atTop) || (dy < 0 && atBottom)) {
+      e.preventDefault();
     }
   }, { passive: false });
 }

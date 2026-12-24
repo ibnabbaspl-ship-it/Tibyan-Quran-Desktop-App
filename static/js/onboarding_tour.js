@@ -231,9 +231,13 @@
         if (localStorage.getItem(STORAGE_KEY) === '1') return;
       } catch (_) {}
     }
-    // إغلاق قائمة الإعدادات إن كانت مفتوحة
-    const menu = document.getElementById('navSettingsMenu');
-    if (menu) { menu.classList.add('hidden'); menu.style.display = 'none'; }
+    // إغلاق قائمة الإعدادات إن كانت مفتوحة مع مزامنة زر الفتح
+    if (typeof window.closeNavSettingsMenu === 'function') {
+      window.closeNavSettingsMenu();
+    } else {
+      const menu = document.getElementById('navSettingsMenu');
+      if (menu) { menu.classList.add('hidden'); menu.style.display = 'none'; }
+    }
 
     ensureElements();
     currentStepIdx = 0;

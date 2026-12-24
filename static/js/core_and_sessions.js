@@ -3782,7 +3782,7 @@ function onSelectEditAbsenceReason(reasonText) {
         baselineHeight = vh;
       }
       var isTouch = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
-      var keyboardLikelyOpen = isTouch && ((baselineHeight - vh > 110) || vh < 430);
+      var keyboardLikelyOpen = isTouch && ((baselineHeight - vh > 110) || (vh > 0 && vh < 300));
       document.documentElement.style.setProperty('--visual-vh', Math.round(vh) + 'px');
       document.body.classList.toggle('keyboard-open', !!keyboardLikelyOpen);
       document.querySelectorAll('.modal-overlay').forEach(function (ov) {
