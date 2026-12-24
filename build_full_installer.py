@@ -125,11 +125,11 @@ def generate_inno_script(version: str) -> str:
     iss_path = os.path.join(build_dir, "tibyan_installer.iss")
     os.makedirs(EXECUTABLES_OUTPUT_DIR, exist_ok=True)
 
-    # قاعدة بيانات موسوعة الباحث (223.5 MB) مفصولة افتراضياً للتحميل الاختياري عند الطلب لتخفيف حجم المثبّت
+    # تضمين قاعدة بيانات موسوعة الباحث (quran_albahes.db) مباشرة داخل المثبّت ليعمل البرنامج فوراً دون أي تحميل إضافي
     albahes_db = os.path.join(DESKTOP_DIR, "data", "quran_albahes.db")
     albahes_line = ""
-    if os.environ.get("BUNDLE_ALBAHES_DB") == "1" and os.path.exists(albahes_db):
-        albahes_line = f'Source: "{albahes_db}"; DestDir: "{{app}}\\data"; Flags: onlyifdoesntexist\n'
+    if os.path.exists(albahes_db):
+        albahes_line = f'Source: "{albahes_db}"; DestDir: "{{app}}\\data"; Flags: ignoreversion\n'
 
     ref_db = os.path.join(DESKTOP_DIR, "data", "quran_reference.db")
     ref_line = ""
