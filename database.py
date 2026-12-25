@@ -23,10 +23,19 @@ from repositories.students_repo import *
 from repositories.sessions_schedule_repo import *
 from repositories.migrations import *
 from repositories.sync_repo import *
+from repositories.schema_reconciler import reconcile_schema
 
 def init_db():
-    """إنشاء الجداول الأولية وتهيئة البيانات الأساسية"""
+    """إنشاء الجداول الأولية وتوفيق البنية ذاتياً وتهيئة البيانات الأساسية"""
     conn = get_connection()
+    # التوفيق البنيوي الذاتي الآمن (Additive-Only): يبني أي جدول أو عمود أو فهرس ناقص قبل أي استعلامات
+    try:
+        rec_res = reconcile_schema(conn, create_backup=True)
+        if rec_res.get("changed"):
+            print(f"[التوفيق البنيوي الذاتي] تم بناء {len(rec_res.get('actions', []))} عنصر ناقص بأمان 100%.")
+    except Exception as _rec_err:
+        print(f"[تحذير حرج] تعذر التوفيق البنيوي الذاتي: {_rec_err}")
+        raise
     cursor = conn.cursor()
 
     # 1. جدول الطلاب (Students)
@@ -98,23 +107,6 @@ def init_db():
     cursor.execute("UPDATE students SET student_level = 'متوسط (ضبط الرواية والأحكام)' WHERE student_level IS NULL OR student_level = '';")
     cursor.execute("UPDATE students SET reading_mode = 'القراءة غيباً من الحفظ' WHERE reading_mode IS NULL OR reading_mode = '';")
     cursor.execute("UPDATE students SET target_qiraat = 'رواية حفص عن عاصم من طريق الشاطبية' WHERE target_qiraat IS NULL OR target_qiraat = '';")
-
-    # تصحيح جنس الطالبات الإناث المسجلات سابقاً
-    cursor.execute("""
-
-    UPDATE students 
-
-    SET gender = 'أنثى' 
-
-    WHERE name IN ('زوجة اسلام', 'ام اسلام', 'مروة العجمي') 
-
-       OR name LIKE '%مروة%' 
-
-       OR name LIKE '%زوجة%' 
-
-       OR name LIKE '%ام اسلام%';
-
-    """)
 
     # 1.ب. جدول المشايخ والمقرئين وسلسلة الأسانيد (Sheikhs / Muqris)
     cursor.execute("""
@@ -292,19 +284,6 @@ def init_db():
         cursor.execute("ALTER TABLE sessions ADD COLUMN revisit_resolved_by_session_id INTEGER DEFAULT NULL;")
     cursor.execute("UPDATE sessions SET reading_mode = 'القراءة غيباً من الحفظ' WHERE reading_mode IS NULL OR reading_mode = '';")
     cursor.execute("UPDATE sessions SET passage_status = 'passed' WHERE passage_status IS NULL OR passage_status = '';")
-
-    # تصحيح جلسات انتقال التلاوة بين سورتين (مثل سورة المائدة 109 إلى سورة الأنعام 12)
-    cursor.execute("""
-
-    UPDATE sessions
-
-    SET surah = 'المائدة', to_surah = 'الأنعام', page_number = 126,
-
-        juz_number = 7, hizb_number = 13, rub_number = 3, rub_in_hizb = 3, rub_overall = 51
-
-    WHERE id = 11106;
-
-    """)
     conn.commit()
 
     # تحديث وتعبئة أرقام الأجزاء والأحزاب والأرباع للجلسات السابقة تلقائياً إن لم تكن محسوبة
@@ -928,6 +907,10 @@ def init_db():
         cursor.execute("ALTER TABLE student_khatmahs ADD COLUMN qiraat_type TEXT;")
     if "start_date" not in kh_cols:
         cursor.execute("ALTER TABLE student_khatmahs ADD COLUMN start_date TEXT;")
+    if "ghaiban_until_surah" not in kh_cols:
+        cursor.execute("ALTER TABLE student_khatmahs ADD COLUMN ghaiban_until_surah TEXT;")
+    if "ghaiban_until_ayah" not in kh_cols:
+        cursor.execute("ALTER TABLE student_khatmahs ADD COLUMN ghaiban_until_ayah INTEGER;")
 
     # فهارس تسريع الأداء الفائق لقاعدة البيانات (High Performance Database Indexes - بدون فهارس مكررة البادئة)
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_sessions_student_att ON sessions(student_id, attendance_status);")

@@ -255,6 +255,22 @@ function onSessionReadingModeChanged(newMode) {
   openReadingModeConfirmModal(currentMode, newMode);
 }
 
+function _syncConfirmMixedFieldsUI() {
+  const chk = document.getElementById('confirmDocMixedKhatmah');
+  const fields = document.getElementById('confirmDocMixedFields');
+  if (fields && chk) {
+    fields.style.opacity = chk.checked ? '1' : '0.45';
+    fields.style.pointerEvents = chk.checked ? 'auto' : 'none';
+  }
+  const surahSel = document.getElementById('confirmMixedUntilSurah');
+  const ayInput = document.getElementById('confirmMixedUntilAyah');
+  if (surahSel && ayInput && typeof window.getSurahMaxAyahs === 'function') {
+    const maxAy = window.getSurahMaxAyahs(surahSel.value || '');
+    ayInput.max = String(maxAy);
+    ayInput.placeholder = surahSel.value ? `1 - ${maxAy}` : 'رقم الآية';
+  }
+}
+
 function openReadingModeConfirmModal(oldMode, newMode) {
   appState.pendingOldReadingMode = oldMode;
   appState.pendingReadingMode = newMode;
@@ -267,6 +283,45 @@ function openReadingModeConfirmModal(oldMode, newMode) {
   if (newBadge) {
     newBadge.textContent = formatReadingModeBadge(newMode);
   }
+
+  // إظهار خيار التوثيق التلقائي للتحوّل (غيباً -> نظراً) عند وجود طالب مختار
+  const mixedBox = document.getElementById('readingModeMixedDocBox');
+  const studentId = document.getElementById('sessStudentSelect')?.value || '';
+  const isGhaybToNadhar = String(oldMode || '').includes('غيب') && String(newMode || '').includes('نظر');
+  if (mixedBox) {
+    if (isGhaybToNadhar && studentId) {
+      mixedBox.style.display = 'block';
+      const lastSurahRaw = (document.getElementById('lastSessSurah')?.textContent || '').trim();
+      const lastToAyahRaw = (document.getElementById('lastSessToVerse')?.textContent || '').trim();
+      const hasLastSession = !!(lastSurahRaw && lastSurahRaw !== '-' && lastSurahRaw !== '--');
+      const surahSel = document.getElementById('confirmMixedUntilSurah');
+      const ayInput = document.getElementById('confirmMixedUntilAyah');
+      const chk = document.getElementById('confirmDocMixedKhatmah');
+      const hintEl = document.getElementById('confirmMixedAutoHint');
+
+      if (surahSel && typeof window.buildQuranSurahOptionsHtml === 'function') {
+        surahSel.innerHTML = window.buildQuranSurahOptionsHtml(hasLastSession ? lastSurahRaw : '');
+        surahSel.onchange = _syncConfirmMixedFieldsUI;
+      }
+      if (ayInput) {
+        const parsedAy = hasLastSession ? parseInt(lastToAyahRaw, 10) : NaN;
+        ayInput.value = (!isNaN(parsedAy) && parsedAy > 0) ? String(parsedAy) : '';
+      }
+      if (chk) {
+        chk.checked = hasLastSession;
+        chk.onchange = _syncConfirmMixedFieldsUI;
+      }
+      if (hintEl) {
+        hintEl.textContent = hasLastSession
+          ? `تمت تعبئة الموضع تلقائياً من آخر جلسة مسجّلة للطالب (${lastSurahRaw} — آية ${lastToAyahRaw})، ويمكنك تعديله قبل التأكيد.`
+          : 'لا توجد جلسة سابقة مسجّلة لهذا الطالب بعد؛ يمكنك تفعيل التوثيق وتحديد السورة والآية يدوياً عند الحاجة.';
+      }
+      _syncConfirmMixedFieldsUI();
+    } else {
+      mixedBox.style.display = 'none';
+    }
+  }
+
   if (modal) {
     modal.classList.add('active');
     modal.style.display = 'flex';
@@ -281,13 +336,62 @@ function closeReadingModeConfirmModal() {
   }
 }
 
-function confirmReadingModeChange() {
+async function confirmReadingModeChange() {
+  const oldMode = appState.pendingOldReadingMode || appState.confirmedReadingMode || 'القراءة نظراً من المصحف';
   const newMode = appState.pendingReadingMode || 'القراءة غيباً من الحفظ';
+  const studentId = document.getElementById('sessStudentSelect')?.value || '';
+  const sheikhId = document.getElementById('sessSheikhSelect')?.value || '';
+  const isGhaybToNadhar = String(oldMode).includes('غيب') && String(newMode).includes('نظر');
+  const docMixedChk = document.getElementById('confirmDocMixedKhatmah');
+  const documentMixed = !!(isGhaybToNadhar && studentId && docMixedChk && docMixedChk.checked);
+  const untilSurah = documentMixed ? (document.getElementById('confirmMixedUntilSurah')?.value?.trim() || '') : '';
+  const rawUntilAyah = documentMixed ? (document.getElementById('confirmMixedUntilAyah')?.value || '') : '';
+  const untilAyah = rawUntilAyah ? (parseInt(rawUntilAyah, 10) || null) : null;
+
+  if (documentMixed && untilSurah && untilAyah && typeof window.getSurahMaxAyahs === 'function') {
+    const maxAy = window.getSurahMaxAyahs(untilSurah);
+    if (untilAyah < 1 || untilAyah > maxAy) {
+      showToast(`رقم الآية غير صحيح لـ ${untilSurah} (المسموح من 1 إلى ${maxAy})`, 'warning');
+      return;
+    }
+  }
+
   appState.confirmedReadingMode = newMode;
   appState.pendingOldReadingMode = null;
   appState.pendingReadingMode = null;
   syncSessionReadingModeRadios(newMode);
   closeReadingModeConfirmModal();
+
+  if (studentId) {
+    try {
+      const res = await fetch(`/api/students/${studentId}/reading-mode-sync`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          reading_mode: newMode,
+          document_mixed: documentMixed,
+          ghaiban_until_surah: untilSurah || null,
+          ghaiban_until_ayah: untilAyah,
+          sheikh_id: sheikhId ? parseInt(sheikhId, 10) : null,
+        }),
+      });
+      if (res.ok) {
+        if (Array.isArray(appState.students)) {
+          const cachedStu = appState.students.find(s => String(s.id) === String(studentId));
+          if (cachedStu) cachedStu.reading_mode = newMode;
+        }
+        if (documentMixed) {
+          const locTxt = (untilSurah && untilAyah) ? ` (غيباً إلى الآية ${untilAyah} من ${untilSurah})` : '';
+          showToast(`تم التحوّل إلى النظر وتوثيق الختمة الجارية${locTxt} بنجاح`, 'success');
+        } else {
+          showToast(`تم تأكيد تغيير طريقة القراءة ومزامنتها مع الختمة الجارية: ${newMode}`, 'success');
+        }
+        return;
+      }
+    } catch (e) {
+      console.warn('reading-mode-sync error:', e);
+    }
+  }
   showToast(`تم تأكيد تغيير طريقة القراءة إلى: ${newMode}`, 'success');
 }
 

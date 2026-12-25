@@ -960,9 +960,13 @@ function renderStudentProfile(data) {
                   const badgeColor = isInProgress ? '#b45309' : (isNoIjazah ? '#1e40af' : '#065f46');
                   const icon = isInProgress ? '📖' : (isNoIjazah ? '🔄' : '👑');
                   const badgeText = isInProgress ? '📖 قيد القراءة (جارية)' : (isNoIjazah ? '🔄 إتمام دون إجازة • ختمة جديدة' : '👑 إتمام مع منح الإجازة');
-                  const isGhaiban = (k.reading_mode || '').includes('غيب') || (!k.reading_mode && k.breakdown && k.breakdown.ghaiban_percentage > k.breakdown.nazaran_percentage);
-                  const modeLabel = isGhaiban ? '🧠 القراءة غيباً من الحفظ' : '📖 القراءة نظراً من المصحف';
-                  const modeColor = isGhaiban ? '#047857' : '#1d4ed8';
+                  const rawRm = String(k.reading_mode || '').trim();
+                  const isMixedMode = rawRm.includes('غيب') && rawRm.includes('نظر');
+                  const isGhaiban = !isMixedMode && (rawRm.includes('غيب') || (!rawRm && k.breakdown && k.breakdown.ghaiban_percentage > k.breakdown.nazaran_percentage));
+                  const modeLabel = isMixedMode
+                    ? `🧠📖 ${escapeHtml(typeof window.formatKhatmahReadingModeDisplay === 'function' ? window.formatKhatmahReadingModeDisplay(k) : rawRm)}`
+                    : (isGhaiban ? '🧠 القراءة غيباً من الحفظ' : '📖 القراءة نظراً من المصحف');
+                  const modeColor = isMixedMode ? '#0f766e' : (isGhaiban ? '#047857' : '#1d4ed8');
                   return `
 
                     <div class="khatmah-history-item ${isNoIjazah ? 'no-ijazah' : 'ijazah'}" style="border: 1.5px solid #cbd5e1; border-right: 5px solid ${borderColor}; border-radius: 8px; padding: 0.85rem 1rem; background: #ffffff;">
@@ -1019,7 +1023,7 @@ function renderStudentProfile(data) {
 
                         <button type="button" class="btn btn-outline" style="font-size: 0.74rem; padding: 0.15rem 0.5rem; border-color: #94a3b8;" onclick="viewKhatmahBreakdownModal(${k.id || 0}, ${k.student_id}, ${k.khatmah_number || 1})">
 
-                          تفاصيل الفترات 🔍
+                          سجل الختمات 📜
 
                         </button>
 

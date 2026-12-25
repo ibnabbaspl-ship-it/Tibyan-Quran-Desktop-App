@@ -1390,10 +1390,48 @@ def record_student_khatmah(data: Dict[str, Any]) -> int:
     breakdown_data = analyze_student_khatmah_reading_modes(student_id, khatmah_number=khatmah_num)
     breakdown_json = json.dumps(breakdown_data, ensure_ascii=False)
     qiraat_type_val = data.get("qiraat_type") or ("جمع بالقراءات" if data.get("tareeq") == "جمع" else "رواية مفردة")
+    reading_mode_val = (data.get("reading_mode") or "القراءة نظراً من المصحف").strip()
+    ghaiban_surah = str(data.get("ghaiban_until_surah") or "").strip() or None
+    raw_g_ayah = data.get("ghaiban_until_ayah")
+    ghaiban_ayah = None
+    if raw_g_ayah not in (None, "", 0, "0"):
+        try:
+            parsed_ay = int(raw_g_ayah)
+            if parsed_ay > 0:
+                ghaiban_ayah = parsed_ay
+        except (TypeError, ValueError):
+            ghaiban_ayah = None
+
+    # عند إتمام الختمة الجارية: توريث توثيق التحوّل (غيباً إلى الآية ... من سورة ... ثم نظراً) إن وُجد في سجلها الجاري
+    if not is_in_progress and not data.get("is_historical_import"):
+        cursor.execute(
+            """
+            SELECT id, reading_mode, ghaiban_until_surah, ghaiban_until_ayah
+            FROM student_khatmahs
+            WHERE student_id = ? AND status = 'in_progress'
+            ORDER BY khatmah_number DESC, id DESC
+            LIMIT 1
+            """,
+            (student_id,),
+        )
+        active_ip = cursor.fetchone()
+        if active_ip:
+            ip_rm = str(active_ip["reading_mode"] or "")
+            if ("غيب" in ip_rm and "نظر" in ip_rm) and not ("غيب" in reading_mode_val and "نظر" in reading_mode_val):
+                reading_mode_val = ip_rm
+            if not ghaiban_surah and active_ip["ghaiban_until_surah"]:
+                ghaiban_surah = active_ip["ghaiban_until_surah"]
+            if ghaiban_ayah is None and active_ip["ghaiban_until_ayah"]:
+                ghaiban_ayah = active_ip["ghaiban_until_ayah"]
+
+    if not ("غيب" in reading_mode_val and "نظر" in reading_mode_val):
+        ghaiban_surah = None
+        ghaiban_ayah = None
+
     cursor.execute("""
     INSERT INTO student_khatmahs 
-    (student_id, khatmah_number, sheikh_id, start_date, completion_date, status, status_text, qari, rawi, tareeq, reading_mode, recommendations, notes, reading_mode_summary_json, qiraat_type)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    (student_id, khatmah_number, sheikh_id, start_date, completion_date, status, status_text, qari, rawi, tareeq, reading_mode, ghaiban_until_surah, ghaiban_until_ayah, recommendations, notes, reading_mode_summary_json, qiraat_type)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (
         student_id,
         khatmah_num,
@@ -1405,7 +1443,9 @@ def record_student_khatmah(data: Dict[str, Any]) -> int:
         data.get("qari"),
         data.get("rawi"),
         data.get("tareeq"),
-        data.get("reading_mode") or "القراءة نظراً من المصحف",
+        reading_mode_val,
+        ghaiban_surah,
+        ghaiban_ayah,
         data.get("recommendations") or "",
         data.get("notes") or "",
         breakdown_json,
@@ -1506,6 +1546,30 @@ def update_student_khatmah(khatmah_id: int, data: Dict[str, Any]) -> bool:
                 reading_mode_summary_json = json.dumps({"custom_summary_text": custom_path_txt}, ensure_ascii=False)
             else:
                 reading_mode_summary_json = None
+        reading_mode_val = _val("reading_mode", existing["reading_mode"])
+        is_mixed_mode = ("غيب" in str(reading_mode_val or "") and "نظر" in str(reading_mode_val or ""))
+        existing_cols = existing.keys()
+        if is_mixed_mode:
+            if "ghaiban_until_surah" in data:
+                ghaiban_until_surah = str(data.get("ghaiban_until_surah") or "").strip() or None
+            else:
+                ghaiban_until_surah = existing["ghaiban_until_surah"] if "ghaiban_until_surah" in existing_cols else None
+            if "ghaiban_until_ayah" in data:
+                raw_ay = data.get("ghaiban_until_ayah")
+                ghaiban_until_ayah = None
+                if raw_ay not in (None, "", 0, "0"):
+                    try:
+                        parsed_ay = int(raw_ay)
+                        if parsed_ay > 0:
+                            ghaiban_until_ayah = parsed_ay
+                    except (TypeError, ValueError):
+                        ghaiban_until_ayah = None
+            else:
+                ghaiban_until_ayah = existing["ghaiban_until_ayah"] if "ghaiban_until_ayah" in existing_cols else None
+        else:
+            ghaiban_until_surah = None
+            ghaiban_until_ayah = None
+
         cursor.execute(
             """
             UPDATE student_khatmahs
@@ -1520,6 +1584,8 @@ def update_student_khatmah(khatmah_id: int, data: Dict[str, Any]) -> bool:
                 tareeq = ?,
                 qiraat_type = ?,
                 reading_mode = ?,
+                ghaiban_until_surah = ?,
+                ghaiban_until_ayah = ?,
                 reading_mode_summary_json = ?,
                 recommendations = ?,
                 notes = ?
@@ -1536,13 +1602,26 @@ def update_student_khatmah(khatmah_id: int, data: Dict[str, Any]) -> bool:
                 _val("rawi", existing["rawi"]),
                 _val("tareeq", existing["tareeq"]),
                 _val("qiraat_type", existing["qiraat_type"]),
-                _val("reading_mode", existing["reading_mode"]),
+                reading_mode_val,
+                ghaiban_until_surah,
+                ghaiban_until_ayah,
                 reading_mode_summary_json,
                 _val("recommendations", existing["recommendations"]),
                 _val("notes", existing["notes"]),
                 khatmah_id,
             ),
         )
+        # المزامنة العكسية (الختمة الجارية فقط -> الواجهة الرئيسية): لا تمسّ الختمات المكتملة السابقة
+        if status == "in_progress" and reading_mode_val:
+            active_stu_mode = (
+                "القراءة غيباً من الحفظ"
+                if ("غيب" in str(reading_mode_val) and "نظر" not in str(reading_mode_val))
+                else "القراءة نظراً من المصحف"
+            )
+            cursor.execute(
+                "UPDATE students SET reading_mode = ? WHERE id = ?",
+                (active_stu_mode, existing["student_id"]),
+            )
         conn.commit()
         updated_flag = cursor.rowcount > 0
         student_id_ref = existing["student_id"]
@@ -1554,6 +1633,144 @@ def update_student_khatmah(khatmah_id: int, data: Dict[str, Any]) -> bool:
         except Exception:
             pass
     return updated_flag
+
+
+MIXED_GHAIBAN_NAZARAN_MODE = "القراءة غيباً من الحفظ ثم إكمالاً نظراً من المصحف"
+
+
+def sync_student_reading_mode_transition(
+    student_id: int,
+    new_mode: str,
+    document_mixed: bool = False,
+    ghaiban_until_surah: Optional[str] = None,
+    ghaiban_until_ayah: Optional[int] = None,
+    sheikh_id: Optional[int] = None,
+) -> Dict[str, Any]:
+    """
+    مزامنة تغيير طريقة القراءة من الواجهة الرئيسية مع سجل الطالب والختمة الجارية (in_progress) فقط
+    دون المساس بالختمات التاريخية المكتملة.
+    """
+    clean_mode = (
+        "القراءة غيباً من الحفظ"
+        if ("غيب" in str(new_mode or "") and "نظر" not in str(new_mode or ""))
+        else "القراءة نظراً من المصحف"
+    )
+    surah_val = str(ghaiban_until_surah or "").strip() or None
+    ayah_val = None
+    if ghaiban_until_ayah not in (None, "", 0, "0"):
+        try:
+            parsed = int(ghaiban_until_ayah)
+            if parsed > 0:
+                ayah_val = parsed
+        except (TypeError, ValueError):
+            ayah_val = None
+
+    conn = get_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute(
+            "SELECT id, assigned_sheikh_id, target_qiraat, current_khatmah_number FROM students WHERE id = ?",
+            (student_id,),
+        )
+        stu = cursor.fetchone()
+        if not stu:
+            return {"updated": False, "error": "الطالب غير موجود"}
+
+        # 1. تحديث طريقة القراءة النشطة للطالب في الواجهة الرئيسية
+        cursor.execute("UPDATE students SET reading_mode = ? WHERE id = ?", (clean_mode, student_id))
+
+        # 2. البحث عن الختمة الجارية (in_progress) فقط
+        cursor.execute(
+            """
+            SELECT id, khatmah_number, reading_mode, ghaiban_until_surah, ghaiban_until_ayah
+            FROM student_khatmahs
+            WHERE student_id = ? AND status = 'in_progress'
+            ORDER BY khatmah_number DESC, id DESC
+            LIMIT 1
+            """,
+            (student_id,),
+        )
+        ip_row = cursor.fetchone()
+
+        khatmah_id = None
+        khatmah_mode_saved = None
+
+        if document_mixed and clean_mode == "القراءة نظراً من المصحف":
+            khatmah_mode_saved = MIXED_GHAIBAN_NAZARAN_MODE
+            if ip_row:
+                khatmah_id = ip_row["id"]
+                cursor.execute(
+                    """
+                    UPDATE student_khatmahs
+                    SET reading_mode = ?, ghaiban_until_surah = ?, ghaiban_until_ayah = ?
+                    WHERE id = ?
+                    """,
+                    (khatmah_mode_saved, surah_val, ayah_val, khatmah_id),
+                )
+            else:
+                # إنشاء سجل ختمة جارية تلقائياً حتى لا يضيع توثيق التحوّل (غيباً إلى الآية ... من سورة ...)
+                eff_sheikh = sheikh_id or stu["assigned_sheikh_id"]
+                cursor.execute(
+                    "SELECT qari, rawi, tareeq FROM student_reading_paths WHERE student_id = ? ORDER BY is_primary DESC, id DESC LIMIT 1",
+                    (student_id,),
+                )
+                path_row = cursor.fetchone()
+                qari_v = path_row["qari"] if path_row else None
+                rawi_v = path_row["rawi"] if path_row else (stu["target_qiraat"] or None)
+                tareeq_v = path_row["tareeq"] if path_row else None
+                cursor.execute(
+                    """
+                    SELECT MIN(session_date) FROM sessions
+                    WHERE student_id = ? AND attendance_status = 'present' AND khatmah_id IS NULL
+                    """,
+                    (student_id,),
+                )
+                first_sess_date = (cursor.fetchone()[0] or datetime.datetime.now().strftime("%Y-%m-%d"))
+                curr_k_num = int(stu["current_khatmah_number"] or 1)
+                cursor.execute(
+                    """
+                    INSERT INTO student_khatmahs
+                    (student_id, khatmah_number, sheikh_id, start_date, completion_date, status, status_text, qari, rawi, tareeq, reading_mode, ghaiban_until_surah, ghaiban_until_ayah, recommendations, notes)
+                    VALUES (?, ?, ?, ?, '', 'in_progress', 'ختمة قيد القراءة', ?, ?, ?, ?, ?, ?, '', '')
+                    """,
+                    (
+                        student_id,
+                        curr_k_num,
+                        eff_sheikh,
+                        first_sess_date,
+                        qari_v,
+                        rawi_v,
+                        tareeq_v,
+                        khatmah_mode_saved,
+                        surah_val,
+                        ayah_val,
+                    ),
+                )
+                khatmah_id = cursor.lastrowid
+        else:
+            khatmah_mode_saved = clean_mode
+            if ip_row:
+                khatmah_id = ip_row["id"]
+                cursor.execute(
+                    """
+                    UPDATE student_khatmahs
+                    SET reading_mode = ?, ghaiban_until_surah = NULL, ghaiban_until_ayah = NULL
+                    WHERE id = ?
+                    """,
+                    (clean_mode, khatmah_id),
+                )
+
+        conn.commit()
+        return {
+            "updated": True,
+            "student_reading_mode": clean_mode,
+            "khatmah_id": khatmah_id,
+            "khatmah_reading_mode": khatmah_mode_saved,
+            "ghaiban_until_surah": surah_val if document_mixed else None,
+            "ghaiban_until_ayah": ayah_val if document_mixed else None,
+        }
+    finally:
+        conn.close()
 
 def delete_student_khatmah(khatmah_id: int) -> bool:
     """حذف توثيق ختمة للطالب مع مزامنة رقم الختمة الجارية والرقم الأكاديمي تلقائياً"""

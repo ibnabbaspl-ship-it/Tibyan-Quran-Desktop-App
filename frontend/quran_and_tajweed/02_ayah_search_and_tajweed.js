@@ -782,7 +782,7 @@ async function onSessionStudentChanged(forceSwitch = false) {
     const rNadhar = document.getElementById('sessReadingModeNadhar');
     const rGhayb = document.getElementById('sessReadingModeGhayb');
     const stuReadingMode = (student.reading_mode || '').trim();
-    if (stuReadingMode.includes('غيب')) {
+    if (stuReadingMode.includes('غيب') && !stuReadingMode.includes('نظر')) {
       appState.confirmedReadingMode = 'القراءة غيباً من الحفظ';
       if (rGhayb) rGhayb.checked = true;
       if (rNadhar) rNadhar.checked = false;

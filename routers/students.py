@@ -58,9 +58,19 @@ class StudentKhatmahModel(BaseModel):
     tareeq: Optional[str] = None
     qiraat_type: Optional[str] = None
     reading_mode: Optional[str] = None
+    ghaiban_until_surah: Optional[str] = None
+    ghaiban_until_ayah: Optional[int] = None
     reading_path_summary: Optional[str] = None
     recommendations: Optional[str] = None
     notes: Optional[str] = None
+
+
+class ReadingModeTransitionModel(BaseModel):
+    reading_mode: str
+    document_mixed: Optional[bool] = False
+    ghaiban_until_surah: Optional[str] = None
+    ghaiban_until_ayah: Optional[int] = None
+    sheikh_id: Optional[int] = None
 
 class EnrollStudentCircleModel(BaseModel):
     track_id: int
@@ -70,7 +80,7 @@ class EnrollStudentCircleModel(BaseModel):
 class AssignStudentTrackModel(BaseModel):
     track_id: Optional[int] = None
 
-for _m in [StudentModel, StudentReadingPathModel, StudentKhatmahModel, EnrollStudentCircleModel, AssignStudentTrackModel]:
+for _m in [StudentModel, StudentReadingPathModel, StudentKhatmahModel, ReadingModeTransitionModel, EnrollStudentCircleModel, AssignStudentTrackModel]:
     try:
         _m.model_rebuild()
     except Exception:
@@ -319,6 +329,25 @@ def update_student_khatmah(khatmah_id: int, data: StudentKhatmahModel):
     if not updated:
         raise HTTPException(status_code=404, detail="توثيق الختمة غير موجود")
     return {"message": "تم تعديل وحفظ بيانات الختمة بنجاح"}
+
+
+@router.put("/api/students/{student_id}/reading-mode-sync")
+def sync_student_reading_mode(student_id: int, data: ReadingModeTransitionModel):
+    """مزامنة تغيير طريقة القراءة من الواجهة الرئيسية مع سجل الطالب والختمة الجارية"""
+    result = db.sync_student_reading_mode_transition(
+        student_id=student_id,
+        new_mode=data.reading_mode,
+        document_mixed=bool(data.document_mixed),
+        ghaiban_until_surah=data.ghaiban_until_surah,
+        ghaiban_until_ayah=data.ghaiban_until_ayah,
+        sheikh_id=data.sheikh_id,
+    )
+    if not result.get("updated"):
+        raise HTTPException(status_code=404, detail=result.get("error") or "الطالب غير موجود")
+    return {
+        **result,
+        "message": "تم تحديث طريقة القراءة ومزامنتها مع الختمة الجارية بنجاح",
+    }
 
 @router.delete("/api/students/khatmahs/{khatmah_id}")
 def delete_student_khatmah(khatmah_id: int):

@@ -1680,7 +1680,7 @@ async function openStudentActivityReport(studentId, preserveScroll = false) {
                 <div style="font-size: 0.85rem; color: #334155; margin-bottom: 0.45rem;">
 
                   ${formatKhatmahReadingHtml(k, stu)}${k.sheikh_name ? ` <span style="color: #94a3b8; margin-inline: 0.35rem;">|</span> <strong>بإشراف:</strong> ${escapeHtml(k.sheikh_name)}` : ''}
-                  ${k.reading_mode ? `<span style="margin-inline-start: 0.5rem; color: #047857; font-weight: 600;">(${escapeHtml(k.reading_mode)})</span>` : ''}
+                  ${k.reading_mode ? `<span style="margin-inline-start: 0.5rem; color: #047857; font-weight: 600;">(${escapeHtml(formatKhatmahReadingModeDisplay(k))})</span>` : ''}
 
                 </div>
 
@@ -1716,6 +1716,7 @@ function _ensureReportRecordEditModal() {
   if (el) return el;
   el = document.createElement('div');
   el.id = 'modalReportRecordEditor';
+  el.className = 'modal-overlay';
   el.style.cssText = 'display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.62); backdrop-filter: blur(3px); align-items: center; justify-content: center; z-index: 10700;';
   el.onclick = (e) => { if (e.target === el) closeReportRecordEditModal(); };
   el.innerHTML = `
@@ -1878,6 +1879,104 @@ function _populateRreQiraatDropdowns(prefix, initQari, initRawi, initTareeq) {
   };
 }
 
+const TIBYAN_MIXED_READING_MODE = 'القراءة غيباً من الحفظ ثم إكمالاً نظراً من المصحف';
+window.TIBYAN_MIXED_READING_MODE = TIBYAN_MIXED_READING_MODE;
+
+function _isMixedReadingMode(mode) {
+  const s = String(mode || '');
+  return s.includes('غيب') && s.includes('نظر');
+}
+window.isMixedReadingMode = _isMixedReadingMode;
+
+function _normalizeSurahBaseName(name) {
+  return String(name || '').replace(/^\d+\s*[.\-–]\s*/, '').replace(/^سورة\s+/, '').trim();
+}
+
+function getSurahMaxAyahs(surahName) {
+  const base = _normalizeSurahBaseName(surahName);
+  if (!base) return 286;
+  const info = (window.appState && Array.isArray(window.appState.surahsInfo)) ? window.appState.surahsInfo : [];
+  const found = info.find(s => _normalizeSurahBaseName(s.name) === base || String(s.name || '').trim() === String(surahName || '').trim());
+  if (found && (found.ayah_count || found.ayas || found.verses_count)) {
+    return Number(found.ayah_count || found.ayas || found.verses_count) || 286;
+  }
+  const names = (window.appState && Array.isArray(window.appState.surahs)) ? window.appState.surahs : [];
+  const idx = names.findIndex(n => _normalizeSurahBaseName(n) === base);
+  if (idx >= 0 && typeof QURAN_SURAHS_AYAS_COUNT !== 'undefined' && QURAN_SURAHS_AYAS_COUNT[idx]) {
+    return QURAN_SURAHS_AYAS_COUNT[idx];
+  }
+  return 286;
+}
+window.getSurahMaxAyahs = getSurahMaxAyahs;
+
+function buildQuranSurahOptionsHtml(selectedSurah) {
+  const selBase = _normalizeSurahBaseName(selectedSurah);
+  let surahNames = [];
+  if (window.appState && Array.isArray(window.appState.surahsInfo) && window.appState.surahsInfo.length >= 114) {
+    surahNames = window.appState.surahsInfo.map(s => s.name);
+  } else if (window.appState && Array.isArray(window.appState.surahs) && window.appState.surahs.length >= 114) {
+    surahNames = window.appState.surahs;
+  } else if (typeof QURAN_SURAHS_LIST !== 'undefined' && Array.isArray(QURAN_SURAHS_LIST)) {
+    surahNames = QURAN_SURAHS_LIST.map(s => s.name);
+  }
+  let html = '<option value="">— اختر السورة —</option>';
+  let matched = false;
+  surahNames.forEach((rawName, idx) => {
+    const clean = String(rawName || '').trim();
+    const base = _normalizeSurahBaseName(clean);
+    const label = clean.startsWith('سورة ') ? clean : `سورة ${clean}`;
+    const isSel = !!(selBase && base === selBase);
+    if (isSel) matched = true;
+    html += `<option value="${escapeHtml(label)}" ${isSel ? 'selected' : ''}>${idx + 1}. ${escapeHtml(label)}</option>`;
+  });
+  if (selectedSurah && !matched) {
+    const fallbackLabel = String(selectedSurah).trim();
+    html += `<option value="${escapeHtml(fallbackLabel)}" selected>${escapeHtml(fallbackLabel)}</option>`;
+  }
+  return html;
+}
+window.buildQuranSurahOptionsHtml = buildQuranSurahOptionsHtml;
+
+function formatKhatmahReadingModeDisplay(k) {
+  const mode = String(k?.reading_mode || '').trim();
+  if (!mode) return '';
+  if (_isMixedReadingMode(mode)) {
+    const sRaw = String(k?.ghaiban_until_surah || '').trim();
+    const sLabel = sRaw ? (sRaw.startsWith('سورة ') ? sRaw : `سورة ${sRaw}`) : '';
+    const ayNum = k?.ghaiban_until_ayah ? parseInt(k.ghaiban_until_ayah, 10) : 0;
+    if (ayNum > 0 && sLabel) {
+      return `غيباً من الحفظ (إلى الآية ${ayNum} من ${sLabel}) ثم إكمالاً نظراً من المصحف`;
+    }
+    if (sLabel) {
+      return `غيباً من الحفظ (إلى ${sLabel}) ثم إكمالاً نظراً من المصحف`;
+    }
+    if (ayNum > 0) {
+      return `غيباً من الحفظ (إلى الآية ${ayNum}) ثم إكمالاً نظراً من المصحف`;
+    }
+    return TIBYAN_MIXED_READING_MODE;
+  }
+  return mode;
+}
+window.formatKhatmahReadingModeDisplay = formatKhatmahReadingModeDisplay;
+
+function _syncRreMixedReadingBox() {
+  const modeVal = document.getElementById('rreKhReadingMode')?.value || '';
+  const box = document.getElementById('rreKhGhaibanUntilBox');
+  if (box) {
+    box.style.display = _isMixedReadingMode(modeVal) ? 'block' : 'none';
+  }
+  _syncRreMixedAyahMax();
+}
+
+function _syncRreMixedAyahMax() {
+  const surahVal = document.getElementById('rreKhGhaibanUntilSurah')?.value || '';
+  const ayInput = document.getElementById('rreKhGhaibanUntilAyah');
+  if (!ayInput) return;
+  const maxAy = getSurahMaxAyahs(surahVal);
+  ayInput.max = String(maxAy);
+  ayInput.placeholder = surahVal ? `1 - ${maxAy}` : 'رقم الآية';
+}
+
 function openEditKhatmahFromReport(khatmahId) {
   const state = window._activeActivityReportData || {};
   const k = (state.khatmahs || []).find(item => String(item.id) === String(khatmahId));
@@ -1886,6 +1985,10 @@ function openEditKhatmahFromReport(khatmahId) {
   const titleEl = document.getElementById('rreTitle');
   const bodyEl = document.getElementById('rreBody');
   const saveBtn = document.getElementById('rreSaveBtn');
+  const rawMode = String(k.reading_mode || '').trim();
+  const isMixed = _isMixedReadingMode(rawMode);
+  const isPureGhayb = !isMixed && rawMode.includes('غيب');
+  const isPureNadhar = !isMixed && rawMode.includes('نظر');
   if (titleEl) titleEl.textContent = `✏️ تعديل بيانات الختمة رقم (${k.khatmah_number || ''})`;
   if (bodyEl) {
     bodyEl.innerHTML = `
@@ -1925,10 +2028,27 @@ function openEditKhatmahFromReport(khatmahId) {
         <div class="form-group">
           <label for="rreKhReadingMode">طريقة التلاوة:</label>
           <select id="rreKhReadingMode" class="form-input">
-            <option value="" ${!k.reading_mode ? 'selected' : ''}>— غير محددة —</option>
-            <option value="القراءة غيباً من الحفظ" ${(k.reading_mode || '').includes('غيب') ? 'selected' : ''}>القراءة غيباً من الحفظ</option>
-            <option value="القراءة نظراً من المصحف" ${(k.reading_mode || '').includes('نظر') ? 'selected' : ''}>القراءة نظراً من المصحف</option>
+            <option value="" ${!rawMode ? 'selected' : ''}>— غير محددة —</option>
+            <option value="القراءة غيباً من الحفظ" ${isPureGhayb ? 'selected' : ''}>القراءة غيباً من الحفظ</option>
+            <option value="القراءة نظراً من المصحف" ${isPureNadhar ? 'selected' : ''}>القراءة نظراً من المصحف</option>
+            <option value="${TIBYAN_MIXED_READING_MODE}" ${isMixed ? 'selected' : ''}>${TIBYAN_MIXED_READING_MODE}</option>
           </select>
+        </div>
+        <div id="rreKhGhaibanUntilBox" style="grid-column: 1 / -1; display: ${isMixed ? 'block' : 'none'}; background: var(--bg-subtle, #f0fdf4); border: 1.5px dashed #10b981; border-radius: 10px; padding: 0.75rem 0.9rem;">
+          <div style="font-size: 0.82rem; font-weight: 700; color: #065f46; margin-bottom: 0.55rem; display: flex; align-items: center; gap: 0.35rem;">
+            <span>📌</span>
+            <span>تحديد موضع التحوّل من الحفظ (غيباً) إلى المصحف (نظراً):</span>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1.6fr; gap: 0.75rem; align-items: end;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="rreKhGhaibanUntilAyah">غيباً إلى الآية:</label>
+              <input type="number" id="rreKhGhaibanUntilAyah" class="form-input" min="1" value="${k.ghaiban_until_ayah ? escapeHtml(String(k.ghaiban_until_ayah)) : ''}" placeholder="رقم الآية">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="rreKhGhaibanUntilSurah">من سورة:</label>
+              <select id="rreKhGhaibanUntilSurah" class="form-input">${buildQuranSurahOptionsHtml(k.ghaiban_until_surah || '')}</select>
+            </div>
+          </div>
         </div>
         <div class="form-group" style="grid-column: 1 / -1;">
           <label for="rreKhSheikhId">الشيخ المشرف:</label>
@@ -1945,11 +2065,17 @@ function openEditKhatmahFromReport(khatmahId) {
       </div>
     `;
     _populateRreQiraatDropdowns('rreKh', k.qari || '', k.rawi || '', k.tareeq || '');
+    const modeSel = document.getElementById('rreKhReadingMode');
+    if (modeSel) modeSel.addEventListener('change', _syncRreMixedReadingBox);
+    const surahSel = document.getElementById('rreKhGhaibanUntilSurah');
+    if (surahSel) surahSel.addEventListener('change', _syncRreMixedAyahMax);
+    _syncRreMixedAyahMax();
   }
   if (saveBtn) {
     saveBtn.onclick = () => saveEditedKhatmahFromReport(k.id);
   }
   modal.style.display = 'flex';
+  if (typeof window.tibyanSyncModalScrollLock === 'function') window.tibyanSyncModalScrollLock();
 }
 const _TIBYAN_IMAMS_RUWAT_MAP = [
   { key: 'نافع', imam: 'نافع المدني', ruwat: 'قالون وورش' },
@@ -2056,6 +2182,18 @@ async function saveEditedKhatmahFromReport(khatmahId) {
   const derivedQiraatType = (nComb.includes('جمع') || nComb.includes('القراءات السبع') || nComb.includes('القراءات العشر') || nComb.includes('القراءات الثلاث'))
     ? 'جمع بالقراءات'
     : ((nComb.includes('براويي') || nComb.includes('قراءه ')) ? 'قراءة براوييها' : 'رواية مفردة');
+  const readingModeVal = document.getElementById('rreKhReadingMode')?.value || '';
+  const isMixedSelected = _isMixedReadingMode(readingModeVal);
+  const ghaibanSurahVal = isMixedSelected ? (document.getElementById('rreKhGhaibanUntilSurah')?.value?.trim() || '') : '';
+  const rawGhaibanAyah = isMixedSelected ? (document.getElementById('rreKhGhaibanUntilAyah')?.value || '') : '';
+  const ghaibanAyahVal = rawGhaibanAyah ? (parseInt(rawGhaibanAyah, 10) || null) : null;
+  if (isMixedSelected && ghaibanSurahVal && ghaibanAyahVal) {
+    const maxAy = getSurahMaxAyahs(ghaibanSurahVal);
+    if (ghaibanAyahVal < 1 || ghaibanAyahVal > maxAy) {
+      if (typeof showToast === 'function') showToast(`رقم الآية غير صحيح لـ ${ghaibanSurahVal} (المسموح من 1 إلى ${maxAy})`, 'warning');
+      return;
+    }
+  }
   const payload = {
     khatmah_number: parseInt(document.getElementById('rreKhNumber')?.value || '1', 10) || 1,
     status: statusVal,
@@ -2070,7 +2208,9 @@ async function saveEditedKhatmahFromReport(khatmahId) {
     rawi: rawiVal,
     tareeq: tareeqVal,
     qiraat_type: derivedQiraatType,
-    reading_mode: document.getElementById('rreKhReadingMode')?.value || '',
+    reading_mode: readingModeVal,
+    ghaiban_until_surah: ghaibanSurahVal || null,
+    ghaiban_until_ayah: ghaibanAyahVal,
     sheikh_id: document.getElementById('rreKhSheikhId')?.value ? parseInt(document.getElementById('rreKhSheikhId').value, 10) : null,
     recommendations: document.getElementById('rreKhRecommendations')?.value?.trim() || '',
     notes: document.getElementById('rreKhNotes')?.value?.trim() || '',
@@ -2087,6 +2227,23 @@ async function saveEditedKhatmahFromReport(khatmahId) {
     closeReportRecordEditModal();
     if (typeof showToast === 'function') showToast(data.message || 'تم تعديل بيانات الختمة بنجاح', 'success');
     const sid = window._currentActivityReportStudentId;
+    // مزامنة فورية للواجهة الرئيسية إذا كانت الختمة المعدّلة هي الختمة الجارية للطالب المختار حالياً
+    if (statusVal === 'in_progress' && readingModeVal && sid) {
+      const activeMainStuMode = (!isMixedSelected && readingModeVal.includes('غيب'))
+        ? 'القراءة غيباً من الحفظ'
+        : 'القراءة نظراً من المصحف';
+      if (window.appState && Array.isArray(window.appState.students)) {
+        const cachedStu = window.appState.students.find(s => String(s.id) === String(sid));
+        if (cachedStu) cachedStu.reading_mode = activeMainStuMode;
+      }
+      const sessStuSel = document.getElementById('sessStudentSelect');
+      if (sessStuSel && String(sessStuSel.value) === String(sid)) {
+        if (window.appState) window.appState.confirmedReadingMode = activeMainStuMode;
+        if (typeof syncSessionReadingModeRadios === 'function') {
+          syncSessionReadingModeRadios(activeMainStuMode);
+        }
+      }
+    }
     if (sid) await openStudentActivityReport(sid, true);
     if (typeof loadStudents === 'function') loadStudents();
   } catch (err) {

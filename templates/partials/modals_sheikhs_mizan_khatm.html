@@ -1165,9 +1165,28 @@
 
         </div>
 
+        <!-- خيار توثيق التحوّل من الحفظ إلى النظر في الختمة الجارية (يظهر فقط عند الانتقال من غيباً إلى نظراً) -->
+        <div id="readingModeMixedDocBox" style="display: none; text-align: right; background: #f0fdf4; border: 1.5px dashed #10b981; border-radius: 10px; padding: 0.75rem 0.9rem; margin: 0.85rem 0;">
+          <label style="display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer; font-size: 0.86rem; font-weight: 700; color: #065f46; margin-bottom: 0.6rem;">
+            <input type="checkbox" id="confirmDocMixedKhatmah" style="margin-top: 0.2rem; accent-color: #059669; width: 16px; height: 16px; flex-shrink: 0;">
+            <span>توثيق التحوّل تلقائياً في الختمة الجارية: «القراءة غيباً من الحفظ ثم إكمالاً نظراً من المصحف»</span>
+          </label>
+          <div id="confirmDocMixedFields" style="display: grid; grid-template-columns: 1fr 1.6fr; gap: 0.65rem; align-items: end;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="confirmMixedUntilAyah" style="font-size: 0.8rem; font-weight: 700; color: #334155;">غيباً إلى الآية:</label>
+              <input type="number" id="confirmMixedUntilAyah" class="form-input" min="1" placeholder="رقم الآية">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="confirmMixedUntilSurah" style="font-size: 0.8rem; font-weight: 700; color: #334155;">من سورة:</label>
+              <select id="confirmMixedUntilSurah" class="form-input"></select>
+            </div>
+          </div>
+          <div id="confirmMixedAutoHint" style="font-size: 0.76rem; color: #047857; margin-top: 0.45rem;"></div>
+        </div>
+
         <p style="font-size: 0.86rem; color: #64748b; line-height: 1.6; margin-top: 0.85rem; background: #f8fafc; padding: 0.65rem 0.85rem; border-radius: 8px; border-right: 3px solid #059669; text-align: right;">
 
-          💡 <strong>إرشاد:</strong> هذا التغيير يسري على جلسة القراءة الحالية لضبط المسار القرائي وتصحيح التلاوة، دون التأثير على خطة الطالب المسجلة في ملفه الأساسي.
+          💡 <strong>إرشاد:</strong> عند التأكيد تتحدّث طريقة القراءة للجلسات القادمة والختمة الجارية للطالب تلقائياً دون المساس بختماته المكتملة السابقة.
 
         </p>
 

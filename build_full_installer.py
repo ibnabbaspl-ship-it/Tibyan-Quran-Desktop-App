@@ -13,6 +13,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 
 DESKTOP_DIR = os.path.dirname(os.path.abspath(__file__))
 BASE_DIR = os.path.dirname(DESKTOP_DIR)
@@ -83,7 +84,8 @@ def _build_clean_operational_db(build_dir: str) -> str:
         "session_errors", "sessions", "student_khatmahs", "ijazahs", "reading_appointments",
         "student_reading_paths", "student_circles", "student_circle_enrollments",
         "student_teacher_history", "student_notes", "student_grades", "student_attendance",
-        "sheikh_session_tracks", "sheikh_tracks", "reading_tracks", "asanid", "sheikh_asanid", "sanad_narrators",
+        "sheikh_session_tracks", "sheikh_tracks", "sheikh_workdays_config", "custom_holidays",
+        "sync_lockouts", "sync_saved_credentials", "reading_tracks", "asanid", "sheikh_asanid", "sanad_narrators",
         "archive_batches", "audit_log", "students", "sheikhs",
     )
     con = sqlite3.connect(clean_db)
@@ -107,6 +109,13 @@ def _build_clean_operational_db(build_dir: str) -> str:
                 cnt = con.execute(f"SELECT COUNT(*) FROM {must_be_empty}").fetchone()[0]
                 if cnt != 0:
                     raise RuntimeError(f"بوابة الخصوصية أوقفت البناء: الجدول {must_be_empty} يحتوي {cnt} سجلاً!")
+        # بوابة التحقق من تطابق القاعدة النظيفة 100% مع المخطط المرجعي قبل استصدار أي مثبّت
+        if DESKTOP_DIR not in sys.path:
+            sys.path.insert(0, DESKTOP_DIR)
+        from repositories.schema_reconciler import compute_schema_diff, load_canonical_schema
+        _diff = compute_schema_diff(con, load_canonical_schema())
+        if _diff["has_diff"]:
+            raise RuntimeError(f"بوابة المخطط أوقفت البناء: القاعدة النظيفة تفتقد عناصر من canonical_schema.json: {_diff}")
     finally:
         con.close()
     for sfx in ("-wal", "-shm", "-journal"):

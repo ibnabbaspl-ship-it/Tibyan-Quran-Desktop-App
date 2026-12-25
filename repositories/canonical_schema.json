@@ -1,0 +1,2074 @@
+{
+  "manifest_version": 1,
+  "schema_hash": "b12061c2c0567bc3c26a4fc4d12ca2a7c970f731a19e48a90daeac8034de9935",
+  "table_count": 23,
+  "index_count": 23,
+  "tables": {
+    "absence_reasons": {
+      "create_sql": "CREATE TABLE IF NOT EXISTS absence_reasons ( id INTEGER PRIMARY KEY AUTOINCREMENT, category TEXT NOT NULL, reason_text TEXT NOT NULL, description TEXT, is_common BOOLEAN DEFAULT 0 );",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "name": "category",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "reason_text",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "description",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "is_common",
+          "type": "BOOLEAN",
+          "notnull": 0,
+          "dflt_value": "0",
+          "pk": 0
+        }
+      ]
+    },
+    "custom_holidays": {
+      "create_sql": "CREATE TABLE IF NOT EXISTS custom_holidays ( id INTEGER PRIMARY KEY AUTOINCREMENT, holiday_date TEXT NOT NULL, sheikh_id INTEGER, title TEXT NOT NULL, apply_to_active_only INTEGER NOT NULL DEFAULT 1, notes TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, track_id INTEGER REFERENCES sheikh_session_tracks(id) ON DELETE CASCADE, FOREIGN KEY(sheikh_id) REFERENCES sheikhs(id) ON DELETE CASCADE );",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "name": "holiday_date",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "sheikh_id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "title",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "apply_to_active_only",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": "1",
+          "pk": 0
+        },
+        {
+          "name": "notes",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "notnull": 0,
+          "dflt_value": "CURRENT_TIMESTAMP",
+          "pk": 0
+        },
+        {
+          "name": "track_id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        }
+      ]
+    },
+    "ijazah_frames": {
+      "create_sql": "CREATE TABLE IF NOT EXISTS ijazah_frames ( id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, frame_type TEXT NOT NULL DEFAULT 'css', preview_color TEXT DEFAULT '#c59b27', border_style TEXT, frame_image TEXT, is_system INTEGER DEFAULT 1, is_default INTEGER DEFAULT 0, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP );",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "frame_type",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": "'css'",
+          "pk": 0
+        },
+        {
+          "name": "preview_color",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "'#c59b27'",
+          "pk": 0
+        },
+        {
+          "name": "border_style",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "frame_image",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "is_system",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": "1",
+          "pk": 0
+        },
+        {
+          "name": "is_default",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": "0",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "notnull": 0,
+          "dflt_value": "CURRENT_TIMESTAMP",
+          "pk": 0
+        }
+      ]
+    },
+    "ijazah_templates": {
+      "create_sql": "CREATE TABLE IF NOT EXISTS ijazah_templates ( id INTEGER PRIMARY KEY AUTOINCREMENT, template_type TEXT NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL, is_default INTEGER DEFAULT 0, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP );",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "name": "template_type",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "title",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "content",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "is_default",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": "0",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "notnull": 0,
+          "dflt_value": "CURRENT_TIMESTAMP",
+          "pk": 0
+        }
+      ]
+    },
+    "ijazahs": {
+      "create_sql": "CREATE TABLE IF NOT EXISTS ijazahs ( id INTEGER PRIMARY KEY AUTOINCREMENT, student_id INTEGER NOT NULL, date_obtained TEXT NOT NULL, ijazah_type TEXT NOT NULL, rawi_sanad TEXT, conditions TEXT, certificate_number TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, sheikh_id INTEGER REFERENCES sheikhs(id), sanad_id INTEGER, reading_mode TEXT, frame_id INTEGER, qari TEXT, rawi TEXT, tareeq TEXT, witnesses TEXT, full_text TEXT, sync_uuid TEXT DEFAULT NULL, updated_at TEXT DEFAULT NULL, sheikh_name_snapshot TEXT DEFAULT NULL, sanad_text_snapshot TEXT DEFAULT NULL, FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE );",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "name": "student_id",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "date_obtained",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "ijazah_type",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "rawi_sanad",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "conditions",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "certificate_number",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "notnull": 0,
+          "dflt_value": "CURRENT_TIMESTAMP",
+          "pk": 0
+        },
+        {
+          "name": "sheikh_id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "sanad_id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "reading_mode",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "frame_id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "qari",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "rawi",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "tareeq",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "witnesses",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "full_text",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "sync_uuid",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "NULL",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "NULL",
+          "pk": 0
+        },
+        {
+          "name": "sheikh_name_snapshot",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "NULL",
+          "pk": 0
+        },
+        {
+          "name": "sanad_text_snapshot",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "NULL",
+          "pk": 0
+        }
+      ]
+    },
+    "performance_grades": {
+      "create_sql": "CREATE TABLE IF NOT EXISTS performance_grades ( id INTEGER PRIMARY KEY AUTOINCREMENT, grade_text TEXT NOT NULL UNIQUE, display_order INTEGER DEFAULT 0, is_default BOOLEAN DEFAULT 0 );",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "name": "grade_text",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "display_order",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": "0",
+          "pk": 0
+        },
+        {
+          "name": "is_default",
+          "type": "BOOLEAN",
+          "notnull": 0,
+          "dflt_value": "0",
+          "pk": 0
+        }
+      ]
+    },
+    "quick_tajweed_chips": {
+      "create_sql": "CREATE TABLE IF NOT EXISTS quick_tajweed_chips ( id INTEGER PRIMARY KEY AUTOINCREMENT, display_name TEXT NOT NULL, rule_text TEXT NOT NULL, sort_order INTEGER DEFAULT 0 );",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "name": "display_name",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "rule_text",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "sort_order",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": "0",
+          "pk": 0
+        }
+      ]
+    },
+    "reading_appointments": {
+      "create_sql": "CREATE TABLE IF NOT EXISTS reading_appointments ( id INTEGER PRIMARY KEY AUTOINCREMENT, student_id INTEGER NOT NULL, sheikh_id INTEGER, appointment_date TEXT NOT NULL, start_time TEXT NOT NULL, end_time TEXT, qari TEXT, rawi TEXT NOT NULL, tareeq TEXT, path_display TEXT, status TEXT NOT NULL DEFAULT 'scheduled', session_id INTEGER, notes TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE, FOREIGN KEY (sheikh_id) REFERENCES sheikhs(id) ON DELETE SET NULL, FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE SET NULL );",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "name": "student_id",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "sheikh_id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "appointment_date",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "start_time",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "end_time",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "qari",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "rawi",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "tareeq",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "path_display",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": "'scheduled'",
+          "pk": 0
+        },
+        {
+          "name": "session_id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "notes",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "notnull": 0,
+          "dflt_value": "CURRENT_TIMESTAMP",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "notnull": 0,
+          "dflt_value": "CURRENT_TIMESTAMP",
+          "pk": 0
+        }
+      ]
+    },
+    "schema_migrations": {
+      "create_sql": "CREATE TABLE IF NOT EXISTS schema_migrations ( version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL );",
+      "columns": [
+        {
+          "name": "version",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "applied_at",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        }
+      ]
+    },
+    "session_errors": {
+      "create_sql": "CREATE TABLE IF NOT EXISTS session_errors ( id INTEGER PRIMARY KEY AUTOINCREMENT, session_id INTEGER NOT NULL, student_id INTEGER NOT NULL, error_rule TEXT NOT NULL, category TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE CASCADE, FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE );",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "name": "session_id",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "student_id",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "error_rule",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "category",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "notnull": 0,
+          "dflt_value": "CURRENT_TIMESTAMP",
+          "pk": 0
+        }
+      ]
+    },
+    "sessions": {
+      "create_sql": "CREATE TABLE IF NOT EXISTS sessions ( id INTEGER PRIMARY KEY AUTOINCREMENT, student_id INTEGER NOT NULL, session_date TEXT NOT NULL, attendance_status TEXT NOT NULL CHECK(attendance_status IN ('present', 'absent')), absence_reason TEXT, surah TEXT, from_verse INTEGER, to_verse INTEGER, page_number INTEGER, tajweed_errors_text TEXT, grade TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, ayah_text TEXT, juz_number INTEGER, rub_number INTEGER, hizb_number INTEGER, rub_in_hizb INTEGER, rub_overall INTEGER, rub_start_text TEXT, to_surah TEXT, sheikh_id INTEGER REFERENCES sheikhs(id), reading_mode TEXT DEFAULT 'القراءة غيباً من الحفظ', qari TEXT, rawi TEXT, tareeq TEXT, passage_status TEXT DEFAULT 'passed', revisit_notes TEXT, track_id INTEGER DEFAULT NULL, lesson_type TEXT DEFAULT NULL, khatmah_number INTEGER DEFAULT 1, khatmah_id INTEGER, start_time TEXT, end_time TEXT, duration_minutes INTEGER, duration_display TEXT, sync_uuid TEXT DEFAULT NULL, updated_at TEXT DEFAULT NULL, revisit_resolved_status TEXT DEFAULT NULL, revisit_resolved_date TEXT DEFAULT NULL, revisit_resolved_by_session_id INTEGER DEFAULT NULL, FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE );",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "name": "student_id",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "session_date",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "attendance_status",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "absence_reason",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "surah",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "from_verse",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "to_verse",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "page_number",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "tajweed_errors_text",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "grade",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "notnull": 0,
+          "dflt_value": "CURRENT_TIMESTAMP",
+          "pk": 0
+        },
+        {
+          "name": "ayah_text",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "juz_number",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "rub_number",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "hizb_number",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "rub_in_hizb",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "rub_overall",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "rub_start_text",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "to_surah",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "sheikh_id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "reading_mode",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "'القراءة غيباً من الحفظ'",
+          "pk": 0
+        },
+        {
+          "name": "qari",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "rawi",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "tareeq",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "passage_status",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "'passed'",
+          "pk": 0
+        },
+        {
+          "name": "revisit_notes",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "track_id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": "NULL",
+          "pk": 0
+        },
+        {
+          "name": "lesson_type",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "NULL",
+          "pk": 0
+        },
+        {
+          "name": "khatmah_number",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": "1",
+          "pk": 0
+        },
+        {
+          "name": "khatmah_id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "start_time",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "end_time",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "duration_minutes",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "duration_display",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "sync_uuid",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "NULL",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "NULL",
+          "pk": 0
+        },
+        {
+          "name": "revisit_resolved_status",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "NULL",
+          "pk": 0
+        },
+        {
+          "name": "revisit_resolved_date",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "NULL",
+          "pk": 0
+        },
+        {
+          "name": "revisit_resolved_by_session_id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": "NULL",
+          "pk": 0
+        },
+        {
+          "name": "audio_note_path",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        }
+      ]
+    },
+    "sheikh_asanid": {
+      "create_sql": "CREATE TABLE IF NOT EXISTS sheikh_asanid ( id INTEGER PRIMARY KEY AUTOINCREMENT, sheikh_id INTEGER NOT NULL, title TEXT NOT NULL, qari TEXT NOT NULL, rawi TEXT, tareeq TEXT, direct_shuyookh TEXT, sanad_text TEXT NOT NULL, wasiyyah_text TEXT, is_default INTEGER DEFAULT 0, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (sheikh_id) REFERENCES sheikhs(id) ON DELETE CASCADE );",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "name": "sheikh_id",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "title",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "qari",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "rawi",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "tareeq",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "direct_shuyookh",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "sanad_text",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "wasiyyah_text",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "is_default",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": "0",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "notnull": 0,
+          "dflt_value": "CURRENT_TIMESTAMP",
+          "pk": 0
+        }
+      ]
+    },
+    "sheikh_session_tracks": {
+      "create_sql": "CREATE TABLE IF NOT EXISTS sheikh_session_tracks ( id INTEGER PRIMARY KEY AUTOINCREMENT, sheikh_id INTEGER NOT NULL, track_name TEXT NOT NULL, track_category TEXT NOT NULL DEFAULT 'adults', work_days_json TEXT NOT NULL DEFAULT '[0, 2, 4]', off_days_json TEXT NOT NULL DEFAULT '[1, 3, 5, 6]', require_weekly_activity INTEGER NOT NULL DEFAULT 1, target_period TEXT, notes TEXT, is_active INTEGER NOT NULL DEFAULT 1, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, circle_type TEXT DEFAULT 'memorization', lesson_curriculum TEXT DEFAULT '', target_gender TEXT DEFAULT 'all', display_order INTEGER DEFAULT 0, FOREIGN KEY(sheikh_id) REFERENCES sheikhs(id) ON DELETE CASCADE );",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "name": "sheikh_id",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "track_name",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "track_category",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": "'adults'",
+          "pk": 0
+        },
+        {
+          "name": "work_days_json",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": "'[0, 2, 4]'",
+          "pk": 0
+        },
+        {
+          "name": "off_days_json",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": "'[1, 3, 5, 6]'",
+          "pk": 0
+        },
+        {
+          "name": "require_weekly_activity",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": "1",
+          "pk": 0
+        },
+        {
+          "name": "target_period",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "notes",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "is_active",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": "1",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "notnull": 0,
+          "dflt_value": "CURRENT_TIMESTAMP",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "notnull": 0,
+          "dflt_value": "CURRENT_TIMESTAMP",
+          "pk": 0
+        },
+        {
+          "name": "circle_type",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "'memorization'",
+          "pk": 0
+        },
+        {
+          "name": "lesson_curriculum",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "name": "target_gender",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "'all'",
+          "pk": 0
+        },
+        {
+          "name": "display_order",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": "0",
+          "pk": 0
+        }
+      ]
+    },
+    "sheikh_workdays_config": {
+      "create_sql": "CREATE TABLE IF NOT EXISTS sheikh_workdays_config ( id INTEGER PRIMARY KEY AUTOINCREMENT, sheikh_id INTEGER UNIQUE, off_days_json TEXT NOT NULL DEFAULT '[5, 6]', require_weekly_activity INTEGER NOT NULL DEFAULT 1, notes TEXT, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY(sheikh_id) REFERENCES sheikhs(id) ON DELETE CASCADE );",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "name": "sheikh_id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "off_days_json",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": "'[5, 6]'",
+          "pk": 0
+        },
+        {
+          "name": "require_weekly_activity",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": "1",
+          "pk": 0
+        },
+        {
+          "name": "notes",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "notnull": 0,
+          "dflt_value": "CURRENT_TIMESTAMP",
+          "pk": 0
+        }
+      ]
+    },
+    "sheikhs": {
+      "create_sql": "CREATE TABLE IF NOT EXISTS sheikhs ( id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, title_kunya TEXT, qiraat_sanad TEXT, phone TEXT, email TEXT, country TEXT, notes TEXT, is_active INTEGER DEFAULT 1, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP , gender TEXT DEFAULT 'ذكر', pin_hash TEXT DEFAULT NULL, sync_uuid TEXT DEFAULT NULL, updated_at TEXT DEFAULT NULL, is_deleted INTEGER DEFAULT 0, deleted_at TEXT DEFAULT NULL, restored_at TEXT DEFAULT NULL, deletion_reason TEXT DEFAULT NULL, archive_batch_id TEXT DEFAULT NULL);",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "title_kunya",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "qiraat_sanad",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "phone",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "email",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "country",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "notes",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "is_active",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": "1",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "notnull": 0,
+          "dflt_value": "CURRENT_TIMESTAMP",
+          "pk": 0
+        },
+        {
+          "name": "gender",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "'ذكر'",
+          "pk": 0
+        },
+        {
+          "name": "pin_hash",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "NULL",
+          "pk": 0
+        },
+        {
+          "name": "sync_uuid",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "NULL",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "NULL",
+          "pk": 0
+        },
+        {
+          "name": "is_deleted",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": "0",
+          "pk": 0
+        },
+        {
+          "name": "deleted_at",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "NULL",
+          "pk": 0
+        },
+        {
+          "name": "restored_at",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "NULL",
+          "pk": 0
+        },
+        {
+          "name": "deletion_reason",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "NULL",
+          "pk": 0
+        },
+        {
+          "name": "archive_batch_id",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "NULL",
+          "pk": 0
+        }
+      ]
+    },
+    "student_circle_enrollments": {
+      "create_sql": "CREATE TABLE IF NOT EXISTS student_circle_enrollments ( id INTEGER PRIMARY KEY AUTOINCREMENT, student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE, track_id INTEGER NOT NULL REFERENCES sheikh_session_tracks(id) ON DELETE CASCADE, enrollment_type TEXT DEFAULT 'primary', notes TEXT DEFAULT '', created_at DATETIME DEFAULT CURRENT_TIMESTAMP, UNIQUE(student_id, track_id) );",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "name": "student_id",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "track_id",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "enrollment_type",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "'primary'",
+          "pk": 0
+        },
+        {
+          "name": "notes",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "notnull": 0,
+          "dflt_value": "CURRENT_TIMESTAMP",
+          "pk": 0
+        }
+      ]
+    },
+    "student_khatmahs": {
+      "create_sql": "CREATE TABLE IF NOT EXISTS student_khatmahs ( id INTEGER PRIMARY KEY AUTOINCREMENT, student_id INTEGER NOT NULL, khatmah_number INTEGER DEFAULT 1, sheikh_id INTEGER, completion_date TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'completed_no_ijazah', status_text TEXT NOT NULL, qari TEXT, rawi TEXT, tareeq TEXT, reading_mode TEXT, recommendations TEXT, notes TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, reading_mode_summary_json TEXT, qiraat_type TEXT, start_date TEXT, ghaiban_until_surah TEXT, ghaiban_until_ayah INTEGER, FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE, FOREIGN KEY (sheikh_id) REFERENCES sheikhs(id) ON DELETE SET NULL );",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "name": "student_id",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "khatmah_number",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": "1",
+          "pk": 0
+        },
+        {
+          "name": "sheikh_id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "completion_date",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": "'completed_no_ijazah'",
+          "pk": 0
+        },
+        {
+          "name": "status_text",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "qari",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "rawi",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "tareeq",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "reading_mode",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "recommendations",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "notes",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "notnull": 0,
+          "dflt_value": "CURRENT_TIMESTAMP",
+          "pk": 0
+        },
+        {
+          "name": "reading_mode_summary_json",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "qiraat_type",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "start_date",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "ghaiban_until_surah",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "ghaiban_until_ayah",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        }
+      ]
+    },
+    "student_reading_paths": {
+      "create_sql": "CREATE TABLE IF NOT EXISTS student_reading_paths ( id INTEGER PRIMARY KEY AUTOINCREMENT, student_id INTEGER NOT NULL, qari TEXT NOT NULL, rawi TEXT NOT NULL, tareeq TEXT, path_display TEXT NOT NULL, is_primary INTEGER DEFAULT 0, notes TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE );",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "name": "student_id",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "qari",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "rawi",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "tareeq",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "path_display",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "is_primary",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": "0",
+          "pk": 0
+        },
+        {
+          "name": "notes",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "notnull": 0,
+          "dflt_value": "CURRENT_TIMESTAMP",
+          "pk": 0
+        }
+      ]
+    },
+    "student_teacher_history": {
+      "create_sql": "CREATE TABLE IF NOT EXISTS student_teacher_history ( id INTEGER PRIMARY KEY AUTOINCREMENT, student_id INTEGER NOT NULL, from_sheikh_id INTEGER NULL, to_sheikh_id INTEGER NULL, action_type TEXT NOT NULL, effective_date TEXT NOT NULL, notes TEXT NULL );",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "name": "student_id",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "from_sheikh_id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "to_sheikh_id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "action_type",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "effective_date",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "notes",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        }
+      ]
+    },
+    "students": {
+      "create_sql": "CREATE TABLE IF NOT EXISTS students ( id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, nickname TEXT, nationality TEXT, country TEXT, dob TEXT, phone TEXT, notes TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP , student_number TEXT, address TEXT, enrollment_date TEXT, gender TEXT DEFAULT 'ذكر', is_deleted INTEGER DEFAULT 0, deleted_at TIMESTAMP, student_level TEXT DEFAULT 'متوسط (ضبط الرواية والأحكام)', reading_mode TEXT DEFAULT 'القراءة غيباً من الحفظ', target_qiraat TEXT DEFAULT 'رواية حفص عن عاصم من طريق الشاطبية', assigned_sheikh_id INTEGER REFERENCES sheikhs(id), restored_at TIMESTAMP, deletion_reason TEXT, assigned_track_id INTEGER REFERENCES sheikh_session_tracks(id) ON DELETE SET NULL, current_khatmah_number INTEGER DEFAULT 1, email TEXT, extra_contacts TEXT, standing_excuse_type TEXT DEFAULT NULL, standing_excuse_reason TEXT DEFAULT NULL, standing_excuse_date TEXT DEFAULT NULL, sync_uuid TEXT DEFAULT NULL, updated_at TEXT DEFAULT NULL, archive_batch_id TEXT DEFAULT NULL, archived_by_sheikh_id INTEGER DEFAULT NULL);",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "nickname",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "nationality",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "country",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "dob",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "phone",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "notes",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "notnull": 0,
+          "dflt_value": "CURRENT_TIMESTAMP",
+          "pk": 0
+        },
+        {
+          "name": "student_number",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "address",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "enrollment_date",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "gender",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "'ذكر'",
+          "pk": 0
+        },
+        {
+          "name": "is_deleted",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": "0",
+          "pk": 0
+        },
+        {
+          "name": "deleted_at",
+          "type": "TIMESTAMP",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "student_level",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "'متوسط (ضبط الرواية والأحكام)'",
+          "pk": 0
+        },
+        {
+          "name": "reading_mode",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "'القراءة غيباً من الحفظ'",
+          "pk": 0
+        },
+        {
+          "name": "target_qiraat",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "'رواية حفص عن عاصم من طريق الشاطبية'",
+          "pk": 0
+        },
+        {
+          "name": "assigned_sheikh_id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "restored_at",
+          "type": "TIMESTAMP",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "deletion_reason",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "assigned_track_id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "current_khatmah_number",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": "1",
+          "pk": 0
+        },
+        {
+          "name": "email",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "extra_contacts",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "standing_excuse_type",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "NULL",
+          "pk": 0
+        },
+        {
+          "name": "standing_excuse_reason",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "NULL",
+          "pk": 0
+        },
+        {
+          "name": "standing_excuse_date",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "NULL",
+          "pk": 0
+        },
+        {
+          "name": "sync_uuid",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "NULL",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "NULL",
+          "pk": 0
+        },
+        {
+          "name": "archive_batch_id",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "NULL",
+          "pk": 0
+        },
+        {
+          "name": "archived_by_sheikh_id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": "NULL",
+          "pk": 0
+        }
+      ]
+    },
+    "sync_lockouts": {
+      "create_sql": "CREATE TABLE IF NOT EXISTS sync_lockouts ( scope_key TEXT PRIMARY KEY, failed_count INTEGER NOT NULL DEFAULT 0, stage INTEGER NOT NULL DEFAULT 0, locked_until TEXT, last_failed_at TEXT );",
+      "columns": [
+        {
+          "name": "scope_key",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "name": "failed_count",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": "0",
+          "pk": 0
+        },
+        {
+          "name": "stage",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": "0",
+          "pk": 0
+        },
+        {
+          "name": "locked_until",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "last_failed_at",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        }
+      ]
+    },
+    "sync_saved_credentials": {
+      "create_sql": "CREATE TABLE IF NOT EXISTS sync_saved_credentials ( sheikh_id INTEGER PRIMARY KEY, sync_id TEXT NOT NULL, encrypted_payload TEXT NOT NULL, updated_at TEXT NOT NULL );",
+      "columns": [
+        {
+          "name": "sheikh_id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "name": "sync_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "encrypted_payload",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        }
+      ]
+    },
+    "tajweed_rules": {
+      "create_sql": "CREATE TABLE IF NOT EXISTS tajweed_rules ( id INTEGER PRIMARY KEY AUTOINCREMENT, category_id TEXT, category_name TEXT NOT NULL, rule_name TEXT NOT NULL, details TEXT, example TEXT );",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "name": "category_id",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "category_name",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "rule_name",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "details",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "name": "example",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        }
+      ]
+    }
+  },
+  "indexes": {
+    "idx_appointments_date_student": {
+      "table": "reading_appointments",
+      "unique": false,
+      "create_sql": "CREATE INDEX IF NOT EXISTS idx_appointments_date_student ON reading_appointments(appointment_date, student_id);"
+    },
+    "idx_ijazahs_student": {
+      "table": "ijazahs",
+      "unique": false,
+      "create_sql": "CREATE INDEX IF NOT EXISTS idx_ijazahs_student ON ijazahs(student_id);"
+    },
+    "idx_ijazahs_sync_uuid": {
+      "table": "ijazahs",
+      "unique": true,
+      "create_sql": "CREATE UNIQUE INDEX IF NOT EXISTS idx_ijazahs_sync_uuid ON ijazahs(sync_uuid);"
+    },
+    "idx_reading_appointments_date": {
+      "table": "reading_appointments",
+      "unique": false,
+      "create_sql": "CREATE INDEX IF NOT EXISTS idx_reading_appointments_date ON reading_appointments(appointment_date);"
+    },
+    "idx_reading_appointments_status": {
+      "table": "reading_appointments",
+      "unique": false,
+      "create_sql": "CREATE INDEX IF NOT EXISTS idx_reading_appointments_status ON reading_appointments(status);"
+    },
+    "idx_reading_appointments_stu": {
+      "table": "reading_appointments",
+      "unique": false,
+      "create_sql": "CREATE INDEX IF NOT EXISTS idx_reading_appointments_stu ON reading_appointments(student_id);"
+    },
+    "idx_session_errors_student": {
+      "table": "session_errors",
+      "unique": false,
+      "create_sql": "CREATE INDEX IF NOT EXISTS idx_session_errors_student ON session_errors(student_id);"
+    },
+    "idx_sessions_date_id": {
+      "table": "sessions",
+      "unique": false,
+      "create_sql": "CREATE INDEX IF NOT EXISTS idx_sessions_date_id ON sessions(session_date DESC, id DESC);"
+    },
+    "idx_sessions_recent_feed": {
+      "table": "sessions",
+      "unique": false,
+      "create_sql": "CREATE INDEX IF NOT EXISTS idx_sessions_recent_feed ON sessions(session_date DESC, attendance_status, id DESC);"
+    },
+    "idx_sessions_revisit_resolved": {
+      "table": "sessions",
+      "unique": false,
+      "create_sql": "CREATE INDEX IF NOT EXISTS idx_sessions_revisit_resolved ON sessions(student_id, passage_status, revisit_resolved_status);"
+    },
+    "idx_sessions_sheikh": {
+      "table": "sessions",
+      "unique": false,
+      "create_sql": "CREATE INDEX IF NOT EXISTS idx_sessions_sheikh ON sessions(sheikh_id);"
+    },
+    "idx_sessions_student_att": {
+      "table": "sessions",
+      "unique": false,
+      "create_sql": "CREATE INDEX IF NOT EXISTS idx_sessions_student_att ON sessions(student_id, attendance_status);"
+    },
+    "idx_sessions_student_date": {
+      "table": "sessions",
+      "unique": false,
+      "create_sql": "CREATE INDEX IF NOT EXISTS idx_sessions_student_date ON sessions(student_id, session_date DESC);"
+    },
+    "idx_sessions_sync_uuid": {
+      "table": "sessions",
+      "unique": true,
+      "create_sql": "CREATE UNIQUE INDEX IF NOT EXISTS idx_sessions_sync_uuid ON sessions(sync_uuid);"
+    },
+    "idx_sheikhs_deleted": {
+      "table": "sheikhs",
+      "unique": false,
+      "create_sql": "CREATE INDEX IF NOT EXISTS idx_sheikhs_deleted ON sheikhs(is_deleted);"
+    },
+    "idx_sheikhs_sync_uuid": {
+      "table": "sheikhs",
+      "unique": true,
+      "create_sql": "CREATE UNIQUE INDEX IF NOT EXISTS idx_sheikhs_sync_uuid ON sheikhs(sync_uuid);"
+    },
+    "idx_student_khatmahs_stu": {
+      "table": "student_khatmahs",
+      "unique": false,
+      "create_sql": "CREATE INDEX IF NOT EXISTS idx_student_khatmahs_stu ON student_khatmahs(student_id);"
+    },
+    "idx_student_reading_paths_stu": {
+      "table": "student_reading_paths",
+      "unique": false,
+      "create_sql": "CREATE INDEX IF NOT EXISTS idx_student_reading_paths_stu ON student_reading_paths(student_id);"
+    },
+    "idx_student_teacher_hist": {
+      "table": "student_teacher_history",
+      "unique": false,
+      "create_sql": "CREATE INDEX IF NOT EXISTS idx_student_teacher_hist ON student_teacher_history(student_id);"
+    },
+    "idx_students_archive_batch": {
+      "table": "students",
+      "unique": false,
+      "create_sql": "CREATE INDEX IF NOT EXISTS idx_students_archive_batch ON students(assigned_sheikh_id, archive_batch_id);"
+    },
+    "idx_students_sheikh_deleted": {
+      "table": "students",
+      "unique": false,
+      "create_sql": "CREATE INDEX IF NOT EXISTS idx_students_sheikh_deleted ON students(assigned_sheikh_id, is_deleted);"
+    },
+    "idx_students_sheikh_number": {
+      "table": "students",
+      "unique": true,
+      "create_sql": "CREATE UNIQUE INDEX IF NOT EXISTS idx_students_sheikh_number ON students (assigned_sheikh_id, student_number);"
+    },
+    "idx_students_sync_uuid": {
+      "table": "students",
+      "unique": true,
+      "create_sql": "CREATE UNIQUE INDEX IF NOT EXISTS idx_students_sync_uuid ON students(sync_uuid);"
+    }
+  }
+}

@@ -509,7 +509,9 @@ def restore_database_from_backup(filename: str) -> Dict[str, Any]:
             c_post.execute("PRAGMA journal_mode=WAL;")
             c_post.execute("PRAGMA synchronous=NORMAL;")
             c_post.execute("PRAGMA foreign_keys=ON;")
+            from repositories.schema_reconciler import reconcile_schema
             from repositories.migrations import run_migrations, safe_vacuum_and_checkpoint
+            reconcile_schema(c_post, create_backup=False)
             run_migrations(c_post)
             safe_vacuum_and_checkpoint(c_post, force=False, min_freelist_bytes=131072)
             c_post.execute("PRAGMA wal_checkpoint(TRUNCATE);")
