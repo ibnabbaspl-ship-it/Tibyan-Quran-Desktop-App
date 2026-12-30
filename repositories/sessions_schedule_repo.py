@@ -919,7 +919,18 @@ def get_student_last_session(student_id: int) -> Optional[Dict[str, Any]]:
     if not latest_row:
         return None
     latest_dict = dict(latest_row)
-    effective_recitation_row = recitation_row or any_recitation_row
+
+    def _rec_sort_key(row):
+        if not row:
+            return ("", 0)
+        return (str(row["session_date"] or "").strip()[:10], int(row["id"] or 0))
+
+    # اختيار الأحدث تاريخياً دائماً بين جلسة الختمة الحالية وأحدث جلسة تلاوة فعلية للطالب
+    # لمنع حجب جلسة أحدث (مثلاً في الختمة الجديدة) بسبب انحراف current_khatmah_number إلى ختمة قديمة
+    if _rec_sort_key(any_recitation_row) > _rec_sort_key(recitation_row):
+        effective_recitation_row = any_recitation_row
+    else:
+        effective_recitation_row = recitation_row or any_recitation_row
     recitation_dict = dict(effective_recitation_row) if effective_recitation_row else None
 
     # التأكد من استكمال أرقام الجزء والحزب والربع الدقيق 100% بدلالة آخر آية وصل إليها الطالب

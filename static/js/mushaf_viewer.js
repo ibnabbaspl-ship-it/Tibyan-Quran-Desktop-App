@@ -31,6 +31,7 @@
     kuwaitCache: new Map(), // page -> api data
     tajweedCache: new Map(), // page -> api data
     albahesCache: new Map(), // "surah:ayah" -> api data
+    surahsCatalog: null, // [{id, name_arabic, ayah_count, page_start}]
     touchStartX: null,
   };
 
@@ -200,8 +201,12 @@
       btn.setAttribute('aria-checked', isAct ? 'true' : 'false');
     });
     if (monoBtn) {
-      monoBtn.textContent = mushafState.monoMode ? '⚫ أسود' : '🔴 ملوّن';
       monoBtn.classList.toggle('active-toggle', mushafState.monoMode);
+      const monoHint = mushafState.monoMode
+        ? 'الوضع الأسود النقي — انقر للعودة إلى المصحف الملوّن للقراءات'
+        : 'المصحف الملوّن للقراءات — انقر للتبديل إلى الأسود النقي';
+      monoBtn.title = monoHint;
+      monoBtn.setAttribute('aria-label', monoHint);
     }
     try {
       localStorage.setItem('tibyan_mushaf_paper', paperKey);
@@ -209,10 +214,122 @@
     } catch (e) {}
   }
 
+  async function ensureMushafSurahsCatalog() {
+    if (Array.isArray(mushafState.surahsCatalog) && mushafState.surahsCatalog.length === 114) {
+      return mushafState.surahsCatalog;
+    }
+    try {
+      const res = await fetch('/api/mushaf/surahs');
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.surahs) && data.surahs.length > 0) {
+          mushafState.surahsCatalog = data.surahs;
+          populateMushafSurahSelect();
+          return mushafState.surahsCatalog;
+        }
+      }
+    } catch (e) {}
+    return [];
+  }
+
+  function populateMushafSurahSelect() {
+    const sel = document.getElementById('mushafSurahSelect');
+    if (!sel || !Array.isArray(mushafState.surahsCatalog)) return;
+    if (sel.options.length === mushafState.surahsCatalog.length) return;
+    sel.innerHTML = mushafState.surahsCatalog
+      .map(s => `<option value="${s.id}">${s.id}. سورة ${escapeHtml(s.name_arabic)} (${s.ayah_count} آية)</option>`)
+      .join('');
+  }
+
+  function populateMushafAyahSelect(surahId, selectedAyah) {
+    const ayahSel = document.getElementById('mushafAyahSelect');
+    if (!ayahSel || !Array.isArray(mushafState.surahsCatalog)) return;
+    const surahObj = mushafState.surahsCatalog.find(s => Number(s.id) === Number(surahId));
+    const count = surahObj ? Number(surahObj.ayah_count) : 7;
+    if (Number(ayahSel.dataset.surahId) !== Number(surahId) || ayahSel.options.length !== count) {
+      let opts = '';
+      for (let i = 1; i <= count; i++) {
+        opts += `<option value="${i}">الآية ${i}</option>`;
+      }
+      ayahSel.innerHTML = opts;
+      ayahSel.dataset.surahId = String(surahId);
+    }
+    const clamped = Math.max(1, Math.min(Number(selectedAyah) || 1, count));
+    ayahSel.value = String(clamped);
+  }
+
+  function syncMushafNavSelects(pageData) {
+    const surahSel = document.getElementById('mushafSurahSelect');
+    if (!surahSel || !Array.isArray(mushafState.surahsCatalog) || !mushafState.surahsCatalog.length) return;
+    populateMushafSurahSelect();
+    let activeSurah = null;
+    let activeAyah = null;
+    const targetSid = resolveTargetSurahId(pageData);
+    const ayahs = (pageData && (pageData.ayahs || pageData.ayah_coords)) || [];
+    if (mushafState.targetAyah && ayahs.length) {
+      const match = ayahs.find(a =>
+        Number(a.ayah) === Number(mushafState.targetAyah) &&
+        (!targetSid || Number(a.surah) === targetSid)
+      );
+      if (match) {
+        activeSurah = Number(match.surah);
+        activeAyah = Number(match.ayah);
+      }
+    }
+    if (!activeSurah && ayahs.length) {
+      activeSurah = Number(ayahs[0].surah);
+      activeAyah = Number(ayahs[0].ayah) || 1;
+    }
+    if (!activeSurah && pageData && Array.isArray(pageData.surahs) && pageData.surahs.length) {
+      activeSurah = Number(pageData.surahs[0].id);
+      activeAyah = 1;
+    }
+    if (activeSurah) {
+      surahSel.value = String(activeSurah);
+      populateMushafAyahSelect(activeSurah, activeAyah || 1);
+    }
+  }
+
+  async function jumpMushafToSurahAyah(surahId, ayahNum) {
+    const sid = parseInt(surahId, 10);
+    const aid = parseInt(ayahNum, 10) || 1;
+    if (isNaN(sid) || sid < 1 || sid > 114) return;
+    try {
+      const res = await fetch(`/api/mushaf/locate?surah=${encodeURIComponent(sid)}&ayah=${encodeURIComponent(aid)}`);
+      if (!res.ok) return;
+      const loc = await res.json();
+      mushafState.page = clampPage(loc.page);
+      mushafState.targetSurah = Number(loc.surah);
+      mushafState.targetSurahName = loc.surah_name || null;
+      mushafState.targetAyah = Number(loc.ayah);
+      mushafState.selectedHotspotIdx = null;
+      mushafState.highlightedWord = null;
+      await renderCurrentView();
+    } catch (e) {
+      console.error('تعذر الانتقال إلى السورة/الآية:', e);
+    }
+  }
+
+  async function onMushafSurahSelectChange(surahVal) {
+    const sid = parseInt(surahVal, 10);
+    if (isNaN(sid) || sid < 1 || sid > 114) return;
+    populateMushafAyahSelect(sid, 1);
+    await jumpMushafToSurahAyah(sid, 1);
+  }
+
+  async function onMushafAyahSelectChange(ayahVal) {
+    const surahSel = document.getElementById('mushafSurahSelect');
+    const sid = parseInt(surahSel ? surahSel.value : (mushafState.targetSurah || 1), 10);
+    const aid = parseInt(ayahVal, 10) || 1;
+    if (isNaN(sid) || sid < 1 || sid > 114) return;
+    await jumpMushafToSurahAyah(sid, aid);
+  }
+
   function updateStatusBar(pageData) {
     const input = document.getElementById('mushafPageInput');
     const left = document.getElementById('mushafStatusLeft');
     if (input) input.value = mushafState.page;
+    syncMushafNavSelects(pageData);
     const surahsTxt = pageData && pageData.surahs && pageData.surahs.length
       ? pageData.surahs.map(s => `سورة ${s.name_arabic}`).join(' • ')
       : '';
@@ -1117,6 +1234,7 @@
     if (typeof window.tibyanSyncModalScrollLock === 'function') window.tibyanSyncModalScrollLock();
 
     applyPaperAndMono();
+    await ensureMushafSurahsCatalog();
     await renderCurrentView();
   }
 
@@ -1799,6 +1917,8 @@
   window.setMushafViewerMode = setMushafViewerMode;
   window.goToMushafPage = goToMushafPage;
   window.stepMushafPage = stepMushafPage;
+  window.onMushafSurahSelectChange = onMushafSurahSelectChange;
+  window.onMushafAyahSelectChange = onMushafAyahSelectChange;
   window.toggleMushafSpreadMode = toggleMushafSpreadMode;
   window.toggleKuwaitMonochrome = toggleKuwaitMonochrome;
   window.cycleMushafPaperTheme = cycleMushafPaperTheme;

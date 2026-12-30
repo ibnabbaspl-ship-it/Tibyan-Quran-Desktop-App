@@ -942,41 +942,95 @@ def get_albahes_verse_data(surah_input: Any, ayah_input: Any) -> Dict[str, Any]:
             conn.close()
         return {"found": False, "error": str(e)}
 
-def search_albahes(query: str, limit: int = 30) -> List[Dict[str, Any]]:
-    """بحث نصي سريع في القرآن الكريم باستخدام FTS في quran_albahes.db"""
-    if not query or not query.strip():
-        return []
+_ALBAHES_DIACRITICS_RE = re.compile(r'[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]')
+_ALBAHES_SEARCH_INDEX_CACHE: Optional[List[Tuple[int, str, int, str, str]]] = None
+
+def _normalize_albahes_search_text(text: str) -> str:
+    """تطبيع عربي ذكي للبحث القرآني: يوحّد الألفات والألف المقصورة والتاء المربوطة ويُزيل التشكيل مع الإبقاء على الهمزة المنفردة (ء)."""
+    if not text:
+        return ""
+    s = _ALBAHES_DIACRITICS_RE.sub("", text)
+    s = (
+        s.replace("أ", "ا")
+         .replace("إ", "ا")
+         .replace("آ", "ا")
+         .replace("ٱ", "ا")
+         .replace("ى", "ي")
+         .replace("ة", "ه")
+    )
+    return re.sub(r"\s+", " ", s).strip()
+
+def _get_albahes_search_index() -> List[Tuple[int, str, int, str, str]]:
+    """تحميل وتخزين فهرس آيات القرآن (6,236 آية) مرة واحدة في الذاكرة لبحث جزئي فائق السرعة (< 2ms)."""
+    global _ALBAHES_SEARCH_INDEX_CACHE
+    if _ALBAHES_SEARCH_INDEX_CACHE is not None:
+        return _ALBAHES_SEARCH_INDEX_CACHE
     conn = get_albahes_connection()
     if not conn:
         return []
     try:
-        clean_q = query.strip()
-        rows = conn.execute("""
+        surah_names = {
+            int(r["surahNo"]): r["surahName"]
+            for r in conn.execute("SELECT surahNo, surahName FROM surah_stats").fetchall()
+        }
+        voweled_map: Dict[Tuple[int, int], str] = {}
+        try:
+            ref_conn = get_reference_connection()
+            try:
+                for vr in ref_conn.execute(
+                    "SELECT surah_number, ayah_number, ayah_text FROM quran_mushaf WHERE ayah_number > 0"
+                ).fetchall():
+                    if vr["ayah_text"]:
+                        voweled_map[(int(vr["surah_number"]), int(vr["ayah_number"]))] = vr["ayah_text"]
+            finally:
+                ref_conn.close()
+        except Exception:
+            voweled_map = {}
 
-            SELECT surahNo, ayahNo, text_original
-
-            FROM ayah_fts
-
-            WHERE ayah_fts MATCH ?
-
-            LIMIT ?
-
-        """, (clean_q, limit)).fetchall()
-        results = []
+        rows = conn.execute(
+            "SELECT surahNo, ayahNo, text_original FROM ayah_fts ORDER BY CAST(surahNo AS INTEGER), CAST(ayahNo AS INTEGER)"
+        ).fetchall()
+        index = []
         for r in rows:
-            surah_info = conn.execute("SELECT surahName FROM surah_stats WHERE surahNo = ?", (r["surahNo"],)).fetchone()
-            results.append({
-                "surah_no": r["surahNo"],
-                "surah_name": surah_info["surahName"] if surah_info else f"سورة {r['surahNo']}",
-                "ayah_no": r["ayahNo"],
-                "text": r["text_original"]
-            })
-        conn.close()
-        return results
+            s_no = int(r["surahNo"])
+            a_no = int(r["ayahNo"])
+            orig = r["text_original"] or ""
+            display_text = voweled_map.get((s_no, a_no)) or orig
+            index.append((s_no, surah_names.get(s_no, f"سورة {s_no}"), a_no, display_text, _normalize_albahes_search_text(orig)))
+        _ALBAHES_SEARCH_INDEX_CACHE = index
+        return index
     except Exception as e:
-        print("FTS search error:", e)
-        conn.close()
+        print("Albahes search index error:", e)
         return []
+    finally:
+        conn.close()
+
+def search_albahes(query: str, limit: int = 30) -> List[Dict[str, Any]]:
+    """بحث نصي ذكي في القرآن الكريم يشمل الكلمة المجردة والمتصلة بالسوابق واللواحق مع الحفاظ على دقة الهمزة (ء)."""
+    if not query or not query.strip():
+        return []
+    norm_q = _normalize_albahes_search_text(query)
+    if not norm_q:
+        return []
+    index = _get_albahes_search_index()
+    if not index:
+        return []
+    exact_matches: List[Dict[str, Any]] = []
+    partial_matches: List[Dict[str, Any]] = []
+    padded_q = f" {norm_q} "
+    for s_no, s_name, a_no, orig, norm_text in index:
+        if norm_q in norm_text:
+            item = {
+                "surah_no": s_no,
+                "surah_name": s_name,
+                "ayah_no": a_no,
+                "text": orig,
+            }
+            if padded_q in f" {norm_text} ":
+                exact_matches.append(item)
+            else:
+                partial_matches.append(item)
+    return (exact_matches + partial_matches)[:max(1, int(limit or 30))]
 
 def get_all_quran_surahs() -> List[Dict[str, Any]]:
     """استرجاع قائمة سور القرآن الكريم الـ 114 كاملة من القاعدة المرجعية"""

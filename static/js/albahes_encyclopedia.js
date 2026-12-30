@@ -635,6 +635,28 @@ function onAlbahesAyahChange(ayahNo) {
   loadAlbahesVerse(albahesState.currentSurah, parseInt(ayahNo));
 }
 
+function highlightAlbahesSearchMatch(text, query) {
+  const safeText = escapeHtml(text || '');
+  const cleanQ = String(query || '')
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
+    .trim();
+  if (!cleanQ) return safeText;
+  const diac = '[\\u0610-\\u061A\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]*';
+  const pattern = Array.from(cleanQ).map(ch => {
+    if ('اأإآٱ'.includes(ch)) return `[اأإآٱ]${diac}`;
+    if ('ىي'.includes(ch)) return `[ىي]${diac}`;
+    if ('ةه'.includes(ch)) return `[ةه]${diac}`;
+    if (/\s/.test(ch)) return '\\s+';
+    return ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + diac;
+  }).join('');
+  try {
+    const rx = new RegExp(`(${pattern})`, 'g');
+    return safeText.replace(rx, '<mark class="albahes-search-mark">$1</mark>');
+  } catch (e) {
+    return safeText;
+  }
+}
+
 async function executeAlbahesSearch() {
   const input = document.getElementById('albahesSearchInput');
   const resultsContainer = document.getElementById('albahesSearchResultsContainer');
@@ -647,13 +669,19 @@ async function executeAlbahesSearch() {
   resultsContainer.style.display = 'block';
   resultsContainer.innerHTML = '<div style="color:#93c5fd; padding:0.4rem;">جاري البحث السريع...</div>';
   try {
-    const res = await fetch(`/api/albahes/search?q=${encodeURIComponent(query)}&limit=15`);
+    const res = await fetch(`/api/albahes/search?q=${encodeURIComponent(query)}&limit=100`);
     const data = await res.json();
     if (!data.results || data.results.length === 0) {
       resultsContainer.innerHTML = '<div style="color:#94a3b8; padding:0.4rem;">لا توجد نتائج مطابقة لبحثك.</div>';
       return;
     }
-    resultsContainer.innerHTML = data.results.map(r => `
+    const headerHtml = `
+      <div class="albahes-search-results-head">
+        <span>🔎 نتائج البحث عن «${escapeHtml(query)}» (${data.results.length})</span>
+        <button type="button" class="albahes-search-results-close" onclick="document.getElementById('albahesSearchResultsContainer').style.display='none'" title="إخفاء نتائج البحث" aria-label="إخفاء نتائج البحث">✕</button>
+      </div>
+    `;
+    resultsContainer.innerHTML = headerHtml + data.results.map(r => `
 
       <div class="albahes-search-item" onclick="onSelectAlbahesSearchResult(${r.surah_no}, ${r.ayah_no})">
 
@@ -661,7 +689,7 @@ async function executeAlbahesSearch() {
 
           <span style="color: var(--gold-accent); font-weight: 700; white-space: nowrap;">📖 ${escapeHtml(r.surah_name)} <span style="font-size: 0.78rem; opacity: 0.85;">(${r.ayah_no})</span></span>
 
-          <span class="font-quran-read" style="font-size: 1.05rem; line-height: 1.5;">${escapeHtml(r.text)}</span>
+          <span class="font-quran-read" style="font-size: 1.05rem; line-height: 1.5;">${highlightAlbahesSearchMatch(r.text, query)}</span>
 
         </span>
 

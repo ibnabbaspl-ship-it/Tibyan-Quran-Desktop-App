@@ -259,5 +259,42 @@ class TestKuwaitHotspotsIntegrity(unittest.TestCase):
                     overlaps.append((page, i, round(bands[i][1], 3), round(bands[i + 1][0], 3)))
         self.assertEqual(overlaps, [], f'Found overlapping ayah highlight bands: {overlaps[:10]}')
 
+    def test_07_hotspots_within_page_bounds_and_p560_aligned(self):
+        """Ensure all kuwait_hotspots stay strictly inside 1024x1656 and P560 (At-Tahrim) aligns with exact ayahs."""
+        KUWAIT_BASE_W, KUWAIT_BASE_H = 1024.0, 1656.0
+        AYAH_BASE_W, AYAH_BASE_H = 1350.0, 2156.0
+        oob = []
+        for r in self.rows:
+            x, y, w, h = float(r['x']), float(r['y']), float(r['w']), float(r['h'])
+            if x < 0 or y < 0 or w <= 0 or h <= 0 or (x + w) > KUWAIT_BASE_W + 0.5 or (y + h) > KUWAIT_BASE_H + 0.5:
+                oob.append((r['page'], r['word_order'], r['word_text'], x, y, w, h))
+        self.assertEqual(oob, [], f'Found out-of-bounds kuwait_hotspots: {oob[:10]}')
+
+        # Verify Page 560 (At-Tahrim) hotspots map cleanly to their exact ayahs (including #5 وجبريل -> 66:4)
+        coords = self.con.execute(
+            'SELECT surah, ayah, segs_json FROM kuwait_ayah_coords WHERE page=560'
+        ).fetchall()
+        expected_p560 = {1: (66, 1), 2: (66, 2), 3: (66, 3), 4: (66, 4), 5: (66, 4), 6: (66, 5), 7: (66, 3)}
+        p560_rows = self.con.execute(
+            'SELECT word_order, x, y, w, h FROM kuwait_hotspots WHERE page=560 ORDER BY word_order'
+        ).fetchall()
+        self.assertEqual(len(p560_rows), 7)
+        for sp in p560_rows:
+            hx1 = (sp['x'] / KUWAIT_BASE_W) * AYAH_BASE_W
+            hy1 = (sp['y'] / KUWAIT_BASE_H) * AYAH_BASE_H
+            hx2 = ((sp['x'] + sp['w']) / KUWAIT_BASE_W) * AYAH_BASE_W
+            hy2 = ((sp['y'] + sp['h']) / KUWAIT_BASE_H) * AYAH_BASE_H
+            best_overlap = 0.0
+            matched = None
+            for row in coords:
+                for seg in json.loads(row['segs_json'] or '[]'):
+                    sx1, sy1 = seg['x'], seg['y']
+                    sx2, sy2 = sx1 + seg['w'], sy1 + seg['h']
+                    area = max(0.0, min(hx2, sx2) - max(hx1, sx1)) * max(0.0, min(hy2, sy2) - max(hy1, sy1))
+                    if area > best_overlap:
+                        best_overlap = area
+                        matched = (row['surah'], row['ayah'])
+            self.assertEqual(matched, expected_p560[sp['word_order']], f"P560 #{sp['word_order']} mapped to {matched}")
+
 if __name__ == '__main__':
     unittest.main()

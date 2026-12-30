@@ -4,23 +4,30 @@
 <div id="mushafFullViewerModal" class="mushaf-modal-overlay hidden" hidden aria-hidden="true" role="dialog" aria-label="مصحف التبيان الجامع للقراءات العشر">
   <div class="mushaf-toolbar">
     <div class="mushaf-toolbar-group">
-      <span class="mushaf-brand-title">📖 مصحف التبيان الجامع</span>
       <div class="mushaf-mode-tabs" role="tablist">
-        <button type="button" id="btnMushafModeKuwait" class="mushaf-mode-btn active" onclick="setMushafViewerMode('kuwait')" title="مصحف القراءات العشر الملوّن (الوجه الكامل بلا اقتطاع)">📖 المصحف الملوّن</button>
+        <button type="button" id="btnMushafModeKuwait" class="mushaf-mode-btn active" onclick="setMushafViewerMode('kuwait')" title="مصحف القراءات العشر الملوّن (الوجه الكامل بلا اقتطاع)">📖 مصحف القراءات</button>
         <button type="button" id="btnMushafModeTajweed" class="mushaf-mode-btn" onclick="setMushafViewerMode('tajweed')" title="وضع النص العثماني الملوّن بأحكام التجويد">🎨 التجويد الملوّن</button>
       </div>
     </div>
 
     <div class="mushaf-toolbar-group mushaf-nav-controls">
-      <button type="button" class="mushaf-btn" onclick="stepMushafPage(-1)" title="الصفحة السابقة (السهم الأيمن)">▶ السابقة</button>
+      <select id="mushafSurahSelect" class="mushaf-nav-select mushaf-surah-select" onchange="onMushafSurahSelectChange(this.value)" aria-label="اختر السورة" title="الانتقال السريع إلى السورة"></select>
+      <select id="mushafAyahSelect" class="mushaf-nav-select mushaf-ayah-select" onchange="onMushafAyahSelectChange(this.value)" aria-label="اختر الآية" title="الانتقال السريع إلى الآية"></select>
+      <button type="button" class="mushaf-btn mushaf-icon-btn" onclick="stepMushafPage(-1)" title="الصفحة السابقة (السهم الأيمن)" aria-label="الصفحة السابقة">▶</button>
       <input type="number" id="mushafPageInput" class="mushaf-page-input" min="1" max="604" value="1" onchange="goToMushafPage(this.value)" aria-label="رقم صفحة المصحف">
-      <span class="mushaf-page-total">/ 604</span>
-      <button type="button" class="mushaf-btn" onclick="stepMushafPage(1)" title="الصفحة التالية (السهم الأيسر)">التالية ◀</button>
+      <button type="button" class="mushaf-btn mushaf-icon-btn" onclick="stepMushafPage(1)" title="الصفحة التالية (السهم الأيسر)" aria-label="الصفحة التالية">◀</button>
     </div>
 
     <div class="mushaf-toolbar-group">
-      <button type="button" id="btnMushafSpread" class="mushaf-btn" onclick="toggleMushafSpreadMode()" title="التبديل بين عرض وجه واحد وعرض وجهين متقابلين">📖 وجهان</button>
-      <button type="button" id="btnMushafMono" class="mushaf-btn" onclick="toggleKuwaitMonochrome()" title="التبديل بين المصحف الملوّن للقراءات والأسود النقي">🔴 ملوّن</button>
+      <button type="button" id="btnMushafSpread" class="mushaf-btn mushaf-icon-btn" onclick="toggleMushafSpreadMode()" title="التبديل بين عرض وجه واحد وعرض وجهين متقابلين" aria-label="عرض وجهين متقابلين">
+        <svg class="mushaf-spread-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H10a2 2 0 0 1 2 2v14.5a1.5 1.5 0 0 0-1.5-1.5H4.5A2.5 2.5 0 0 1 2 15.5v-10z"/>
+          <path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H14a2 2 0 0 0-2 2v14.5a1.5 1.5 0 0 1 1.5-1.5h6A2.5 2.5 0 0 0 22 15.5v-10z"/>
+        </svg>
+      </button>
+      <button type="button" id="btnMushafMono" class="mushaf-btn mushaf-icon-btn" onclick="toggleKuwaitMonochrome()" title="المصحف الملوّن للقراءات — انقر للتبديل إلى الأسود النقي" aria-label="تبديل تلوين القراءات">
+        <span class="mushaf-mono-dot" aria-hidden="true"></span>
+      </button>
       <button type="button" id="btnMushafFontDown" class="mushaf-btn hidden" onclick="adjustMushafTextSize(-0.15)" title="تصغير الخط">A-</button>
       <button type="button" id="btnMushafFontUp" class="mushaf-btn hidden" onclick="adjustMushafTextSize(0.15)" title="تكبير الخط">A+</button>
       <button type="button" id="btnMushafScholarlyToggle" class="mushaf-btn" onclick="toggleMushafScholarlyDrawer()" title="إظهار أو إخفاء الدرج العلمي (القراءات، الشواهد، الغريب، المتشابهات)">📚 الدرج العلمي</button>
@@ -28,7 +35,7 @@
         <span class="tibyan-theme-swatch-dot" id="mushafPaperTriggerDot" style="background:#f6efe0;width:14px;height:14px;"></span>
         <span id="mushafPaperTriggerLabel">كريمي</span>
       </button>
-      <button type="button" class="mushaf-btn mushaf-btn-close" onclick="closeMushafViewer()" title="إغلاق (Esc)">✕ إغلاق</button>
+      <button type="button" class="mushaf-btn mushaf-btn-close mushaf-icon-btn" onclick="closeMushafViewer()" title="إغلاق (Esc)" aria-label="إغلاق">✕</button>
     </div>
   </div>
 

@@ -2127,11 +2127,19 @@ async function onSessSheikhChanged() {
 }
 
 function populateSheikhSelectors(preserveSheikhId) {
-  const targetSheikhId = preserveSheikhId || appState.activeSheikhId;
   const headerSheikhSelect = document.getElementById('headerSheikhSelect');
   const sessSheikhSelect = document.getElementById('sessSheikhSelect');
   const editSheikhSelect = document.getElementById('editSessionSheikhId');
   const modalIjazahSheikhSelect = document.getElementById('modalIjazahSheikhId');
+  const targetSheikhId = preserveSheikhId
+    || appState.activeSheikhId
+    || (sessSheikhSelect && sessSheikhSelect.value)
+    || (headerSheikhSelect && headerSheikhSelect.value)
+    || sessionStorage.getItem('activeSheikhId')
+    || null;
+  const hasValidTarget = Boolean(targetSheikhId && appState.sheikhs.some(s => String(s.id) === String(targetSheikhId)));
+  const resolvedSheikhStr = hasValidTarget ? String(targetSheikhId) : '';
+  const resolvedSheikhNum = hasValidTarget ? (parseInt(targetSheikhId, 10) || targetSheikhId) : null;
   const buildSheikhOptions = (placeholder) => {
     let html = `<option value="">${placeholder}</option>`;
     appState.sheikhs.forEach(s => {
@@ -2142,16 +2150,16 @@ function populateSheikhSelectors(preserveSheikhId) {
     return html;
   };
 
-  // عند تشغيل البرنامج تكون الحقول كلها مصفرة بما فيها حقل الشيخ
+  // الحفاظ على المقرئ المفعّل أثناء استمرار الدرس (ولا يُصفّر إلا إذا لم يكن هناك مقرئ مفعّل)
   if (headerSheikhSelect) {
     headerSheikhSelect.innerHTML = buildSheikhOptions('-- اختر الشيخ المقرئ --');
-    headerSheikhSelect.value = '';
+    headerSheikhSelect.value = resolvedSheikhStr;
   }
   if (sessSheikhSelect) {
     sessSheikhSelect.innerHTML = buildSheikhOptions('اختر الشيخ المقرئ');
-    sessSheikhSelect.value = '';
-    appState.activeSheikhId = null;
-    if (typeof updateSessSheikhUI === 'function') updateSessSheikhUI(null);
+    sessSheikhSelect.value = resolvedSheikhStr;
+    appState.activeSheikhId = resolvedSheikhNum;
+    if (typeof updateSessSheikhUI === 'function') updateSessSheikhUI(resolvedSheikhNum);
   }
   if (editSheikhSelect) {
     editSheikhSelect.innerHTML = buildSheikhOptions('-- اختر الشيخ المقرئ --');

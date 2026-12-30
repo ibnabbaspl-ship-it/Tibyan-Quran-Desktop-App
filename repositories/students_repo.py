@@ -198,7 +198,11 @@ def _compute_student_k_j(cursor: sqlite3.Cursor, student_id: int) -> Tuple[int, 
     jr = cursor.fetchone()
     ij_table_count = int(jr[0]) if jr else 0
     j_count = max(ij_table_count, khatmah_ijazah_count)
-    curr_k_num = in_progress_num if in_progress_num is not None else (max_num + 1 if max_num > 0 else 1)
+    min_next = completed_count + 1
+    if in_progress_num is not None:
+        curr_k_num = max(min_next, in_progress_num)
+    else:
+        curr_k_num = max(min_next, max_num + 1 if max_num > 0 else 1)
     return completed_count, j_count, curr_k_num
 
 def _extract_two_digit_year(date_val: Any, fallback: str) -> str:

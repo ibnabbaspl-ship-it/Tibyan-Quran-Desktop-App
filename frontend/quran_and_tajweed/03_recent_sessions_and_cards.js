@@ -150,7 +150,29 @@ function renderRecentSessionsList() {
     return hasTodaySessions ? isToday : true;
   });
 
-  // ترتيب العرض الطبقي المعتمد: أولاً الذين قرأوا (0) ثم أصحاب الأعذار (1) ثم الغياب (2)
+  // تحويل وقت الجلسة (24 ساعة أو 12 ساعة ص/م) إلى ثوانٍ للمقارنة الزمنية الدقيقة
+  const parseSessionTimeSec = (s) => {
+    const raw = String((s && (s.end_time || s.start_time)) || '').trim();
+    if (!raw) return -1;
+    const m = raw.match(/(\d{1,2})\s*:\s*(\d{2})(?:\s*:\s*(\d{2}))?/);
+    if (!m) return -1;
+    let hh = parseInt(m[1], 10);
+    const mm = parseInt(m[2], 10);
+    const ss = m[3] ? parseInt(m[3], 10) : 0;
+    const isPM = /(?:م|PM)/i.test(raw);
+    const isAM = /(?:ص|AM)/i.test(raw);
+    if (isPM && hh < 12) hh += 12;
+    else if (isAM && hh === 12) hh = 0;
+    return (hh * 3600) + (mm * 60) + ss;
+  };
+  const normArNameForSort = (s) => String((s && s.student_name) || '')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .trim();
+
+  // الترتيب المعتمد (الخيار 1): التاريخ (الأحدث) -> الحالة (الحضور، العذر، الغياب) ->
+  // داخل الحضور: وقت القراءة الفعلي تنازلياً (آخر من قرأ في الأعلى، ثم created_at، ثم id)
+  // داخل الأعذار والغياب: أبجدياً حسب اسم الطالب (أ -> ي)
   filtered.sort((a, b) => {
     const dateDiff = (b.session_date || '').localeCompare(a.session_date || '');
     if (dateDiff !== 0) return dateDiff;
@@ -161,8 +183,22 @@ function renderRecentSessionsList() {
       if (isExcused) return 1;
       return 2;
     };
-    const weightDiff = getStatusWeight(a) - getStatusWeight(b);
-    if (weightDiff !== 0) return weightDiff;
+    const wA = getStatusWeight(a);
+    const wB = getStatusWeight(b);
+    if (wA !== wB) return wA - wB;
+
+    if (wA === 0) {
+      const tA = parseSessionTimeSec(a);
+      const tB = parseSessionTimeSec(b);
+      if (tA !== tB) return tB - tA;
+      const cA = String(a.created_at || '');
+      const cB = String(b.created_at || '');
+      if (cA !== cB) return cB.localeCompare(cA);
+      return (b.id || 0) - (a.id || 0);
+    }
+
+    const nameDiff = normArNameForSort(a).localeCompare(normArNameForSort(b), 'ar', { sensitivity: 'base' });
+    if (nameDiff !== 0) return nameDiff;
     return (b.id || 0) - (a.id || 0);
   });
   if (filtered.length === 0) {
@@ -303,6 +339,16 @@ function renderRecentSessionsList() {
         ${s.revisit_notes ? `<div class="recent-session-revisit-box">⚠️ <strong>موضع الإعادة والتثبيت المطلوب:</strong> ${s.revisit_notes}</div>` : ''}
 
         ${s.tajweed_errors_text ? `<div class="recent-session-errors">🎯 <strong>الأخطاء والملاحظات:</strong> ${s.tajweed_errors_text}</div>` : ''}
+
+        ${s.audio_note_path ? `
+          <div class="recent-session-audio-box">
+            <div class="recent-session-audio-head">
+              <span>🎙️ <strong>التصحيح الصوتي للجلسة:</strong></span>
+              <a href="/api/sessions/${s.id}/audio-note" download="تصحيح_جلسة_${s.id}.webm" class="recent-session-audio-dl" title="تنزيل المقطع الصوتي">⬇️ تنزيل</a>
+            </div>
+            <audio controls preload="none" src="/api/sessions/${s.id}/audio-note"></audio>
+          </div>
+        ` : ''}
 
         ${(isPresent && (s.start_time || s.duration_display)) ? `
           <div class="session-timing-strip" title="البداية: ${escapeHtml(s.start_time || '--')} | النهاية: ${escapeHtml(s.end_time || '--')} | المدة: ${escapeHtml(s.duration_display || (s.duration_minutes ? s.duration_minutes + ' د' : '--'))}">

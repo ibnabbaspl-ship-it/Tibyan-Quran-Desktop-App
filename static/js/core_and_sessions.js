@@ -2451,6 +2451,9 @@ function hasUnsavedSessionChanges() {
 async function resetSessionFormToInitialDefault(showFeedback = false, preserveSheikh = false) {
 
   // 1. إعادة اختيار الطالب إلى: -- اختر الطالب --
+  if (typeof clearSessionVoiceRecording === 'function') {
+    clearSessionVoiceRecording();
+  }
   const studentSelect = document.getElementById('sessStudentSelect');
   if (studentSelect) {
     studentSelect.value = '';
@@ -2461,7 +2464,10 @@ async function resetSessionFormToInitialDefault(showFeedback = false, preserveSh
   const sessSheikh = document.getElementById('sessSheikhSelect');
   const headerSheikh = document.getElementById('headerSheikhSelect');
   if (preserveSheikh) {
-    const activeSheikhId = (sessSheikh && sessSheikh.value) || appState.activeSheikhId || (headerSheikh && headerSheikh.value);
+    const activeSheikhId = (sessSheikh && sessSheikh.value)
+      || appState.activeSheikhId
+      || (headerSheikh && headerSheikh.value)
+      || sessionStorage.getItem('activeSheikhId');
     if (activeSheikhId) {
       const parsedId = parseInt(activeSheikhId) || activeSheikhId;
       appState.activeSheikhId = parsedId;
@@ -2601,6 +2607,236 @@ async function resetSessionFormToInitialDefault(showFeedback = false, preserveSh
 }
 
 window.resetSessionFormToInitialDefault = resetSessionFormToInitialDefault;
+
+// ============================================================================
+// أدوات الإملاء الصوتي وتسجيل التصحيح الصوتي في قسم الضبط والملاحظات
+// ============================================================================
+const sessionVoiceState = {
+  speechRec: null,
+  mediaRec: null,
+  mediaStream: null,
+  pendingBlob: null,
+  pendingMime: 'audio/webm',
+  pendingUrl: null,
+  timerId: null,
+  elapsedSec: 0,
+};
+
+function _formatVoiceDuration(sec) {
+  const m = String(Math.floor(sec / 60)).padStart(2, '0');
+  const s = String(sec % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+function _setSessionVoiceStatus(msg, isError = false) {
+  const el = document.getElementById('sessionVoiceStatus');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.classList.toggle('is-error', Boolean(isError));
+}
+
+function toggleSessionDictation() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const btn = document.getElementById('btnSessionDictate');
+  const lbl = document.getElementById('btnSessionDictateLabel');
+  const area = document.getElementById('tajweedErrorsArea');
+  if (!SR) {
+    _setSessionVoiceStatus('الإملاء الصوتي غير مدعوم في هذا المتصفح (يمكنك استخدام التسجيل الصوتي المحلي).', true);
+    if (typeof showToast === 'function') {
+      showToast('الإملاء الصوتي غير مدعوم في هذا المتصفح — يمكنك استخدام التسجيل الصوتي المحلي', 'warning');
+    }
+    return;
+  }
+  if (sessionVoiceState.speechRec) {
+    try { sessionVoiceState.speechRec.stop(); } catch (e) {}
+    sessionVoiceState.speechRec = null;
+    if (btn) btn.classList.remove('is-active');
+    if (lbl) lbl.textContent = 'إملاء صوتي';
+    _setSessionVoiceStatus('تم إيقاف الإملاء الصوتي.');
+    return;
+  }
+  try {
+    const rec = new SR();
+    rec.lang = 'ar-SA';
+    rec.continuous = true;
+    rec.interimResults = false;
+    rec.onresult = (ev) => {
+      if (!area) return;
+      let added = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        if (ev.results[i].isFinal) {
+          added += ev.results[i][0].transcript + ' ';
+        }
+      }
+      const clean = added.trim();
+      if (clean) {
+        const cur = area.value.trim();
+        area.value = cur ? `${cur}، ${clean}` : clean;
+        area.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    };
+    rec.onerror = (ev) => {
+      sessionVoiceState.speechRec = null;
+      if (btn) btn.classList.remove('is-active');
+      if (lbl) lbl.textContent = 'إملاء صوتي';
+      const msg = (ev && ev.error === 'not-allowed')
+        ? 'تم رفض إذن الميكروفون — يرجى السماح بالوصول للميكروفون.'
+        : 'تعذر الإملاء الصوتي (تحقق من الاتصال والميكروفون).';
+      _setSessionVoiceStatus(msg, true);
+    };
+    rec.onend = () => {
+      sessionVoiceState.speechRec = null;
+      if (btn) btn.classList.remove('is-active');
+      if (lbl) lbl.textContent = 'إملاء صوتي';
+    };
+    sessionVoiceState.speechRec = rec;
+    rec.start();
+    if (btn) btn.classList.add('is-active');
+    if (lbl) lbl.textContent = 'إيقاف الإملاء';
+    _setSessionVoiceStatus('جاري الاستماع للإملاء الصوتي...');
+  } catch (e) {
+    sessionVoiceState.speechRec = null;
+    _setSessionVoiceStatus('تعذر تشغيل الإملاء الصوتي.', true);
+  }
+}
+
+async function toggleSessionVoiceRecord() {
+  const btn = document.getElementById('btnSessionVoiceRec');
+  const lbl = document.getElementById('btnSessionVoiceRecLabel');
+  const timerEl = document.getElementById('sessionVoiceTimer');
+  if (sessionVoiceState.mediaRec && sessionVoiceState.mediaRec.state === 'recording') {
+    sessionVoiceState.mediaRec.stop();
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+    _setSessionVoiceStatus('التسجيل الصوتي غير مدعوم في هذا المتصفح.', true);
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const chunks = [];
+    const mr = new MediaRecorder(stream);
+    sessionVoiceState.mediaRec = mr;
+    sessionVoiceState.mediaStream = stream;
+    sessionVoiceState.elapsedSec = 0;
+    if (timerEl) {
+      timerEl.textContent = '00:00';
+      timerEl.classList.remove('hidden');
+    }
+    if (sessionVoiceState.timerId) clearInterval(sessionVoiceState.timerId);
+    sessionVoiceState.timerId = setInterval(() => {
+      sessionVoiceState.elapsedSec += 1;
+      if (timerEl) timerEl.textContent = _formatVoiceDuration(sessionVoiceState.elapsedSec);
+    }, 1000);
+    if (btn) btn.classList.add('is-active');
+    if (lbl) lbl.textContent = 'إيقاف التسجيل';
+    _setSessionVoiceStatus('جاري تسجيل التصحيح الصوتي...');
+
+    mr.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+    };
+    mr.onstop = () => {
+      if (sessionVoiceState.timerId) {
+        clearInterval(sessionVoiceState.timerId);
+        sessionVoiceState.timerId = null;
+      }
+      stream.getTracks().forEach(t => t.stop());
+      sessionVoiceState.mediaRec = null;
+      sessionVoiceState.mediaStream = null;
+      if (btn) btn.classList.remove('is-active');
+      if (lbl) lbl.textContent = 'تسجيل تصحيح صوتي';
+
+      if (!chunks.length) {
+        if (timerEl) timerEl.classList.add('hidden');
+        return;
+      }
+      const mime = mr.mimeType || 'audio/webm';
+      const blob = new Blob(chunks, { type: mime });
+      if (sessionVoiceState.pendingUrl) URL.revokeObjectURL(sessionVoiceState.pendingUrl);
+      const url = URL.createObjectURL(blob);
+      sessionVoiceState.pendingBlob = blob;
+      sessionVoiceState.pendingMime = mime;
+      sessionVoiceState.pendingUrl = url;
+
+      const wrap = document.getElementById('sessionVoicePlayerWrap');
+      const audioEl = document.getElementById('sessionVoiceAudioEl');
+      const dlBtn = document.getElementById('btnSessionVoiceDownload');
+      if (audioEl) audioEl.src = url;
+      if (dlBtn) {
+        const ext = mime.includes('ogg') ? 'ogg' : mime.includes('mp4') ? 'm4a' : 'webm';
+        dlBtn.href = url;
+        dlBtn.download = `تصحيح_صوتي.${ext}`;
+      }
+      if (wrap) wrap.classList.remove('hidden');
+      _setSessionVoiceStatus('✓ جاهز — سيُحفظ المقطع تلقائياً عند حفظ الجلسة.');
+    };
+    mr.start();
+  } catch (e) {
+    sessionVoiceState.mediaRec = null;
+    _setSessionVoiceStatus('تعذر الوصول للميكروفون — تحقق من أذونات الجهاز.', true);
+  }
+}
+
+function clearSessionVoiceRecording() {
+  if (sessionVoiceState.speechRec) {
+    try { sessionVoiceState.speechRec.stop(); } catch (e) {}
+    sessionVoiceState.speechRec = null;
+  }
+  if (sessionVoiceState.mediaRec && sessionVoiceState.mediaRec.state === 'recording') {
+    try { sessionVoiceState.mediaRec.stop(); } catch (e) {}
+  }
+  if (sessionVoiceState.mediaStream) {
+    sessionVoiceState.mediaStream.getTracks().forEach(t => t.stop());
+    sessionVoiceState.mediaStream = null;
+  }
+  if (sessionVoiceState.timerId) {
+    clearInterval(sessionVoiceState.timerId);
+    sessionVoiceState.timerId = null;
+  }
+  if (sessionVoiceState.pendingUrl) {
+    URL.revokeObjectURL(sessionVoiceState.pendingUrl);
+    sessionVoiceState.pendingUrl = null;
+  }
+  sessionVoiceState.pendingBlob = null;
+  const wrap = document.getElementById('sessionVoicePlayerWrap');
+  const audioEl = document.getElementById('sessionVoiceAudioEl');
+  const timerEl = document.getElementById('sessionVoiceTimer');
+  const dictBtn = document.getElementById('btnSessionDictate');
+  const dictLbl = document.getElementById('btnSessionDictateLabel');
+  const recBtn = document.getElementById('btnSessionVoiceRec');
+  const recLbl = document.getElementById('btnSessionVoiceRecLabel');
+  if (audioEl) { audioEl.pause(); audioEl.removeAttribute('src'); audioEl.load(); }
+  if (wrap) wrap.classList.add('hidden');
+  if (timerEl) { timerEl.textContent = '00:00'; timerEl.classList.add('hidden'); }
+  if (dictBtn) dictBtn.classList.remove('is-active');
+  if (dictLbl) dictLbl.textContent = 'إملاء صوتي';
+  if (recBtn) recBtn.classList.remove('is-active');
+  if (recLbl) recLbl.textContent = 'تسجيل تصحيح صوتي';
+  _setSessionVoiceStatus('');
+}
+
+async function uploadPendingSessionAudio(sessionId) {
+  if (!sessionId || !sessionVoiceState.pendingBlob) return false;
+  try {
+    const res = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/audio-note`, {
+      method: 'POST',
+      headers: { 'Content-Type': sessionVoiceState.pendingMime || 'audio/webm' },
+      body: sessionVoiceState.pendingBlob,
+    });
+    if (res.ok) {
+      clearSessionVoiceRecording();
+      return true;
+    }
+  } catch (e) {
+    console.warn('تعذر رفع الملاحظة الصوتية للجلسة:', e);
+  }
+  return false;
+}
+
+window.toggleSessionDictation = toggleSessionDictation;
+window.toggleSessionVoiceRecord = toggleSessionVoiceRecord;
+window.clearSessionVoiceRecording = clearSessionVoiceRecording;
+window.uploadPendingSessionAudio = uploadPendingSessionAudio;
 
 /* =========================================================
    نظام توقيت جلسات التسميع المباشر (Live Session Timer Engine)
@@ -3329,11 +3565,10 @@ function initSessionFormEvents() {
       recModalEl.style.display = 'none';
       recModalEl.classList.remove('active');
     }
-    const studentId = document.getElementById('sessStudentSelect').value;
-    if (!studentId) {
-      showToast('يرجى اختيار الطالب أولاً', 'error');
+    if (!requireActiveSessionStudent('حفظ الجلسة وتوثيقها')) {
       return;
     }
+    const studentId = document.getElementById('sessStudentSelect').value;
     if (appState.activeSessionStudentId && String(appState.activeSessionStudentId) !== String(studentId)) {
       showToast('⚠️ تعارض في تحديد الطالب النشط: يرجى إعادة اختيار الطالب المقصود قبل الحفظ.', 'error', 6000);
       return;
@@ -3529,6 +3764,9 @@ function initSessionFormEvents() {
           recModalSave.style.display = 'none';
           recModalSave.classList.remove('active');
         }
+        if (respData && respData.id && typeof uploadPendingSessionAudio === 'function') {
+          await uploadPendingSessionAudio(respData.id);
+        }
         clearSessionFormDraft();
         appState.activeAppointmentId = null;
         const pending = appState.pendingUnsavedAction;
@@ -3674,6 +3912,39 @@ function validateRecitationRangeAndFields({ surahEl, fromVerseEl, toSurahEl, toV
   return true;
 }
 window.validateRecitationRangeAndFields = validateRecitationRangeAndFields;
+
+function requireActiveSessionStudent(actionLabel = 'المتابعة') {
+  const sheikhEl = document.getElementById('sessSheikhSelect');
+  const studentEl = document.getElementById('sessStudentSelect');
+  clearFieldValidationErrors([sheikhEl, studentEl]);
+  const focusWithHighlight = (el, msg) => {
+    markFieldValidationError(el);
+    if (el) {
+      try {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.focus();
+      } catch (e) {}
+    }
+    if (typeof showToast === 'function' && msg) {
+      showToast(msg, 'warning', 3500);
+    }
+  };
+  const activeSheikh = (sheikhEl && sheikhEl.value) || appState.activeSheikhId || document.getElementById('headerSheikhSelect')?.value;
+  if (!activeSheikh) {
+    focusWithHighlight(sheikhEl, `يرجى اختيار الشيخ المقرئ أولاً قبل ${actionLabel}.`);
+    return false;
+  }
+  const activeStudent = studentEl && studentEl.value ? String(studentEl.value).trim() : '';
+  if (!activeStudent) {
+    focusWithHighlight(studentEl, `يرجى اختيار الطالب أولاً قبل ${actionLabel}.`);
+    return false;
+  }
+  return true;
+}
+window.requireActiveSessionStudent = requireActiveSessionStudent;
+window.openSessionValidationModal = openSessionValidationModal;
+window.markFieldValidationError = markFieldValidationError;
+window.clearFieldValidationErrors = clearFieldValidationErrors;
 
 /* --- دوال أسباب الغياب المصاغة والمعيارية --- */
 

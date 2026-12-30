@@ -1048,6 +1048,10 @@ async function submitKhatmIjazah(event) {
             body: JSON.stringify(mizanSessionPayload)
           });
           if (sessRes.ok) {
+            const savedSessData = await sessRes.json().catch(() => null);
+            if (savedSessData && savedSessData.id && typeof uploadPendingSessionAudio === 'function') {
+              await uploadPendingSessionAudio(savedSessData.id);
+            }
             showToast(`📖 تم توثيق جلسة القراءة المرتبطة بإتمام الختمة لـ «${studentName}» تلقائياً`, 'success', 5000);
             if (typeof loadRecentSessions === 'function') await loadRecentSessions();
           } else if (sessRes.status !== 409) {
@@ -1059,21 +1063,24 @@ async function submitKhatmIjazah(event) {
         }
       }
 
-      // إغلاق النافذة وتحديث الجداول والملفات الشخصية والإحصائيات
+      // إغلاق النافذة وتحديث الجداول والملفات الشخصية والإحصائيات مع الحفاظ على المقرئ المفعّل
+      const preservedSheikhId = appState.activeSheikhId
+        || document.getElementById('sessSheikhSelect')?.value
+        || document.getElementById('headerSheikhSelect')?.value
+        || sessionStorage.getItem('activeSheikhId')
+        || null;
       closeKhatmIjazahModal();
       await loadIjazahs();
-      await loadStudents();
-      await loadGlobalStats();
-
-      // إعادة اختيار الطالب وتحديث استمارة التسميع فورياً لبدء الختمة الجديدة من سورة الفاتحة
-      const sessStudentSelect = document.getElementById('sessStudentSelect');
-      if (sessStudentSelect && studentId) {
-        sessStudentSelect.value = String(studentId);
-        appState.activeSessionStudentId = studentId;
-        await onSessionStudentChanged();
-      } else {
-        await resetSessionFormToInitialDefault(false, true);
+      if (preservedSheikhId) {
+        appState.activeSheikhId = parseInt(preservedSheikhId, 10) || preservedSheikhId;
+        sessionStorage.setItem('activeSheikhId', String(appState.activeSheikhId));
       }
+      await loadStudents(preservedSheikhId);
+      await loadGlobalStats(preservedSheikhId);
+
+      // إفراغ الاستمارة من الطالب المعني مع الإبقاء على الشيخ المقرئ لاستدعاء الطالب التالي
+      if (typeof clearSessionFormDraft === 'function') clearSessionFormDraft();
+      await resetSessionFormToInitialDefault(false, true);
       if (appState.currentProfileStudentId == studentId) {
         await loadStudentProfile(studentId);
       }
@@ -3092,19 +3099,49 @@ async function submitKhatmNoIjazah(e) {
       const student = (appState.students || []).find(s => s.id === studentId);
       const studentName = student ? student.name : `الطالب #${studentId}`;
       showToast(`🎉 مبارك! تم توثيق إتمام ختمة «${studentName}» بنجاح في السجل، وأصبح جاهزاً لبدء الختمة الجديدة`, 'success', 6000);
-      closeKhatmNoIjazahModal();
-      await loadStudents();
-      await loadGlobalStats();
 
-      // إعادة اختيار الطالب وتحديث استمارة التسميع فورياً لبدء الختمة الجديدة من سورة الفاتحة
-      const sessStudentSelect = document.getElementById('sessStudentSelect');
-      if (sessStudentSelect && studentId) {
-        sessStudentSelect.value = String(studentId);
-        appState.activeSessionStudentId = studentId;
-        await onSessionStudentChanged();
-      } else {
-        await resetSessionFormToInitialDefault(false, true);
+      // توثيق جلسة القراءة المرتبطة بإتمام الختمة تلقائياً إذا كانت معلقة من ميزان الإتقان
+      if (appState.pendingMizanSessionToSave && appState.pendingMizanSessionToSave.studentId == studentId && appState.pendingMizanSessionToSave.payload) {
+        const mizanSessionPayload = appState.pendingMizanSessionToSave.payload;
+        appState.pendingMizanSessionToSave = null;
+        try {
+          const sessRes = await fetch('/api/sessions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(mizanSessionPayload)
+          });
+          if (sessRes.ok) {
+            const savedSessData = await sessRes.json().catch(() => null);
+            if (savedSessData && savedSessData.id && typeof uploadPendingSessionAudio === 'function') {
+              await uploadPendingSessionAudio(savedSessData.id);
+            }
+            showToast(`📖 تم توثيق جلسة القراءة المرتبطة بإتمام الختمة لـ «${studentName}» تلقائياً`, 'success', 5000);
+            if (typeof loadRecentSessions === 'function') await loadRecentSessions();
+          } else if (sessRes.status !== 409) {
+            const sessErr = await sessRes.json().catch(() => ({}));
+            showToast(typeof sessErr.detail === 'string' ? sessErr.detail : 'تعذر تسجيل جلسة القراءة المرتبطة بالختمة تلقائياً', 'warning', 6000);
+          }
+        } catch (sessEx) {
+          console.error('خطأ في حفظ جلسة الختمة دون إجازة:', sessEx);
+        }
       }
+
+      const preservedSheikhId = appState.activeSheikhId
+        || document.getElementById('sessSheikhSelect')?.value
+        || document.getElementById('headerSheikhSelect')?.value
+        || sessionStorage.getItem('activeSheikhId')
+        || null;
+      closeKhatmNoIjazahModal();
+      if (preservedSheikhId) {
+        appState.activeSheikhId = parseInt(preservedSheikhId, 10) || preservedSheikhId;
+        sessionStorage.setItem('activeSheikhId', String(appState.activeSheikhId));
+      }
+      await loadStudents(preservedSheikhId);
+      await loadGlobalStats(preservedSheikhId);
+
+      // إفراغ الاستمارة من الطالب المعني مع الإبقاء على الشيخ المقرئ لاستدعاء الطالب التالي
+      if (typeof clearSessionFormDraft === 'function') clearSessionFormDraft();
+      await resetSessionFormToInitialDefault(false, true);
       if (appState.currentProfileStudentId == studentId) {
         await loadStudentProfile(studentId);
       }

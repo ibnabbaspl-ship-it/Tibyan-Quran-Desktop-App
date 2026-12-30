@@ -10,14 +10,43 @@
   let overlayEl = null;
   let spotlightEl = null;
   let popoverEl = null;
+  let openedMizanByTour = false;
+  let openedTajweedByTour = false;
+
+  function closeTajweedIfTourOpened() {
+    if (!openedTajweedByTour) return;
+    openedTajweedByTour = false;
+    try {
+      const box = document.getElementById('tajweedPickerCollapsible');
+      if (box && !box.classList.contains('collapsed') && typeof window.toggleTajweedPicker === 'function') {
+        window.toggleTajweedPicker();
+      }
+    } catch (_) {}
+  }
+
+  function closeMizanIfTourOpened() {
+    if (!openedMizanByTour) return;
+    openedMizanByTour = false;
+    try {
+      if (typeof window.closeMizanKhatmahModal === 'function') {
+        window.closeMizanKhatmahModal();
+      } else {
+        const m = document.getElementById('mizanKhatmahModal');
+        if (m) { m.style.display = 'none'; m.classList.remove('active'); }
+      }
+      if (typeof window.tibyanSyncModalScrollLock === 'function') {
+        window.tibyanSyncModalScrollLock();
+      }
+    } catch (_) {}
+  }
 
   const STEPS = [
     {
       screen: 'screen-sessions',
       scrollTop: true,
       resolveTarget: () => document.querySelector('#sessionTopParticipantsBanner .top-participants-pair') || document.getElementById('sessionTopParticipantsBanner'),
-      title: 'المقرئ والطالب التجريبي',
-      text: 'من هنا تختار المقرئ والطالب. أضفنا لك مقرئاً وطالباً تجريبياً بجلستَين سابقتَين لتجرّب البرنامج فوراً، ويمكنك تعديلهما أو استبدالهما ببياناتك في أي وقت.',
+      title: 'المقرئ والطالب',
+      text: 'من هنا تختار الشيخ المقرئ والطالب وتُعدّل بياناتهما؛ وقد زُوّد البرنامج بمقرئ وطالب تجريبي بجلستَين سابقتَين للتجربة الفورية، ويمكن تعديلهما أو استبدالهما ببياناتك متى شئت.',
     },
     {
       screen: 'screen-sessions',
@@ -31,7 +60,19 @@
       scrollTop: true,
       resolveTarget: () => document.getElementById('confirmPathBtnGroup') || document.getElementById('btnConfirmStudentPath'),
       title: 'تثبيت المسار والمقرئ',
-      text: 'بعد اختيار الرواية أو القراءة أو الجمع، اضغط «تثبيت المسار والمقرئ» لاعتماده طيلة ختمة الطالب فلا تحتاج لإعادة اختياره في كل جلسة.',
+      text: 'بعد تحديد الرواية أو القراءة أو الجمع وطريقة القراءة (نظراً أو غيباً)، اضغط «تثبيت المسار والمقرئ» لاعتماده طيلة ختمة الطالب فلا تحتاج لإعادة اختياره في كل جلسة.',
+    },
+    {
+      screen: 'screen-sessions',
+      resolveTarget: () => document.getElementById('btnQuickStandingExcuse'),
+      title: 'العذر الاستثنائي',
+      text: 'يُستخدم لتوثيق الأعذار الدائمة أو المؤقتة المعتمدة للطالب (كسفر طويل أو مرض أو ظرف خاص)، فيحمي الطالب من الطيّ التلقائي للقيد بسبب تجاوز الغياب، ويمكن إدارته أو إنهاؤه عند عودته.',
+    },
+    {
+      screen: 'screen-sessions',
+      resolveTarget: () => document.getElementById('sessionTimerHeaderWrap'),
+      title: 'مفتاح التمدد الثلاثي وعدّاد التوقيت الحي',
+      text: 'زر التمدد العلوي يتيح لك تكبير مساحة نموذج التلاوة على 3 مراحل (عادي / إخفاء الشريط الجانبي / تركيز شامل)، وتحته عدّاد التوقيت الحي لحساب مدة جلسة التسميع تلقائياً أو يدوياً.',
     },
     {
       screen: 'screen-sessions',
@@ -41,6 +82,80 @@
       },
       title: 'استئناف التلاوة من حيث توقّف الطالب',
       text: 'بمجرد اختيار الطالب، يعرض البرنامج تلقائياً آخر سورة وآية توقّف عندها، ويُهيّئ الجلسة الجديدة لتبدأ من الموضع التالي مباشرةً دون عناء البحث.',
+    },
+    {
+      screen: 'screen-sessions',
+      resolveTarget: () => document.querySelector('.smart-tajweed-picker') || document.getElementById('tajweedPickerHeader'),
+      title: 'الضبط والملاحظات (الملاحظات العامة)',
+      text: 'مخصّص لتسجيل الملاحظات العامة وأحكام التجويد المعتادة في الجلسة (كالمدود والغُنَن والقلقلة)، وتُحفظ ضمن توثيق الجلسة الحالية لمتابعة الأداء العام.',
+    },
+    {
+      screen: 'screen-sessions',
+      onEnter: () => {
+        try {
+          const box = document.getElementById('tajweedPickerCollapsible');
+          if (box && box.classList.contains('collapsed') && typeof window.toggleTajweedPicker === 'function') {
+            window.toggleTajweedPicker();
+            openedTajweedByTour = true;
+          }
+        } catch (_) {}
+      },
+      onLeave: () => closeTajweedIfTourOpened(),
+      resolveTarget: () => document.getElementById('sessionVoiceToolsBar') || document.querySelector('.smart-tajweed-picker'),
+      title: 'الإملاء الصوتي وتسجيل التصحيح الصوتي',
+      text: 'يمكنك إملاء ملاحظاتك صوتياً لتُكتب تلقائياً في حقل الملاحظات، أو تسجيل مقطع تصحيح صوتي بصوتك يُحفظ مباشرةً مع الجلسة في قاعدة البيانات، ويمكنك الاستماع إليه لاحقاً من بطاقة الجلسة أو تنزيله لإرساله للطالب.',
+    },
+    {
+      screen: 'screen-sessions',
+      resolveTarget: () => document.getElementById('masteryTrackingSection') || document.getElementById('masterySectionHeaderToggle'),
+      title: 'الملاحظات الخاصة (متابعة الإتقان)',
+      text: 'مخصّص للملاحظات الدقيقة غير المتكررة كثيراً والتي تستدعي متابعةً خاصة حتى يتقنها الطالب؛ فتبقى بارزة وتظهر لك تلقائياً في كل استدعاء للطالب حتى يُقرّها المقرئ بعد إتقانها.',
+    },
+    {
+      screen: 'screen-sessions',
+      resolveTarget: () => document.getElementById('sessGradeContainer'),
+      title: 'تقدير الأداء العام وإدارة جُمل التقدير',
+      text: 'تختار من هنا التقدير العام للجلسة، ويمكنك عبر زر «إدارة وتعديل جُمل التقدير» إضافة أو تعديل عبارات التقييم بما يناسب منهج المقرأة.',
+    },
+    {
+      screen: 'screen-sessions',
+      resolveTarget: () => document.querySelector('.btn-save-session-main'),
+      title: 'حفظ الجلسة وتوثيقها',
+      text: 'بعد إدخال ورد التلاوة والملاحظات والتقدير، اضغط هنا لتوثيق الجلسة رسمياً في سجل الطالب وتحديث آخر موضع توقّف عنده تلقائياً.',
+    },
+    {
+      screen: 'screen-sessions',
+      resolveTarget: () => document.getElementById('btnHoldCurrentStudent'),
+      title: 'وضع في قائمة الانتظار (غادر وسيعود)',
+      text: 'إذا انقطع اتصال الطالب أو استأذن مؤقتاً قبل إتمام ورده، اضغط هنا لوضعه في قائمة الانتظار مع حفظ ما سُجّل له والانتقال لطالب آخر ثم العودة إليه بنقرة واحدة.',
+    },
+    {
+      screen: 'screen-sessions',
+      resolveTarget: () => document.getElementById('btnOpenMizanKhatmahModal'),
+      title: 'بوابة ميزان الإتقان والاستحقاق',
+      text: 'عند بلوغ الطالب ختام الختمة القرآنية، افتح من هنا «ميزان الإتقان والاستحقاق» لاتخاذ قرار ختام الختمة وتوثيقه رسمياً في سجل الطالب.',
+    },
+    {
+      screen: 'screen-sessions',
+      noScroll: true,
+      onEnter: () => {
+        try {
+          if (typeof window.openMizanKhatmahModal === 'function') {
+            window.openMizanKhatmahModal(true);
+            openedMizanByTour = true;
+          }
+        } catch (_) {}
+      },
+      onLeave: () => closeMizanIfTourOpened(),
+      resolveTarget: () => document.querySelector('#mizanKhatmahModal .modal-dialog, #mizanKhatmahModal .modal-card, #mizanKhatmahModal > div'),
+      title: 'نافذة قرارات ميزان الإتقان والاستحقاق',
+      text: 'داخل هذه النافذة تحدّد أولاً موضع ابتداء الختمة القادمة (سورة الفاتحة تلقائياً أو موضعاً مخصصاً يحدده المقرئ)، ثم تختار القرار المناسب: «تمّت الختمة بفضل الله (منح الإجازة بالسند المتصل)» أو «ختم أو إعادة الختمة (دون إجازة لترسيخ الضبط والإتقان)».',
+    },
+    {
+      screen: 'screen-sessions',
+      resolveTarget: () => document.querySelector('.card-recent-sessions'),
+      title: 'آخر الجلسات المسجلة في المقرأة',
+      text: 'يعرض هذا السجل الجانبي أحدث الجلسات المسجّلة لطلاب المقرئ مع أزرار التصفية (الكل، الحضور، العذر، الغياب) وإمكانية مراجعة أي جلسة أو تعديلها مباشرةً.',
     },
     {
       screen: 'screen-maqraa-hub',
@@ -54,21 +169,21 @@
       scrollTop: true,
       resolveTarget: () => document.querySelector('.maqraa-hub-card[onclick*="screen-students"]'),
       title: 'كيف تُضيف طالباً جديداً؟',
-      text: 'ومن «إدارة الطلاب» تسجّل طلابك الجدد وتُسندهم للمقرئ وتتابع ختماتهم وإجازاتهم، ويمكنك حذف الطالب التجريبي متى شئت.',
+      text: 'ومن «إدارة الطلاب» تسجّل طلابك الجدد وتُسندهم للمقرئ وتتابع ختماتهم وإجازاتهم وأرشيفهم، ويمكنك حذف الطالب التجريبي متى شئت.',
     },
     {
       screen: 'screen-sessions',
       scrollTop: true,
-      resolveTarget: () => document.getElementById('btnNavOpenMushaf') || document.getElementById('btnNavOpenAlbahes'),
-      title: 'المصحف الشريف والتفسير وعلوم الآية',
-      text: 'من هنا تفتح «مصحف التبيان الجامع» بالقراءات العشر والدرج العلمي وعلامات الركوع والمتشابهات، وبجانبه موسوعة «التفسير وعلوم الآية».',
+      resolveTarget: () => document.getElementById('btnNavOpenMushaf') || document.querySelector('[data-i18n="nav.encyclopedia"]')?.closest('button, a') || document.getElementById('btnNavOpenAlbahes'),
+      title: 'الكتب والمراجع والمصحف الشريف والتفسير وعلوم الآية',
+      text: 'من الشريط العلوي تفتح «الكتب والمراجع»، و«مصحف التبيان الجامع» بالقراءات العشر والدرج العلمي، وبجانبه موسوعة «التفسير وعلوم الآية» كاملةً دون إنترنت.',
     },
     {
       screen: 'screen-sessions',
       scrollTop: true,
       resolveTarget: () => document.getElementById('btnNavSettings'),
-      title: 'الإعدادات والتصدير والاستيراد',
-      text: 'من قائمة الإعدادات تختار الألوان المريحة للعين، وتستورد أو تصدّر قواعد البيانات وملفات Excel، ويمكنك إعادة هذه الجولة التعريفية في أي وقت.',
+      title: 'الإعدادات والمظهر والتصدير والاستيراد',
+      text: 'من قائمة الإعدادات تُخصّص اسم المقرأة وشعارها وتستورد وتصدّر قواعد البيانات وملفات Excel وتتحقق من التحديثات، كما يمكنك إعادة هذه الجولة التعريفية في أي وقت (وتبديل الألوان الستة المريحة للعين من الشريط العلوي).',
     },
   ];
 
@@ -122,7 +237,7 @@
       return;
     }
 
-    if (doScroll) {
+    if (doScroll && !step.noScroll) {
       try {
         if (step.scrollTop) {
           window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -146,19 +261,28 @@
     spotlightEl.style.height = `${height}px`;
 
     popoverEl.style.transform = 'none';
-    const pw = Math.min(360, window.innerWidth - 24);
+    const pw = Math.min(390, window.innerWidth - 24);
     popoverEl.style.width = `${pw}px`;
-    const ph = popoverEl.offsetHeight || 165;
+    const ph = popoverEl.offsetHeight || 180;
 
     let popTop = top + height + 14;
     if (popTop + ph > window.innerHeight - 12) {
-      popTop = Math.max(12, top - ph - 14);
+      popTop = top - ph - 14;
     }
+    popTop = Math.max(12, Math.min(window.innerHeight - ph - 12, popTop));
+
     let popLeft = left + (width / 2) - (pw / 2);
     popLeft = Math.max(12, Math.min(window.innerWidth - pw - 12, popLeft));
 
     popoverEl.style.top = `${popTop}px`;
     popoverEl.style.left = `${popLeft}px`;
+  }
+
+  function leaveStep(idx) {
+    const prev = STEPS[idx];
+    if (prev && typeof prev.onLeave === 'function') {
+      try { prev.onLeave(); } catch (_) {}
+    }
   }
 
   function renderStep() {
@@ -167,6 +291,9 @@
 
     if (step.screen && document.getElementById(step.screen) && typeof window.switchScreen === 'function') {
       try { window.switchScreen(step.screen); } catch (_) {}
+    }
+    if (typeof step.onEnter === 'function') {
+      try { step.onEnter(); } catch (_) {}
     }
 
     const isFirst = currentStepIdx === 0;
@@ -190,12 +317,13 @@
     popoverEl.querySelector('#tibyanTourPrevBtn')?.addEventListener('click', prevStep);
     popoverEl.querySelector('#tibyanTourSkipBtn')?.addEventListener('click', () => endTour(true));
 
-    // انتظار وجيز لاكتمال تبديل الشاشة أو التمرير ثم ضبط الإطار المضيء
-    setTimeout(() => positionCurrentStep(true), 140);
-    setTimeout(() => positionCurrentStep(false), 420);
+    // انتظار وجيز لاكتمال تبديل الشاشة أو فتح النافذة أو التمرير ثم ضبط الإطار المضيء
+    setTimeout(() => positionCurrentStep(true), 150);
+    setTimeout(() => positionCurrentStep(false), 430);
   }
 
   function nextStep() {
+    leaveStep(currentStepIdx);
     if (currentStepIdx + 1 >= STEPS.length) {
       endTour(true);
     } else {
@@ -206,12 +334,16 @@
 
   function prevStep() {
     if (currentStepIdx > 0) {
+      leaveStep(currentStepIdx);
       currentStepIdx -= 1;
       renderStep();
     }
   }
 
   function endTour(markDone) {
+    leaveStep(currentStepIdx);
+    closeMizanIfTourOpened();
+    closeTajweedIfTourOpened();
     active = false;
     if (markDone) {
       try { localStorage.setItem(STORAGE_KEY, '1'); } catch (_) {}

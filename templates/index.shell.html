@@ -220,7 +220,7 @@
 
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M12 6v6"/><path d="M9 9h6"/></svg>
 
-        <span data-i18n="nav.encyclopedia">الكتب والمراجع وأحكام التجويد</span>
+        <span data-i18n="nav.encyclopedia">الكتب والمراجع</span>
 
       </button>
 
@@ -232,6 +232,11 @@
       <button type="button" class="nav-tab" id="btnNavOpenAlbahes" onclick="openLiveAlbahesModal()" title="الجامع في التفسير وعلوم الآية وغريب المفردات والتحليل الصرفي">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><circle cx="12" cy="10" r="2.5"/><path d="m14 12 2 2"/></svg>
         <span>التفسير وعلوم الآية</span>
+      </button>
+
+      <button type="button" class="nav-tab nav-tab-coming-soon" id="btnNavIjazahsSoon" aria-disabled="true" data-soon-tip="قيد التطوير حالياً — سيُتاح هذا القسم لاحقاً بإذن الله" onclick="if (typeof showToast === 'function') showToast('قسم «الإجازات والأسانيد» قيد التطوير حالياً — سيُتاح لاحقاً بإذن الله', 'info');">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+        <span>الإجازات والأسانيد</span>
       </button>
 
       <!-- قائمة الإعدادات والتحديثات المنسدلة في أقصى اليسار -->
@@ -422,7 +427,7 @@
 
       <!-- نموذج تسجيل الجلسة والإقراء -->
 
-      <form id="sessionForm">
+      <form id="sessionForm" novalidate>
 
         <!-- =============================================================== -->
 
@@ -1396,6 +1401,26 @@
                   </div>
 
                   <textarea id="tajweedErrorsArea" rows="4" class="form-textarea" placeholder="تظهر هنا الأحكام المختارة تلقائياً مفصولة بفواصل (مثل: Ghunnah, Tafkhim / إخفاء حقيقي، قلقلة صغرى...)، ويمكنك كتابة أي ملاحظات نصية إضافية بحرية كاملة..."></textarea>
+
+                  <div id="sessionVoiceToolsBar" class="session-voice-tools-bar" aria-label="أدوات الإملاء والتسجيل الصوتي">
+                    <div class="session-voice-actions">
+                      <button type="button" id="btnSessionDictate" class="session-voice-btn" onclick="toggleSessionDictation()" title="تحويل كلام المقرئ إلى نص داخل حقل الملاحظات">
+                        <span aria-hidden="true">🎤</span>
+                        <span id="btnSessionDictateLabel">إملاء صوتي</span>
+                      </button>
+                      <button type="button" id="btnSessionVoiceRec" class="session-voice-btn" onclick="toggleSessionVoiceRecord()" title="تسجيل مقطع تصحيح صوتي يُحفظ مع الجلسة في قاعدة البيانات">
+                        <span aria-hidden="true">⏺️</span>
+                        <span id="btnSessionVoiceRecLabel">تسجيل تصحيح صوتي</span>
+                      </button>
+                      <span id="sessionVoiceTimer" class="session-voice-timer hidden" dir="ltr">00:00</span>
+                      <span id="sessionVoiceStatus" class="session-voice-status"></span>
+                    </div>
+                    <div id="sessionVoicePlayerWrap" class="session-voice-player hidden">
+                      <audio id="sessionVoiceAudioEl" controls preload="metadata"></audio>
+                      <a id="btnSessionVoiceDownload" class="session-voice-mini-btn" download="تصحيح_صوتي.webm" title="حفظ المقطع الصوتي لإرساله للطالب">⬇️ حفظ</a>
+                      <button type="button" class="session-voice-mini-btn is-danger" onclick="clearSessionVoiceRecording()" title="حذف التسجيل الصوتي">✕ حذف</button>
+                    </div>
+                  </div>
 
                   <p class="field-help">💡 يتم حفظ هذه الأخطاء تلقائياً في جدول منفصل مرتبط بمعرف الجلسة لإتاحة التحليلات والإحصائيات في ملف الطالب.</p>
 
@@ -3223,7 +3248,7 @@
 
         <div>
 
-          <h2>الكتب والمراجع وأحكام التجويد</h2>
+          <h2>الكتب والمراجع</h2>
 
           <p class="section-desc">أمهات المتون ومراجع القراءات وعلوم القرآن والتجويد بالسند المتصل، تليها موسوعة وضوابط أحكام التجويد المعتمدة بالمقرأة.</p>
 

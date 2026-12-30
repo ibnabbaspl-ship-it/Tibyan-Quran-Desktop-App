@@ -92,6 +92,62 @@ def _load_surahs_map() -> Dict[int, str]:
     finally:
         conn.close()
 
+@lru_cache(maxsize=1)
+def _load_surahs_catalog() -> List[Dict]:
+    conn = _get_db_conn()
+    try:
+        rows = conn.execute(
+            "SELECT id, name_arabic, ayah_count, page_start FROM surahs ORDER BY id ASC"
+        ).fetchall()
+        return [
+            {
+                "id": int(r["id"]),
+                "name_arabic": r["name_arabic"],
+                "ayah_count": int(r["ayah_count"]),
+                "page_start": int(r["page_start"]),
+            }
+            for r in rows
+        ]
+    finally:
+        conn.close()
+
+@router.get("/api/mushaf/surahs")
+def get_mushaf_surahs_catalog():
+    """جلب فهرس السور الكامل (114 سورة مع عدد الآيات وصفحة البداية) لقوائم التنقل السريع في عارض المصحف."""
+    return {"surahs": _load_surahs_catalog()}
+
+@router.get("/api/mushaf/locate")
+def locate_mushaf_ayah(surah: int, ayah: int = 1):
+    """تحديد رقم صفحة المصحف بدقة لسورة وآية محددتين للانتقال المباشر من الشريط العلوي."""
+    if surah < 1 or surah > 114:
+        raise HTTPException(status_code=400, detail="رقم السورة غير صالح")
+    conn = _get_db_conn()
+    try:
+        s_row = conn.execute(
+            "SELECT id, name_arabic, ayah_count, page_start FROM surahs WHERE id = ?",
+            (surah,),
+        ).fetchone()
+        if not s_row:
+            raise HTTPException(status_code=404, detail="السورة غير موجودة")
+        max_ayah = int(s_row["ayah_count"])
+        clamped_ayah = max(1, min(int(ayah), max_ayah))
+        a_row = conn.execute(
+            "SELECT page, juz FROM ayahs_tajweed WHERE surah = ? AND ayah = ?",
+            (surah, clamped_ayah),
+        ).fetchone()
+        page_num = int(a_row["page"]) if a_row else int(s_row["page_start"])
+        juz_num = int(a_row["juz"]) if a_row else 1
+        return {
+            "surah": int(s_row["id"]),
+            "surah_name": s_row["name_arabic"],
+            "ayah": clamped_ayah,
+            "ayah_count": max_ayah,
+            "page": page_num,
+            "juz": juz_num,
+        }
+    finally:
+        conn.close()
+
 def _build_page_osoul(conn: sqlite3.Connection, page_number: int) -> List[Dict]:
     """استخلاص وتصنيف أصول القراءات في الصفحة بدقة من encyclopedia_qiraat مع الكلمة القرآنية ورقم الآية."""
     categories = [

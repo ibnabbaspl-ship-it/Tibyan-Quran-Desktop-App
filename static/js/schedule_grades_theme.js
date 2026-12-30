@@ -3275,9 +3275,27 @@ function validateMizanCustomVerses() {
 }
 window.validateMizanCustomVerses = validateMizanCustomVerses;
 
-function openMizanKhatmahModal() {
+function openMizanKhatmahModal(isTourPreview = false) {
   const modal = document.getElementById('mizanKhatmahModal');
   if (!modal) return;
+
+  // صمام أمان: التحقق من اختيار المقرئ والطالب ثم استكمال نطاق التلاوة (بما فيه «إلى آية») قبل فتح الميزان
+  if (isTourPreview !== true) {
+    if (typeof window.requireActiveSessionStudent === 'function') {
+      if (!window.requireActiveSessionStudent('فتح ميزان الإتقان والاستحقاق')) return;
+    }
+    const attRadio = document.querySelector('input[name="attendanceStatus"]:checked');
+    const isPresentNow = !attRadio || attRadio.value === 'present';
+    if (isPresentNow && typeof window.validateRecitationRangeAndFields === 'function') {
+      const rangeOk = window.validateRecitationRangeAndFields({
+        surahEl: document.getElementById('sessSurah'),
+        fromVerseEl: document.getElementById('sessFromVerse'),
+        toSurahEl: document.getElementById('sessToSurah'),
+        toVerseEl: document.getElementById('sessToVerse'),
+      });
+      if (!rangeOk) return;
+    }
+  }
 
   // إعادة ضبط خيار الابتداء دائماً على سورة الفاتحة (الخيار التلقائي)
   toggleMizanStartSurahCustom(false);
@@ -3382,9 +3400,31 @@ async function handleMizanDecisionClick(decisionType) {
   }
 
   // حفظ موضع البداية في حالة التطبيق للاستخدام عند إعادة التهيئة بعد التوثيق
+  if (typeof window.requireActiveSessionStudent === 'function') {
+    const actionTxt = decisionType === 'ijazah' ? 'توثيق الإجازة' : 'توثيق الختمة';
+    if (!window.requireActiveSessionStudent(actionTxt)) {
+      closeMizanKhatmahModal();
+      return;
+    }
+  }
   const sessStudentSelect = document.getElementById('sessStudentSelect');
   const studentId = sessStudentSelect && sessStudentSelect.value ? parseInt(sessStudentSelect.value) : null;
   if (studentId) {
+    // طبقة حماية ثانية: التأكد من اكتمال «إلى آية» ونطاق التلاوة قبل متابعة قرار الختم
+    const curAttRadioGuard = document.querySelector('input[name="attendanceStatus"]:checked');
+    const curAttValGuard = curAttRadioGuard ? curAttRadioGuard.value : 'present';
+    if (curAttValGuard === 'present' && typeof window.validateRecitationRangeAndFields === 'function') {
+      const rangeOk = window.validateRecitationRangeAndFields({
+        surahEl: document.getElementById('sessSurah'),
+        fromVerseEl: document.getElementById('sessFromVerse'),
+        toSurahEl: document.getElementById('sessToSurah'),
+        toVerseEl: document.getElementById('sessToVerse'),
+      });
+      if (!rangeOk) {
+        closeMizanKhatmahModal();
+        return;
+      }
+    }
     appState.pendingKhatmahStart = {
       studentId: studentId,
       surah: startSurah,
@@ -3514,15 +3554,12 @@ window.handleMizanDecisionClick = handleMizanDecisionClick;
 // ============================================================================
 
 function handleMainKhatmIjazahClick() {
-  const sessStudentSelect = document.getElementById('sessStudentSelect');
-  const studentId = sessStudentSelect && sessStudentSelect.value ? parseInt(sessStudentSelect.value) : null;
-  if (!studentId) {
-    if (typeof showToast === 'function') {
-      showToast('يرجى اختيار طالب أولاً من قائمة الطلاب لتوثيق الختمة', 'warning');
-    }
-    if (sessStudentSelect) sessStudentSelect.focus();
+  if (typeof window.requireActiveSessionStudent === 'function' && !window.requireActiveSessionStudent('توثيق الإجازة')) {
     return;
   }
+  const sessStudentSelect = document.getElementById('sessStudentSelect');
+  const studentId = sessStudentSelect && sessStudentSelect.value ? parseInt(sessStudentSelect.value) : null;
+  if (!studentId) return;
   if (typeof openKhatmIjazahModal === 'function') {
     openKhatmIjazahModal(null, studentId);
   }
@@ -3531,15 +3568,12 @@ function handleMainKhatmIjazahClick() {
 window.handleMainKhatmIjazahClick = handleMainKhatmIjazahClick;
 
 function handleMainKhatmNoIjazahClick() {
-  const sessStudentSelect = document.getElementById('sessStudentSelect');
-  const studentId = sessStudentSelect && sessStudentSelect.value ? parseInt(sessStudentSelect.value) : null;
-  if (!studentId) {
-    if (typeof showToast === 'function') {
-      showToast('يرجى اختيار طالب أولاً من قائمة الطلاب لتوثيق الختمة', 'warning');
-    }
-    if (sessStudentSelect) sessStudentSelect.focus();
+  if (typeof window.requireActiveSessionStudent === 'function' && !window.requireActiveSessionStudent('توثيق الختمة')) {
     return;
   }
+  const sessStudentSelect = document.getElementById('sessStudentSelect');
+  const studentId = sessStudentSelect && sessStudentSelect.value ? parseInt(sessStudentSelect.value) : null;
+  if (!studentId) return;
   if (typeof openKhatmNoIjazahModal === 'function') {
     openKhatmNoIjazahModal(null, studentId);
   }
